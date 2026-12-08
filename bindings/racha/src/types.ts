@@ -1,0 +1,176 @@
+
+
+    /**
+ * Error Enum: Erro
+ */
+export const Erro = {
+  /**
+   * Valor zero, negativo ou acima do que uma conta Stellar guarda (i64), contando o imposto.
+   */
+  1 : { message: "ValorInvalido" },
+  /**
+   * Já existe cobrança para esta nota fiscal.
+   */
+  2 : { message: "NfeRepetida" },
+  3 : { message: "CobrancaInexistente" },
+  /**
+   * A operação não vale no estado atual da cobrança.
+   */
+  4 : { message: "EstadoInvalido" },
+  /**
+   * O pagamento passaria do total da cobrança.
+   */
+  5 : { message: "AcimaDoTotal" },
+  /**
+   * Quem pediu o cancelamento não é o fornecedor nem o comprador.
+   */
+  6 : { message: "NaoAutorizado" },
+  /**
+   * O comprador só cancela depois do vencimento.
+   */
+  7 : { message: "AntesDoVencimento" },
+  8 : { message: "MesmaEmpresa" },
+  9 : { message: "VencimentoPassado" },
+  /**
+   * O ativo recusou o pagamento (sem saldo, ou comprador sem autorização do emissor).
+   */
+  10 : { message: "PagamentoRecusado" },
+  /**
+   * O ativo recusou uma transferência da liquidação ou do cancelamento (destino sem
+   * autorização do emissor): nada foi feito, e dá para tentar de novo depois.
+   */
+  11 : { message: "TransferenciaRecusada" },
+  /**
+   * O sistema de apuração recusou a operação (por exemplo, PSP não autorizado).
+   */
+  12 : { message: "ApuracaoRecusou" }
+}
+
+export interface Erro {
+  message: string;
+}
+
+/**
+ * Event: Paga
+ */
+export interface PagaEvent {
+  name: "Paga";
+  data: {
+    id: bigint;
+    quantia?: bigint;
+    pago?: bigint;
+  };
+}
+
+/**
+ * Union: Estado
+ */
+ export type Estado =
+  { tag: "Aberta"; values: void } |
+  { tag: "Parcial"; values: void } |
+  { tag: "Quitada"; values: void } |
+  { tag: "Liquidada"; values: void } |
+  { tag: "Cancelada"; values: void };
+
+/**
+ * Event: Emitida
+ */
+export interface EmitidaEvent {
+  name: "Emitida";
+  data: {
+    id: bigint;
+    fornecedor?: string;
+    comprador?: string;
+    total?: bigint;
+  };
+}
+
+/**
+ * Struct: Cobranca
+ */
+export interface Cobranca {
+  categoria: Categoria;
+  cbs: bigint;
+  comprador: string;
+  estado: Estado;
+  fornecedor: string;
+  ibs: bigint;
+  /**
+   * Hash da chave de acesso da NF-e.
+   */
+  nfe: Uint8Array;
+  pago: bigint;
+  total: bigint;
+  /**
+   * Valor da operação, sem o IBS e a CBS (que são cobrados "por fora").
+   */
+  valor: bigint;
+  /**
+   * Segundos do ledger.
+   */
+  vencimento: bigint;
+  /**
+   * Ano das alíquotas usadas na emissão.
+   */
+  vigencia: number;
+}
+
+/**
+ * Struct: Tributos
+ */
+export interface Tributos {
+  cbs: bigint;
+  ibs: bigint;
+}
+
+/**
+ * Struct: Aliquotas
+ */
+export interface Aliquotas {
+  cbs_ppm: number;
+  ibs_ppm: number;
+}
+
+/**
+ * Union: Categoria
+ */
+ export type Categoria =
+  { tag: "Padrao"; values: void } |
+  { tag: "Reduzida60"; values: void } |
+  { tag: "Zero"; values: void };
+
+/**
+ * Event: Cancelada
+ */
+export interface CanceladaEvent {
+  name: "Cancelada";
+  data: {
+    id: bigint;
+    devolvido?: bigint;
+  };
+}
+
+/**
+ * Event: Liquidada
+ */
+export interface LiquidadaEvent {
+  name: "Liquidada";
+  data: {
+    id: bigint;
+    fornecedor?: bigint;
+    rfb?: bigint;
+    cgibs?: bigint;
+  };
+}
+
+/**
+ * Para onde foi o dinheiro de uma liquidação.
+ */
+export interface Liquidacao {
+  cgibs: bigint;
+  compensado: Tributos;
+  fornecedor: bigint;
+  rfb: bigint;
+}
+    export type ContractEvent = PagaEvent | EmitidaEvent | CanceladaEvent | LiquidadaEvent;
+    

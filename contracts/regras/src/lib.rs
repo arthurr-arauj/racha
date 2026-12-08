@@ -78,11 +78,12 @@ impl Regras {
         env.storage().instance().get(&Chave::Admin).expect("sem admin")
     }
 
-    /// Troca o código deste contrato pelo WASM `novo_wasm`, já enviado à rede. Só o fisco.
-    pub fn upgrade(env: Env, novo_wasm: BytesN<32>) {
+    /// Troca o código deste contrato pelo WASM de hash `new_wasm_hash`, já enviado à rede. Só o
+    /// fisco. (O nome do parâmetro é o que o `ctg upgrade` passa, sem opção para mudar.)
+    pub fn upgrade(env: Env, new_wasm_hash: BytesN<32>) {
         Self::admin(env.clone()).require_auth();
         env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
-        env.deployer().update_current_contract_wasm(novo_wasm);
+        env.deployer().update_current_contract_wasm(new_wasm_hash);
     }
 }
 

@@ -1,0 +1,82 @@
+{
+  "project": "racha",
+  "networks": {
+    "testnet": {
+      "contracts": {
+        "regras": {
+          "contractId": "CBZX5JEYBX4ZB3VPEI6QWYGPPH2QEJ7PAJSOUQJQ7N4ONNCWQ577HWZ4",
+          "wasmHash": "2ef7d095030bb76a1e6aecf74fa209f0293eafb137645574ca00ecfe83f27249",
+          "deployedAt": "2026-12-08T19:39:01.022Z",
+          "sourcePath": "./contracts/regras",
+          "wasmPath": "./target/wasm32v1-none/release/regras.wasm",
+          "dependencies": [],
+          "resolvedDeployArgs": {
+            "admin": "GAYJGXCLDZI56VFOSMRTPFUASYR53RBEKR4VBNYQR4XGPT3TFNRJRHFL"
+          },
+          "metadata": {
+            "gitCommit": "feda2aba74b95b0329add8222d3dac622a84ba73",
+            "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+            "caatingaVersion": "3.14.1",
+            "network": "testnet",
+            "timestamp": "2026-12-08T19:39:01.017Z",
+            "checksum": "2ef7d095030bb76a1e6aecf74fa209f0293eafb137645574ca00ecfe83f27249"
+          }
+        },
+        "apuracao": {
+          "contractId": "CC54BYMYJCBFYSZXKZRUI5TWJWFQI4AAMNX4MYYKMUUEVMOTZNFTJH7P",
+          "wasmHash": "d9dfe044fd1b641868352dcfa8a08eaa24db28deb045e2462aaebe6c021edf25",
+          "deployedAt": "2026-12-08T19:39:12.052Z",
+          "sourcePath": "./contracts/apuracao",
+          "wasmPath": "./target/wasm32v1-none/release/apuracao.wasm",
+          "dependencies": [],
+          "resolvedDeployArgs": {
+            "admin": "GAYJGXCLDZI56VFOSMRTPFUASYR53RBEKR4VBNYQR4XGPT3TFNRJRHFL"
+          },
+          "metadata": {
+            "gitCommit": "feda2aba74b95b0329add8222d3dac622a84ba73",
+            "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+            "caatingaVersion": "3.14.1",
+            "network": "testnet",
+            "timestamp": "2026-12-08T19:39:12.050Z",
+            "checksum": "d9dfe044fd1b641868352dcfa8a08eaa24db28deb045e2462aaebe6c021edf25"
+          }
+        },
+        "racha": {
+          "contractId": "CC5MSH37VFX3ZNPHX7VCYSMPM5KI5RIQR657UY35XIHKP6AH5I3JFPUQ",
+          "wasmHash": "23276ed13747506ec0a037c54b8ca0be997d7cd70405e4ff583009d0614fa4db",
+          "deployedAt": "2026-12-08T19:39:20.245Z",
+          "sourcePath": "./contracts/racha",
+          "wasmPath": "./target/wasm32v1-none/release/racha.wasm",
+          "dependencies": [
+            "regras",
+            "apuracao"
+          ],
+          "resolvedDeployArgs": {
+            "ativo": "CBCDGYWF2PPEQNH2ZY4Z564O4ONHBU34QW2TXCJRDYYFJMXK4ZPYBCTW",
+            "regras": "CBZX5JEYBX4ZB3VPEI6QWYGPPH2QEJ7PAJSOUQJQ7N4ONNCWQ577HWZ4",
+            "apuracao": "CC54BYMYJCBFYSZXKZRUI5TWJWFQI4AAMNX4MYYKMUUEVMOTZNFTJH7P",
+            "rfb": "GC72L7ASNC3K2Q4IZRSZT6KWQGSTA3IUD7OT2AVGMXRTNI5F45JRFB5F",
+            "cgibs": "GBJXQBLVQMQAXZGCZUG3AJHMDCBF4S4ICWXVS67Z572M37RAKEV4LQCM"
+          },
+          "metadata": {
+            "gitCommit": "feda2aba74b95b0329add8222d3dac622a84ba73",
+            "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+            "caatingaVersion": "3.14.1",
+            "network": "testnet",
+            "timestamp": "2026-12-08T19:39:20.243Z",
+            "checksum": "23276ed13747506ec0a037c54b8ca0be997d7cd70405e4ff583009d0614fa4db"
+          }
+        }
+      },
+      "dependencyGraph": {
+        "regras": [],
+        "apuracao": [],
+        "racha": [
+          "regras",
+          "apuracao"
+        ]
+      }
+    }
+  },
+  "version": 2
+}

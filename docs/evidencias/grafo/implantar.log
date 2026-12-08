@@ -1,0 +1,53 @@
+ℹ Network: testnet (flag)
+✔ Deploy complete
+
+ℹ [deployed] regras
+ℹ   Contract ID: CBZX5JEYBX4ZB3VPEI6QWYGPPH2QEJ7PAJSOUQJQ7N4ONNCWQ577HWZ4
+ℹ [deployed] apuracao
+ℹ   Contract ID: CC54BYMYJCBFYSZXKZRUI5TWJWFQI4AAMNX4MYYKMUUEVMOTZNFTJH7P
+ℹ [deployed] racha
+ℹ   Contract ID: CC5MSH37VFX3ZNPHX7VCYSMPM5KI5RIQR657UY35XIHKP6AH5I3JFPUQ
+ℹ Artifacts updated: caatinga.artifacts.json
+Warning: @stellar/stellar-sdk 17.5.0 is newer than the last-tested 16.0.1; binding output may differ.
+  Pin @stellar/stellar-sdk to the last-tested version in package.json, or update Caatinga fixtures after validating generate output.
+Warning: @stellar/stellar-sdk 17.5.0 is newer than the last-tested 16.0.1; binding output may differ.
+  Pin @stellar/stellar-sdk to the last-tested version in package.json, or update Caatinga fixtures after validating generate output.
+Warning: @stellar/stellar-sdk 17.5.0 is newer than the last-tested 16.0.1; binding output may differ.
+  Pin @stellar/stellar-sdk to the last-tested version in package.json, or update Caatinga fixtures after validating generate output.
+
+✔ Bindings generated
+ℹ   regras → ./bindings/regras
+ℹ   apuracao → ./bindings/apuracao
+ℹ   racha → ./bindings/racha
+
+ℹ Next:
+ℹ   npm run dev
+ℹ Network: testnet (flag)
+✔ Wire complete
+ℹ   apuracao.autorizar_psp
+ℹ   apuracao.e_psp
+ℹ   racha.ligado
+ℹ   regras.admin
+ℹ   apuracao.admin
+== O emissor autoriza o roteador CC5MSH37VFX3ZNPHX7VCYSMPM5KI5RIQR657UY35XIHKP6AH5I3JFPUQ a guardar TREAL
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/70d30b459ed08b39cd243692aa54f9caadb3dc1279ad96f16bad1b6d27440df5
+📅 CBCDGYWF2PPEQNH2ZY4Z564O4ONHBU34QW2TXCJRDYYFJMXK4ZPYBCTW - Success - Event: SetAuthorized (set_authorized), id: "CC5MSH37VFX3ZNPHX7VCYSMPM5KI5RIQR657UY35XIHKP6AH5I3JFPUQ", sep0011_asset: "TREAL:GDWRZBZHDPCODWCO3TSLB3IJ76QFEPLCCOLFNOS4N6AJETDF7W3QWLMW", authorize: true
+
+  autorizado: true
+ℹ Network: testnet (flag)
+✔ apuracao.e_psp
+✔ racha.ligado
+✔ regras.admin
+✔ apuracao.admin
+✔ regras.vigencia
+✔ Smoke passed (5 reads)
+✔ Project: racha
+
+ℹ Network: testnet (flag)
+ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+ℹ ────────  ───────────  ─────────  ────────  ────────  ────────────────
+ℹ regras    CBZX5…HWZ4   2ef7d095   ✓         fresh     —
+ℹ apuracao  CC54B…JH7P   d9dfe044   ✓         fresh     —
+ℹ racha     CC5MS…FPUQ   23276ed1   ✓         fresh     regras, apuracao
