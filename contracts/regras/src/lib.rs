@@ -7,10 +7,13 @@
 //! contrato `racha`), então a virada não muda nada do que já foi faturado.
 //!
 //! Valores em partes por milhão (ppm): 0,9% = 9.000 ppm.
-//! - 2026 (esta versão): CBS 0,9% e IBS 0,1%, fixadas na LC 214/2025 (arts. 343 e 346).
-//! - 2027 (feature `v2`): IBS 0,1% (0,05% estadual e 0,05% municipal, art. 347) e CBS igual à
-//!   alíquota de referência menos 0,1 ponto (art. 344). A referência de 2027 ainda depende de
-//!   resolução do Senado; usamos a calculada pelo TCU em 28/10/2026 (11,3468%), o que dá 11,2468%.
+//! - 2026 (esta versão): CBS 0,9% e IBS 0,1%, fixadas na LC 214/2025 (arts. 343 e 346). Em 2026
+//!   o recolhimento é dispensado para quem cumpre as obrigações acessórias e o valor compensa
+//!   PIS/Cofins (art. 348): aqui as alíquotas de 2026 servem para simular o regime definitivo.
+//! - 2027 (feature `v2`): IBS 0,1% (0,05% estadual e 0,05% municipal, art. 344) e CBS igual à
+//!   alíquota de referência menos 0,1 ponto (art. 347). A referência é arredondada ao décimo de
+//!   ponto (art. 349, §14) e depende de resolução do Senado; usamos a calculada pelo TCU em
+//!   28/10/2026 (11,3468%, arredondada para 11,3%), o que dá CBS de 11,2%.
 //! - Reduzida em 60% (art. 128): 40% das alíquotas cheias, arredondado para baixo.
 //! - Zero (Cesta Básica Nacional, art. 125).
 
@@ -39,9 +42,10 @@ const CHEIA: Aliquotas = Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 };
 #[cfg(feature = "v2")]
 const VIGENCIA: u32 = 2027;
 #[cfg(feature = "v2")]
-const CHEIA: Aliquotas = Aliquotas { cbs_ppm: 112_468, ibs_ppm: 1_000 };
+const CHEIA: Aliquotas = Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 };
 
-// Prazo de vida da instância na rede: renovado a cada escrita para uns 60 dias.
+// Prazo de vida da instância (e do código) na rede: renovado para uns 60 dias quando cai abaixo
+// de 30, inclusive nas consultas de alíquota que o roteador faz a cada emissão.
 const RENOVAR_ABAIXO_DE: u32 = 518_400;
 const RENOVAR_ATE: u32 = 1_036_800;
 
@@ -61,7 +65,8 @@ impl Regras {
         env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
     }
 
-    pub fn aliquotas(_env: Env, categoria: Categoria) -> Aliquotas {
+    pub fn aliquotas(env: Env, categoria: Categoria) -> Aliquotas {
+        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
         match categoria {
             Categoria::Padrao => CHEIA,
             Categoria::Reduzida60 => Aliquotas { cbs_ppm: CHEIA.cbs_ppm * 40 / 100, ibs_ppm: CHEIA.ibs_ppm * 40 / 100 },
@@ -76,6 +81,15 @@ impl Regras {
 
     pub fn admin(env: Env) -> Address {
         env.storage().instance().get(&Chave::Admin).expect("sem admin")
+    }
+
+    /// Passa a administração a `novo`. Assinam o fisco atual e o novo (o novo prova que
+    /// controla a conta, para a administração não ir parar num endereço errado).
+    pub fn trocar_admin(env: Env, novo: Address) {
+        Self::admin(env.clone()).require_auth();
+        novo.require_auth();
+        env.storage().instance().set(&Chave::Admin, &novo);
+        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
     }
 
     /// Troca o código deste contrato pelo WASM de hash `new_wasm_hash`, já enviado à rede. Só o

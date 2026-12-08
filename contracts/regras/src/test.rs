@@ -36,8 +36,8 @@ fn aliquotas_de_2027_na_v2() {
     let env = Env::default();
     let (regras, _) = nativo(&env);
     assert_eq!(regras.vigencia(), 2027);
-    assert_eq!(regras.aliquotas(&Categoria::Padrao), Aliquotas { cbs_ppm: 112_468, ibs_ppm: 1_000 });
-    assert_eq!(regras.aliquotas(&Categoria::Reduzida60), Aliquotas { cbs_ppm: 44_987, ibs_ppm: 400 });
+    assert_eq!(regras.aliquotas(&Categoria::Padrao), Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 });
+    assert_eq!(regras.aliquotas(&Categoria::Reduzida60), Aliquotas { cbs_ppm: 44_800, ibs_ppm: 400 });
     assert_eq!(regras.aliquotas(&Categoria::Zero), Aliquotas { cbs_ppm: 0, ibs_ppm: 0 });
 }
 
@@ -76,5 +76,22 @@ fn upgrade_no_lugar_vira_2027_e_mantem_o_admin() {
     let depois = v2::Client::new(&env, &id);
     assert_eq!(depois.vigencia(), 2027);
     assert_eq!(depois.admin(), fisco);
-    assert_eq!(depois.aliquotas(&v2::Categoria::Padrao), v2::Aliquotas { cbs_ppm: 112_468, ibs_ppm: 1_000 });
+    assert_eq!(depois.aliquotas(&v2::Categoria::Padrao), v2::Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 });
+}
+
+#[test]
+fn troca_de_admin_exige_o_atual_e_o_novo() {
+    let env = Env::default();
+    let (regras, fisco) = nativo(&env);
+    let novo = Address::generate(&env);
+    // Só o novo assinando não basta.
+    env.mock_auths(&[MockAuth {
+        address: &novo,
+        invoke: &MockAuthInvoke { contract: &regras.address, fn_name: "trocar_admin", args: (&novo,).into_val(&env), sub_invokes: &[] },
+    }]);
+    assert!(regras.try_trocar_admin(&novo).is_err());
+    assert_eq!(regras.admin(), fisco);
+    env.mock_all_auths();
+    regras.trocar_admin(&novo);
+    assert_eq!(regras.admin(), novo);
 }

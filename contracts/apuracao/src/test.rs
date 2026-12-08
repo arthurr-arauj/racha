@@ -1,7 +1,7 @@
 #![cfg(test)]
 extern crate std;
 
-use crate::{Apuracao, ApuracaoClient, Erro, Tributos};
+use crate::{Apuracao, ApuracaoClient, Chave, Erro, Tributos};
 use soroban_sdk::testutils::{Address as _, MockAuth, MockAuthInvoke};
 use soroban_sdk::{Address, Env, IntoVal};
 
@@ -94,6 +94,62 @@ fn extinguir_compensa_pelo_menor_e_credita_o_comprador_inteiro() {
     assert_eq!(ap.extinguir(&psp, &forn, &comp, &90, &10), t(50, 3));
     assert_eq!(ap.creditos(&forn), t(0, 0));
     assert_eq!(ap.creditos(&comp), t(90, 10));
+}
+
+#[test]
+fn fisco_revoga_psp() {
+    let env = Env::default();
+    let (ap, fisco) = apuracao(&env);
+    let (psp, forn, comp) = (Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    env.mock_all_auths();
+    ap.autorizar_psp(&psp);
+    ap.extinguir(&psp, &forn, &comp, &10, &1);
+    // O próprio PSP não se revoga e ninguém além do fisco o revoga.
+    env.mock_auths(&[MockAuth {
+        address: &psp,
+        invoke: &MockAuthInvoke { contract: &ap.address, fn_name: "revogar_psp", args: (&psp,).into_val(&env), sub_invokes: &[] },
+    }]);
+    assert!(ap.try_revogar_psp(&psp).is_err());
+    assert!(ap.e_psp(&psp));
+    env.mock_auths(&[MockAuth {
+        address: &fisco,
+        invoke: &MockAuthInvoke { contract: &ap.address, fn_name: "revogar_psp", args: (&psp,).into_val(&env), sub_invokes: &[] },
+    }]);
+    ap.revogar_psp(&psp);
+    assert!(!ap.e_psp(&psp));
+    env.mock_all_auths();
+    assert_eq!(ap.try_extinguir(&psp, &forn, &comp, &10, &1), Err(Ok(Erro::PspNaoAutorizado)));
+    assert_eq!(ap.creditos(&comp), t(10, 1));
+}
+
+#[test]
+fn troca_de_admin_exige_o_atual_e_o_novo() {
+    let env = Env::default();
+    let (ap, fisco) = apuracao(&env);
+    let novo = Address::generate(&env);
+    env.mock_auths(&[MockAuth {
+        address: &novo,
+        invoke: &MockAuthInvoke { contract: &ap.address, fn_name: "trocar_admin", args: (&novo,).into_val(&env), sub_invokes: &[] },
+    }]);
+    assert!(ap.try_trocar_admin(&novo).is_err());
+    assert_eq!(ap.admin(), fisco);
+    env.mock_all_auths();
+    ap.trocar_admin(&novo);
+    assert_eq!(ap.admin(), novo);
+}
+
+#[test]
+fn sem_compensacao_nao_grava_o_fornecedor() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (ap, _) = apuracao(&env);
+    let (psp, forn, comp) = (Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    ap.autorizar_psp(&psp);
+    ap.extinguir(&psp, &forn, &comp, &10, &1);
+    // O fornecedor não tinha crédito: nenhuma entrada zerada dele fica na rede (custa aluguel).
+    let tem = env.as_contract(&ap.address, || env.storage().persistent().has(&Chave::Creditos(forn.clone())));
+    assert!(!tem);
+    assert_eq!(ap.creditos(&forn), t(0, 0));
 }
 
 #[test]

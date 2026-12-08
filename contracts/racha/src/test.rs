@@ -130,6 +130,43 @@ fn nfe_repetida_recusada() {
 }
 
 #[test]
+fn outro_fornecedor_nao_bloqueia_a_nota() {
+    let t = setup();
+    let (forn, comp, golpe) = (t.empresa(0), t.empresa(0), t.empresa(0));
+    // Quem conhece a chave da nota emite antes, com outra conta como fornecedor, e cancela.
+    let falsa = t.emitir(&golpe, &comp, 1, Categoria::Padrao, 9);
+    t.racha.cancelar(&falsa, &golpe);
+    // O fornecedor de verdade ainda emite a cobrança da mesma nota.
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 9);
+    assert_eq!(t.cobranca(id).fornecedor, forn);
+}
+
+#[test]
+fn pagar_depois_do_vencimento_recusado() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    t.env.ledger().set_timestamp(AGORA + 30 * DIA + 1);
+    assert_eq!(t.racha.try_pagar(&id, &(1010 * UM)), Err(Ok(Erro::VencimentoPassado)));
+    assert_eq!(t.real.balance(&comp), 1010 * UM);
+}
+
+#[test]
+fn comprador_nao_desfaz_quitada_liquidavel() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    // Quitada na véspera do vencimento.
+    t.env.ledger().set_timestamp(AGORA + 29 * DIA);
+    t.racha.pagar(&id, &(1010 * UM));
+    // Depois do vencimento, mas dentro dos 7 dias da quitação: o comprador não desfaz.
+    t.env.ledger().set_timestamp(AGORA + 31 * DIA);
+    assert_eq!(t.racha.try_cancelar(&id, &comp), Err(Ok(Erro::LiquidacaoNoPrazo)));
+    t.racha.liquidar(&id);
+    assert_eq!(t.real.balance(&forn), 1000 * UM);
+}
+
+#[test]
 fn emissao_invalida_recusada() {
     let t = setup();
     let (forn, comp) = (t.empresa(0), t.empresa(0));
@@ -302,7 +339,7 @@ fn quitada_que_nao_liquida_pode_ser_cancelada() {
     let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
     t.racha.pagar(&id, &(1010 * UM));
     assert!(t.racha.try_liquidar(&id).is_err());
-    // Depois do vencimento, o próprio comprador desfaz e recebe tudo de volta.
+    // Depois do vencimento e de 7 dias sem liquidação possível, o comprador desfaz e recebe tudo.
     t.env.ledger().set_timestamp(AGORA + 31 * DIA);
     assert_eq!(t.racha.cancelar(&id, &comp), 1010 * UM);
     assert_eq!(t.real.balance(&comp), 1010 * UM);
@@ -365,7 +402,7 @@ fn aliquota_nova_nao_muda_cobranca_emitida() {
     let de_2027 = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 2);
     let (a, b) = (t.cobranca(de_2026), t.cobranca(de_2027));
     assert_eq!((a.vigencia, a.cbs, a.ibs), (2026, 9 * UM, UM));
-    assert_eq!((b.vigencia, b.cbs, b.ibs), (2027, 1000 * UM * 112_468 / 1_000_000, UM));
+    assert_eq!((b.vigencia, b.cbs, b.ibs), (2027, 112 * UM, UM));
 }
 
 #[test]

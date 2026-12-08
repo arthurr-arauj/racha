@@ -9,8 +9,11 @@
 //! Gestor (IBS); o fornecedor recebe o valor da nota mais o que foi compensado. Tudo numa
 //! transação só: se qualquer transferência falhar, nada acontece e a cobrança continua quitada.
 //!
-//! Estados: Aberta, Parcial, Quitada, Liquidada, Cancelada. O fornecedor pode cancelar antes
-//! da liquidação; o comprador, depois do vencimento. O cancelamento devolve o que foi pago.
+//! Estados: Aberta, Parcial, Quitada, Liquidada, Cancelada. O comprador paga até o vencimento.
+//! O fornecedor pode cancelar antes da liquidação; o comprador, depois do vencimento, e, se a
+//! cobrança já está quitada, só depois de 7 dias da quitação sem liquidação (quando ela ficou
+//! impossível, por exemplo com o fornecedor sem autorização do emissor). O cancelamento devolve
+//! o que foi pago. Cada fornecedor tem uma cobrança por nota (hash da chave de acesso).
 
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token, Address, BytesN, Env,
@@ -20,6 +23,9 @@ const DIA: u32 = 17_280;
 const RENOVAR_ATE: u32 = 60 * DIA;
 const RENOVAR_ABAIXO_DE: u32 = RENOVAR_ATE - 30 * DIA;
 const MILHAO: i128 = 1_000_000;
+/// Prazo que o fornecedor (ou qualquer um) tem para liquidar uma cobrança quitada antes que o
+/// comprador possa desfazê-la.
+const PRAZO_LIQUIDACAO: u64 = 7 * 86_400;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -47,6 +53,8 @@ pub enum Erro {
     TransferenciaRecusada = 11,
     /// O sistema de apuração recusou a operação (por exemplo, PSP não autorizado).
     ApuracaoRecusou = 12,
+    /// A cobrança quitada ainda está no prazo de liquidação (7 dias depois da quitação).
+    LiquidacaoNoPrazo = 13,
 }
 
 // Tipos e interfaces dos outros dois contratos (iguais aos de `regras` e `apuracao`).
@@ -114,6 +122,8 @@ pub struct Cobranca {
     pub estado: Estado,
     /// Ano das alíquotas usadas na emissão.
     pub vigencia: u32,
+    /// Quando a cobrança ficou quitada (segundos do ledger; 0 antes disso).
+    pub quitada_em: u64,
 }
 
 /// Para onde foi o dinheiro de uma liquidação.
@@ -135,7 +145,7 @@ enum Chave {
     Cgibs,
     Contador,
     Cobranca(u64),
-    Nfe(BytesN<32>),
+    Nfe(Address, BytesN<32>),
 }
 
 #[contractevent]
@@ -236,7 +246,8 @@ impl Racha {
         if vencimento <= env.ledger().timestamp() {
             return Err(Erro::VencimentoPassado);
         }
-        if env.storage().persistent().has(&Chave::Nfe(nfe.clone())) {
+        let chave_nfe = Chave::Nfe(fornecedor.clone(), nfe.clone());
+        if env.storage().persistent().has(&chave_nfe) {
             return Err(Erro::NfeRepetida);
         }
         let regras = RegrasClient::new(&env, &endereco(&env, &Chave::Regras));
@@ -262,9 +273,9 @@ impl Racha {
             pago: 0,
             estado: Estado::Aberta,
             vigencia: regras.vigencia(),
+            quitada_em: 0,
         };
         guardar(&env, id, &c);
-        let chave_nfe = Chave::Nfe(nfe);
         env.storage().persistent().set(&chave_nfe, &id);
         env.storage().persistent().extend_ttl(&chave_nfe, RENOVAR_ABAIXO_DE, RENOVAR_ATE);
         Emitida { id, fornecedor, comprador, total }.publish(&env);
@@ -281,6 +292,9 @@ impl Racha {
         if quantia <= 0 {
             return Err(Erro::ValorInvalido);
         }
+        if env.ledger().timestamp() > c.vencimento {
+            return Err(Erro::VencimentoPassado);
+        }
         if c.pago + quantia > c.total {
             return Err(Erro::AcimaDoTotal);
         }
@@ -289,7 +303,12 @@ impl Racha {
             return Err(Erro::PagamentoRecusado);
         }
         c.pago += quantia;
-        c.estado = if c.pago == c.total { Estado::Quitada } else { Estado::Parcial };
+        if c.pago == c.total {
+            c.estado = Estado::Quitada;
+            c.quitada_em = env.ledger().timestamp();
+        } else {
+            c.estado = Estado::Parcial;
+        }
         guardar(&env, id, &c);
         Paga { id, quantia, pago: c.pago }.publish(&env);
         Ok(c.estado)
@@ -338,8 +357,12 @@ impl Racha {
             return Err(Erro::EstadoInvalido);
         }
         if quem == c.comprador {
-            if env.ledger().timestamp() <= c.vencimento {
+            let agora = env.ledger().timestamp();
+            if agora <= c.vencimento {
                 return Err(Erro::AntesDoVencimento);
+            }
+            if c.estado == Estado::Quitada && agora <= c.quitada_em + PRAZO_LIQUIDACAO {
+                return Err(Erro::LiquidacaoNoPrazo);
             }
         } else if quem != c.fornecedor {
             return Err(Erro::NaoAutorizado);

@@ -34,7 +34,7 @@ pub struct Tributos {
 }
 
 #[contracttype]
-enum Chave {
+pub(crate) enum Chave {
     Admin,
     Psp(Address),
     Creditos(Address),
@@ -42,6 +42,12 @@ enum Chave {
 
 #[contractevent]
 pub struct PspAutorizado {
+    #[topic]
+    pub psp: Address,
+}
+
+#[contractevent]
+pub struct PspRevogado {
     #[topic]
     pub psp: Address,
 }
@@ -95,6 +101,22 @@ impl Apuracao {
         PspAutorizado { psp }.publish(&env);
     }
 
+    /// Tira a autorização de um PSP: ele não lança mais nada. Só o fisco.
+    pub fn revogar_psp(env: Env, psp: Address) {
+        Self::admin(env.clone()).require_auth();
+        env.storage().persistent().remove(&Chave::Psp(psp.clone()));
+        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+        PspRevogado { psp }.publish(&env);
+    }
+
+    /// Passa a administração a `novo`. Assinam o fisco atual e o novo.
+    pub fn trocar_admin(env: Env, novo: Address) {
+        Self::admin(env.clone()).require_auth();
+        novo.require_auth();
+        env.storage().instance().set(&Chave::Admin, &novo);
+        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+    }
+
     pub fn e_psp(env: Env, psp: Address) -> bool {
         env.storage().persistent().get(&Chave::Psp(psp)).unwrap_or(false)
     }
@@ -124,11 +146,15 @@ impl Apuracao {
         if fornecedor == comprador {
             return Err(Erro::MesmaEmpresa);
         }
+        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
         let mut do_fornecedor = Self::creditos(env.clone(), fornecedor.clone());
         let compensado = Tributos { cbs: do_fornecedor.cbs.min(cbs), ibs: do_fornecedor.ibs.min(ibs) };
-        do_fornecedor.cbs -= compensado.cbs;
-        do_fornecedor.ibs -= compensado.ibs;
-        guardar_creditos(&env, &fornecedor, &do_fornecedor);
+        // Só grava o fornecedor se algo foi compensado: uma entrada zerada só custaria aluguel.
+        if compensado.cbs > 0 || compensado.ibs > 0 {
+            do_fornecedor.cbs -= compensado.cbs;
+            do_fornecedor.ibs -= compensado.ibs;
+            guardar_creditos(&env, &fornecedor, &do_fornecedor);
+        }
         let mut do_comprador = Self::creditos(env.clone(), comprador.clone());
         do_comprador.cbs += cbs;
         do_comprador.ibs += ibs;
