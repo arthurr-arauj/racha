@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  racha:
+    name: Contratos, testes e o grafo na testnet
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Rust 1.100.1 com wasm32v1-none
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32v1-none
+          rustup default 1.100.1
+
+      - name: Stellar CLI 28.0.0
+        run: |
+          curl -fsSL -o /tmp/stellar.tar.gz https://github.com/stellar/stellar-cli/releases/download/v28.0.0/stellar-cli-28.0.0-x86_64-unknown-linux-gnu.tar.gz
+          echo "207544486734fccb4df1afc4a7745478f9f1e21688b2f9506f0ef36f60ce3fdc  /tmp/stellar.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf /tmp/stellar.tar.gz -C "$HOME/.local/bin" stellar
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - run: npm ci
+
+      - name: Build dos três contratos e das duas versões das regras
+        run: npm run build
+
+      - name: Testes (regras de 2026, apuração e roteador com o TREAL de teste)
+        run: cargo test
+
+      - name: Testes das regras de 2027 (feature v2)
+        run: cargo test -p regras --features v2
+
+      - name: shellcheck dos scripts
+        run: shellcheck -x scripts/*.sh
+
+      # As leituras precisam de uma conta que exista na rede: criada aqui pelo friendbot e
+      # descartada com o runner. Nenhum segredo no repositório.
+      - name: Conta descartável na testnet
+        timeout-minutes: 3
+        run: |
+          stellar keys generate ci
+          for i in 1 2 3; do
+            stellar keys fund ci --network testnet && exit 0
+            sleep 15
+          done
+          exit 1
+
+      # --skip-deploy: o CI não implanta (criaria um grafo novo sem o wire do fisco); confere o
+      # build e as leituras do smoke contra o grafo do README.
+      - name: ctg regression (build e smoke contra o grafo implantado)
+        timeout-minutes: 10
+        run: npx ctg regression --network testnet --source ci --skip-test --skip-deploy --skip-generate
+
+      - name: ctg ci run (doctor e smoke)
+        timeout-minutes: 10
+        run: npx ctg ci run --network testnet --source ci
+
+      - name: ctg status --strict
+        run: npx ctg status --network testnet --strict

@@ -1,0 +1,56 @@
+# Conformidade, premissas e riscos
+
+O Racha é um protótipo do split payment da CBS e do IBS na testnet da Stellar, sem dinheiro de verdade. Este documento diz o que ele modela da lei, o que simplifica e o que assume, e quais riscos uma versão de produção teria de tratar. Situação legal pesquisada em 8/12/2026; as fontes estão no fim.
+
+## O que a lei diz e o que o Racha faz
+
+| Norma | O que diz | No Racha |
+|---|---|---|
+| LC 214/2025, art. 31 | Os PSPs separam o IBS e a CBS e os recolhem no momento da liquidação financeira da operação. | O roteador (`racha`) faz o papel do PSP: na `liquidar`, separa o imposto e o envia à Receita (CBS) e ao Comitê Gestor (IBS), na mesma transação que paga o fornecedor. |
+| Art. 32 (procedimento padrão) | Antes de liberar o dinheiro ao fornecedor, o PSP consulta o sistema da Receita e do Comitê Gestor e retém a diferença entre os débitos destacados no documento fiscal e o que deles já foi extinto (§3º). | A `liquidar` chama a `apuracao.extinguir`, que usa o crédito do fornecedor para extinguir parte do débito; o roteador retém só o que sobra. |
+| Art. 32, §4º | Se a consulta não for possível, o PSP retém o valor cheio e o excesso volta ao fornecedor em até 3 dias úteis. | Não modelado: se a apuração recusa, a liquidação inteira falha e pode ser repetida (`ApuracaoRecusou`). |
+| Art. 33 (procedimento simplificado) | Opcional; retenção de um percentual fixo; não gera crédito ao comprador (§7º). | Não modelado. |
+| Arts. 27 e 47 | O split é uma das formas de extinguir o débito; o comprador do regime regular só apropria o crédito quando o débito do fornecedor é extinto. | O crédito do comprador nasce na `extinguir`, com o imposto inteiro da nota, na mesma transação da liquidação. Antes disso não há crédito, nem com a nota paga. |
+| Art. 125 e Anexo I | Alíquota zero na Cesta Básica Nacional. | Categoria `Zero`. |
+| Art. 128 | Redução de 60% para alimentos, medicamentos, saúde, educação e outros. | Categoria `Reduzida60`: 40% das alíquotas cheias, arredondado para baixo. |
+| Arts. 343 e 346; ADCT art. 125 | Em 2026, CBS de 0,9% e IBS de 0,1%. | Alíquotas da versão 1 das `regras`. |
+| Arts. 344 e 347; ADCT art. 127 | Em 2027, IBS de 0,1% (0,05% estadual e 0,05% municipal) e CBS igual à alíquota de referência menos 0,1 ponto. A referência é fixada por resolução do Senado. | Versão 2 das `regras`: IBS 0,1% e CBS 11,2468%, que é a referência calculada pelo TCU em 28/10/2026 (11,3468%) menos 0,1 ponto. **Ilustrativa**: o Senado fixa o valor até 15/12/2026. Se sair diferente, a troca é um `ctg upgrade`. |
+
+O cronograma do split ainda é preliminar: os testes de integração com os PSPs começaram em 15/10/2026; a primeira fase prevista é entre empresas (CNPJ dos dois lados), facultativa para quem paga, por boleto, Pix e transferências; a Receita fala no segundo semestre de 2027. O Racha modela essa primeira fase: B2B, com cobrança emitida por quem recebe, como no Pix dinâmico e no boleto.
+
+## Premissas
+
+- **O PSP é o roteador.** A conta que implanta não administra nada; o fisco autoriza o roteador na apuração (`autorizar_psp`), e o roteador não tem administrador nem função de atualização.
+- **O fisco é uma conta.** `regras` e `apuracao` têm um administrador, a conta `fisco`, que muda alíquotas e autoriza PSPs. Em produção seriam a Receita e o Comitê Gestor, com chaves sob custódia institucional e várias assinaturas.
+- **O fornecedor responde pela nota.** Ele escolhe a categoria ao emitir; o roteador só aplica a alíquota da categoria. Classificar errado é fraude do fornecedor, apurável pela nota; quem paga não tem como reduzir o imposto.
+- **A nota é identificada pelo hash da chave de acesso.** O contrato não confere a NF-e com a Sefaz; só impede duas cobranças para o mesmo hash.
+- **O cadastro é a autorização do emissor.** O TREAL exige autorização (AUTH_REQUIRED) para cada conta, e o emissor pode retirá-la (AUTH_REVOCABLE): é como o PSP conhece o cliente. Quem não está autorizado não recebe; a liquidação espera.
+- **Arredondamento.** Imposto calculado em partes por milhão e arredondado para baixo, no stroop (7 casas). A diferença, de no máximo 1 stroop por tributo e por nota, fica com o fornecedor.
+- **Imposto "por fora".** O valor da operação não inclui o IBS e a CBS; o total da cobrança é valor mais imposto.
+
+## Riscos
+
+| Risco | Impacto | No protótipo | Em produção |
+|---|---|---|---|
+| Dados comerciais num ledger público | Valores, partes (endereços) e o hash da NF-e de cada cobrança ficam visíveis para qualquer um. Com o tempo, endereços podem ser ligados a CNPJs, o que expõe preços e fornecedores. | Aceito: testnet, dados fictícios. | Guardar fora da rede os dados da nota e publicar só compromissos; contas por PSP em vez de por empresa; avaliar privacidade (por exemplo, provas de conhecimento zero ou uma rede permissionada). Exige análise de LGPD e de sigilo fiscal (CTN, art. 198). |
+| Chave do fisco | Quem tiver a chave muda alíquotas e autoriza PSPs. | Uma conta de teste. | Multiassinatura, chaves em HSM, mudança de alíquota com prazo e aviso. |
+| Alíquota de 2027 ainda não oficial | Cobranças emitidas com a alíquota ilustrativa ficariam erradas. | Documentado; a troca é um `ctg upgrade`. | Atualizar quando a resolução sair; cada cobrança guarda a alíquota usada, o que permite conferir. |
+| Emissor revoga a autorização de quem já pagou | A devolução de um cancelamento falharia até o emissor autorizar de novo. | Documentado; o dinheiro continua guardado no roteador. | Regra do arranjo de pagamento para revogação com saldo pendente. |
+| Fornecedor que nunca é autorizado | A cobrança quitada não liquida. | O fornecedor cancela, ou o comprador, depois do vencimento; o dinheiro volta (`quitada_que_nao_liquida_pode_ser_cancelada`). | Prazo de liquidação com devolução automática. |
+| Contratos | Erro de código move dinheiro errado. | 30 testes, inclusive de autorização entre contratos e de falhas do ativo; contratos sem atualização no roteador. | Auditoria externa, testes de mutação, limites por transação. |
+| Taxas da rede | O custo da liquidação recai sobre quem a pede. | Medido em [`CUSTOS.md`](CUSTOS.md): menos de R$ 0,20 por nota. | PSP patrocina as taxas (fee bump) e repassa como tarifa. |
+
+## O que não é
+
+O Racha não é um sistema da Receita, não substitui a emissão da NF-e e não foi validado por nenhum órgão. É uma demonstração de que a regra de divisão e de crédito do split payment cabe em contratos públicos e verificáveis, com um ativo regulado pelo emissor.
+
+## Fontes
+
+- LC 214/2025, compilada: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
+- EC 132/2023: https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm
+- Decreto 12.955/2026 (instrumentos de pagamento): https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/decreto/d12955.htm
+- Receita Federal, testes com PSPs a partir de 15/10/2026: https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/setembro/comunicado-5
+- CGIBS, minuta do manual de operações do split payment (jun/2026): https://www.cgibs.gov.br/upload/arquivos/202606/30145925-minuta-split-payment-manual-de-operacoes.pdf
+- Calendário preliminar do setor financeiro (Portal da Reforma Tributária, 10/11/2026): https://www.reformatributaria.com/tecnologia/financeiras-preveem-piloto-do-split-em-marco-e-fase-definitiva-em-outubro-de-2027-leia-o-cronograma/
+- TCU, cálculo da CBS de 2027: https://sites.tcu.gov.br/reforma-tributaria/visao-cbs-2027.html
+- Agência Senado, pauta da CAE de 8/12/2026: https://www12.senado.leg.br/noticias/materias/2026/12/04/calculo-da-aliquota-da-cbs-e-emprestimos-externos-estao-na-pauta-da-cae
