@@ -2,42 +2,45 @@
 
 Quanto custa implantar o Racha e liquidar uma nota com o split payment, medido na testnet da Stellar em 8/12/2026. Os números saem de [`scripts/custos.sh`](../scripts/custos.sh), que grava [`evidencias/custos/custos.txt`](evidencias/custos/custos.txt): o `ctg estimate deploy` de cada contrato e a taxa cobrada de verdade (`fee_charged`, lida do Horizon) em cada transação da implantação e da [demonstração](evidencias/demo/demo.log).
 
-Conversão: 1 XLM = 10.000.000 stroops; R$ 0,703 por XLM (CoinGecko, 8/12/2026 19:46 UTC). As tarifas de recursos da testnet seguem as da rede principal, mas a rede pode mudá-las; trate os valores em reais como ordem de grandeza.
+Conversão: 1 XLM = 10.000.000 stroops; R$ 0,7005 por XLM (CoinGecko, 8/12/2026 20:32 UTC). As tarifas de recursos da testnet seguem as da rede principal, mas a rede pode mudá-las; trate os valores em reais como ordem de grandeza.
 
 ## Por nota fiscal
 
-| Operação | Quem paga a taxa | Taxa cobrada (média) | Em XLM | Em R$ |
+| Operação | Quem paga a taxa | Taxa cobrada | Em XLM | Em R$ |
 |---|---|---|---|---|
-| `emitir` (cobrança da nota) | fornecedor | 1.453.901 stroops (7 transações) | 0,1454 | 0,102 |
-| `pagar` (cada parte) | comprador | 9.097 stroops (5) | 0,0009 | 0,0006 |
-| `liquidar` (divisão em três e crédito) | quem pede (o PSP) | 562.203 stroops (3; de 428.402 a 829.331) | 0,0562 | 0,040 |
-| `cancelar` | fornecedor ou comprador | 13.114 stroops (4) | 0,0013 | 0,0009 |
+| `emitir` (cobrança da nota) | fornecedor | 1.591.061 stroops (igual nas 7 emissões) | 0,1591 | 0,111 |
+| `pagar` (cada parte) | comprador | 9.111 stroops (5) | 0,0009 | 0,0006 |
+| `liquidar`, primeira compra do comprador | quem pede (o PSP) | 423.942 e 425.777 stroops | 0,0425 | 0,030 |
+| `liquidar`, comprador que já tem crédito | quem pede | 25.728 stroops | 0,0026 | 0,0018 |
+| `cancelar` | fornecedor ou comprador | 13.069 stroops (média de 4) | 0,0013 | 0,0009 |
+| `pagar` que falhou na rede (demonstração, 3a) | comprador | 8.067 stroops | 0,0008 | 0,0006 |
 
-Uma nota paga em duas partes e liquidada custa, somando todos, entre 0,19 e 0,23 XLM, ou R$ 0,13 a R$ 0,16, dividido entre fornecedor, comprador e PSP.
+Uma nota paga em duas partes e liquidada custa, somando todos, de 0,16 a 0,20 XLM, ou R$ 0,11 a R$ 0,14, dividido entre fornecedor, comprador e PSP. Uma transação que falha na rede também paga taxa (pouca: a execução para no primeiro erro).
 
-**Onde está o custo.** Quase tudo é aluguel de armazenamento, não processamento. A `emitir` cria duas entradas novas (a cobrança e o índice da NF-e) e paga o aluguel delas por 60 dias. A primeira `liquidar` de uma empresa cria a entrada de créditos dela na apuração (829.331 stroops); as seguintes só atualizam (cerca de 428 mil). Já a `pagar` não cria nada e custa menos de um milésimo de XLM. Para baratear a emissão, o prazo de vida das cobranças pode cair para 30 dias, perto do vencimento típico, e ser renovado por quem paga.
+**Onde está o custo.** Quase tudo é aluguel de armazenamento, não processamento. A `emitir` cria duas entradas novas (a cobrança e o índice da nota do fornecedor) e paga o aluguel delas por 60 dias. A `liquidar` cria a entrada de crédito do comprador na primeira compra dele (cerca de 0,04 XLM); depois, só a atualiza. O fornecedor sem crédito a compensar não ganha entrada nova (correção da revisão: uma entrada zerada só custaria aluguel). Para baratear a emissão, o prazo de vida das cobranças pode cair para perto do vencimento típico e ser renovado por quem paga.
 
-## Implantação (uma vez)
+## Implantação
 
-| Contrato | Envio do código | Criação (com o construtor) | Total cobrado | Em R$ | `ctg estimate deploy` hoje |
-|---|---|---|---|---|---|
-| `regras` | 4.344.792 | 33.181.701 | 37.526.493 (3,75 XLM) | 2,64 | 38.180.881 (3,82 XLM) |
-| `apuracao` | 9.144.781 | 69.465.342 | 78.610.123 (7,86 XLM) | 5,53 | 415.886 (0,04 XLM) |
-| `racha` | 23.278.081 | 176.885.128 | 200.163.209 (20,02 XLM) | 14,08 | 1.120.359 (0,11 XLM) |
-| **Total** | | | **316.299.825 (31,63 XLM)** | **22,24** | |
+| Contrato | Primeira implantação do código (envio + criação) | Com o código já na rede (só a criação) | `ctg estimate deploy` agora |
+|---|---|---|---|
+| `regras` | 4.713.960 + 35.967.622 = 40.681.582 (4,07 XLM, R$ 2,85) | | 412.263 (0,04 XLM) |
+| `apuracao` | 9.697.223 + 73.635.409 = 83.332.632 (8,33 XLM, R$ 5,84) | 355.208 (0,04 XLM) | 412.271 (0,04 XLM) |
+| `racha` | 23.667.825 + 179.819.278 = 203.487.103 (20,35 XLM, R$ 14,25) | 963.224 (0,10 XLM) | 1.110.455 (0,11 XLM) |
 
-**Por que a estimativa de hoje é tão menor para `apuracao` e `racha`.** O construtor de cada contrato renova o prazo de vida da instância para 60 dias, e essa renovação estende também o código (WASM) do contrato. Na implantação, o código tinha acabado de ser enviado, com o prazo mínimo da testnet (120.960 ledgers, cerca de 7 dias), e o construtor o levou a 1.036.800 ledgers (60 dias): conferido na rede, o código da `apuracao` foi criado no ledger 6.147.020 e vale até o 7.183.820. Essa renovação de um WASM de 14 KB (o `racha`) é o que pesa. O `ctg estimate deploy` simula a implantação com o estado atual da rede, em que esses códigos já estão lá com 60 dias pagos, então ele mostra o custo de uma segunda instância do mesmo código. Para as `regras`, a estimativa é de 2027 (a versão vigente na configuração), cujo código foi enviado na atualização e ainda tem o prazo mínimo, por isso bate com o custo real. Conclusão prática: rode o `ctg estimate deploy` antes de enviar o código pela primeira vez, ou some o custo de renovar o código.
+**Por que a primeira implantação custa tanto, e a estimativa tão pouco.** O construtor de cada contrato renova o prazo de vida da instância para 60 dias, e essa renovação estende também o código (WASM). Quando o código acabou de ser enviado, ele tem o prazo mínimo da testnet (120.960 ledgers, cerca de 7 dias), e levá-lo a 1.036.800 ledgers (60 dias) é o que pesa: conferido na rede, o código da `apuracao` foi criado no ledger 6.147.020 e vale até o 7.183.820. Um WASM de 14 KB (o `racha`) custa 18 XLM de renovação. No grafo atual, a `apuracao` e o `racha` foram criados com o código já na rede e renovado, e custaram 0,04 e 0,10 XLM, o que bate com o `ctg estimate deploy`: ele simula com o estado atual da rede. Conclusão prática: rode o `ctg estimate deploy` antes de enviar o código pela primeira vez, ou some a renovação do código.
 
 ## Ligação, ativo e atualização
 
 | Operação | Conta | Taxa cobrada | Em XLM |
 |---|---|---|---|
-| `ctg wire`: `apuracao.autorizar_psp` | fisco | 255.932 | 0,0256 |
+| `ctg wire`: `apuracao.autorizar_psp` | fisco | 254.122 | 0,0254 |
 | Criar o SAC do TREAL (`stellar contract asset deploy`) | emissor | 115.821 | 0,0116 |
-| Autorizar o roteador no SAC (`set_authorized`) | emissor | 225.560 | 0,0226 |
-| Operações clássicas (trustline, autorização, emissão) | cada conta | 100 cada | 0,00001 |
-| `ctg upgrade regras` para 2027: envio do código | fisco | 4.346.636 | 0,4347 |
-| `ctg upgrade regras` para 2027: chamada `upgrade` | fisco | 3.822 | 0,0004 |
+| Autorizar o roteador no SAC (`set_authorized`) | emissor | 223.973 | 0,0224 |
+| Operações clássicas (trustline, autorização, emissão, suspensão) | cada conta | 100 cada | 0,00001 |
+| `ctg upgrade regras` para 2027: envio do código | fisco | 4.713.960 | 0,4714 |
+| `ctg upgrade regras` para 2027: `upgrade`, que já renova o código novo por 60 dias | fisco | 35.616.252 | 3,5616 |
+
+A virada de ano custa ao fisco cerca de 4 XLM, e não a quem emite depois dela. Antes da correção, a renovação do código novo ficava para a primeira `emitir` depois da virada, que custou 36.160.503 stroops (3,6 XLM) a um fornecedor.
 
 ## O que não entra aqui
 

@@ -4,7 +4,7 @@
 
 Projeto do Arthur Araújo para a trilha **Payments & Real-World Assets** do Latam Caatinga Bounties. Feito com ajuda do Claude Code (Anthropic).
 
-> **English summary.** Racha implements Brazil's tax-reform *split payment* (CBS and IBS, Complementary Law 214/2025) for B2B payments on Stellar. A supplier issues a charge for an invoice; the buyer pays it in one or more parts with TREAL, a test Stellar asset that requires issuer authorization (AUTH_REQUIRED), used from Soroban through its Stellar Asset Contract; on settlement, a single transaction splits the money between the supplier, the federal revenue (CBS) and the IBS committee, after offsetting the supplier's accumulated tax credits, and books the buyer's new credit. Three Soroban contracts, deployed, wired, read, estimated and upgraded with Caatinga: `regras` (tax rates per category; the 2027 rates arrive by `ctg upgrade`), `apuracao` (the credits ledger, written only by authorized payment providers) and `racha` (the payment router holding each charge's money until settlement). Failed payments and partial states are handled on testnet: an underfunded payment is refused and nothing changes; partial payments stay escrowed; a cancelled invoice refunds the buyer; a settlement to a supplier the issuer has not authorized yet fails as a whole and can be retried after authorization. Costs per operation, compliance assumptions and the Caatinga friction log are in `docs/`.
+> **English summary.** Racha implements Brazil's tax-reform *split payment* (CBS and IBS, Complementary Law 214/2025) for B2B payments on Stellar. A supplier issues a charge for an invoice; the buyer pays it in one or more parts with TREAL, a test Stellar asset that requires issuer authorization (AUTH_REQUIRED), used from Soroban through its Stellar Asset Contract; on settlement, a single transaction splits the money between the supplier, the federal revenue (CBS) and the IBS committee, after offsetting the supplier's accumulated tax credits, and books the buyer's new credit. Three Soroban contracts, deployed, wired, read, estimated and upgraded with Caatinga: `regras` (tax rates per category; the 2027 rates arrive by `ctg upgrade`), `apuracao` (the credits ledger, written only by authorized payment providers) and `racha` (the payment router holding each charge's money until settlement). Failed payments and partial states are handled on testnet: a signed payment whose payer the issuer suspends before it lands fails on-chain (recorded, fee charged) and the charge does not change; partial payments stay escrowed; a cancelled invoice refunds the buyer; a settlement to a supplier the issuer has not authorized yet fails as a whole and can be retried after authorization; a fully paid charge is final for 7 days, so the buyer cannot undo a settleable payment. Costs per operation, compliance assumptions and the Caatinga friction log are in `docs/`.
 
 ## Como funciona
 
@@ -21,15 +21,15 @@ flowchart LR
 ```
 
 1. **Emissão.** O fornecedor emite a cobrança de uma NF-e (o hash da chave de acesso; uma cobrança por nota): valor da operação, categoria e vencimento. O roteador lê as alíquotas vigentes no contrato `regras` e grava na cobrança o IBS e a CBS, cobrados "por fora", e o total. Quem paga não escolhe a categoria nem o imposto.
-2. **Pagamento.** O comprador paga o total de uma vez ou em partes; o TREAL fica guardado no roteador, e a cobrança vai de Aberta a Parcial e a Quitada.
+2. **Pagamento.** O comprador paga o total de uma vez ou em partes, até o vencimento; o TREAL fica guardado no roteador, e a cobrança vai de Aberta a Parcial e a Quitada.
 3. **Liquidação.** Qualquer um pede (na demonstração, o PSP). O roteador consulta a apuração: o crédito de CBS do fornecedor extingue parte da CBS da nota, e o de IBS, parte do IBS (art. 32, §3º); o comprador ganha como crédito o imposto inteiro da nota, porque o débito foi extinto (art. 47). Na mesma transação, o fornecedor recebe o valor mais o que foi compensado, e a Receita e o Comitê Gestor recebem o resto. Se qualquer transferência falhar, nada acontece.
-4. **Cancelamento.** O fornecedor cancela antes da liquidação; o comprador, depois do vencimento. O que foi pago volta ao comprador.
+4. **Cancelamento.** O fornecedor cancela antes da liquidação; o comprador, depois do vencimento, e, se a cobrança já está quitada, só depois de 7 dias da quitação sem liquidação (quando ela ficou impossível). O que foi pago volta ao comprador. Cada fornecedor tem uma cobrança por nota: quem conhece a chave da nota de outro não a bloqueia.
 5. **Virada de ano.** As alíquotas mudam todo ano até 2033. O fisco atualiza o contrato `regras` no lugar (`ctg upgrade`); cada cobrança guarda as alíquotas de quando foi emitida.
 
 | Contrato | Papel | Quem administra |
 |---|---|---|
-| [`regras`](contracts/regras/src/lib.rs) | Alíquotas de CBS e IBS por categoria (padrão, reduzida em 60%, zero). 2026: CBS 0,9% e IBS 0,1% (fixadas em lei). 2027 (feature `v2`): IBS 0,1% e CBS 11,2468%, ilustrativa até a resolução do Senado. | fisco (`upgrade`) |
-| [`apuracao`](contracts/apuracao/src/lib.rs) | Créditos de cada empresa; compensação e crédito na liquidação; só PSPs autorizados escrevem. | fisco (`autorizar_psp`) |
+| [`regras`](contracts/regras/src/lib.rs) | Alíquotas de CBS e IBS por categoria (padrão, reduzida em 60%, zero). 2026: CBS 0,9% e IBS 0,1% (fixadas em lei; em 2026 o recolhimento é dispensado, art. 348, e aqui servem para simular o regime definitivo). 2027 (feature `v2`): IBS 0,1% e CBS 11,2%, ilustrativa até a resolução do Senado. | fisco (`upgrade`, `trocar_admin`) |
+| [`apuracao`](contracts/apuracao/src/lib.rs) | Créditos de cada empresa; compensação e crédito na liquidação; só PSPs autorizados escrevem. | fisco (`autorizar_psp`, `revogar_psp`, `trocar_admin`) |
 | [`racha`](contracts/racha/src/lib.rs) | Cobranças, pagamentos guardados, liquidação em três partes, cancelamento. | ninguém: só regras fixas |
 
 O TREAL é um ativo clássico da Stellar cujo emissor exige autorização para cada conta (AUTH_REQUIRED e AUTH_REVOCABLE): é o cadastro do participante no PSP. O roteador o movimenta pelo contrato do ativo (SAC).
@@ -38,21 +38,23 @@ O TREAL é um ativo clássico da Stellar cujo emissor exige autorização para c
 
 | Caso | O que acontece | Teste | Na testnet |
 |---|---|---|---|
-| Pagamento sem saldo | O ativo recusa; a transação volta inteira; a cobrança não muda (`PagamentoRecusado`, #10). | `pagamento_sem_saldo_nao_muda_nada` | [demonstração, 3a](docs/evidencias/demo/demo.log) |
+| Pagamento que o ativo recusa (sem saldo, ou comprador suspenso pelo emissor) | A transação falha inteira e a cobrança não muda (`PagamentoRecusado`, #10). Na demonstração, a loja assina o pagamento e o emissor a suspende antes do envio: a transação [falha na rede](docs/DEMO_TXS.md), com taxa cobrada. | `pagamento_sem_saldo_nao_muda_nada` | [demonstração, 3a](docs/evidencias/demo/demo.log) |
 | Pagamento em partes | Cobrança Parcial, com o dinheiro guardado; quantia acima do total recusada (`AcimaDoTotal`). | `paga_em_partes_e_recusa_acima_do_total` | demonstração, 1 e 3b |
 | Nota cancelada | O pago volta ao comprador; nada vai ao Fisco. | `cancelamento_devolve_o_pago` | demonstração, 3b |
 | Fornecedor ainda não autorizado pelo emissor | A liquidação falha inteira (`TransferenciaRecusada`, #11): cobrança continua Quitada, dinheiro guardado, nenhum crédito lançado. Depois da autorização, qualquer um liquida de novo. | `fornecedor_nao_autorizado_faz_a_liquidacao_esperar` | demonstração, 3c |
-| Liquidação que nunca acontece | O fornecedor cancela, ou o comprador, depois do vencimento: o dinheiro não fica preso. | `quitada_que_nao_liquida_pode_ser_cancelada` | |
-| PSP não autorizado na apuração | A liquidação é recusada (`ApuracaoRecusou`) e nada muda. | `psp_nao_autorizado_bloqueia_a_liquidacao` | |
+| Liquidação que nunca acontece | O fornecedor cancela, ou o comprador, depois do vencimento e de 7 dias da quitação: o dinheiro não fica preso. | `quitada_que_nao_liquida_pode_ser_cancelada` | |
+| Comprador tentando desfazer um pagamento que já pode ser liquidado | Pagamento depois do vencimento recusado; cobrança quitada há menos de 7 dias não é cancelada pelo comprador (`LiquidacaoNoPrazo`). | `pagar_depois_do_vencimento_recusado`, `comprador_nao_desfaz_quitada_liquidavel` | |
+| Nota de outro fornecedor | Quem conhece a chave de acesso não bloqueia a nota: a cobrança é única por fornecedor e nota. | `outro_fornecedor_nao_bloqueia_a_nota` | |
+| PSP não autorizado, ou revogado pelo fisco | A liquidação é recusada (`ApuracaoRecusou`) e nada muda. | `psp_nao_autorizado_bloqueia_a_liquidacao`, `fisco_revoga_psp` | |
 | NF-e repetida, valor inválido, vencimento passado, fornecedor igual ao comprador | Recusados na emissão. | `nfe_repetida_recusada`, `emissao_invalida_recusada`, `valor_acima_do_limite_do_ativo_recusado` | |
 
 ## Na testnet
 
 | | Endereço |
 |---|---|
-| `regras` (vigência 2027, depois do `ctg upgrade`) | [`CBZX5JEYBX4ZB3VPEI6QWYGPPH2QEJ7PAJSOUQJQ7N4ONNCWQ577HWZ4`](https://stellar.expert/explorer/testnet/contract/CBZX5JEYBX4ZB3VPEI6QWYGPPH2QEJ7PAJSOUQJQ7N4ONNCWQ577HWZ4) |
-| `apuracao` | [`CC54BYMYJCBFYSZXKZRUI5TWJWFQI4AAMNX4MYYKMUUEVMOTZNFTJH7P`](https://stellar.expert/explorer/testnet/contract/CC54BYMYJCBFYSZXKZRUI5TWJWFQI4AAMNX4MYYKMUUEVMOTZNFTJH7P) |
-| `racha` | [`CC5MSH37VFX3ZNPHX7VCYSMPM5KI5RIQR657UY35XIHKP6AH5I3JFPUQ`](https://stellar.expert/explorer/testnet/contract/CC5MSH37VFX3ZNPHX7VCYSMPM5KI5RIQR657UY35XIHKP6AH5I3JFPUQ) |
+| `regras` (vigência 2027, depois do `ctg upgrade`) | [`CDMQGHOMGYSV5SD3L63HOYOG5GPBAC3WRO3DP4JNB46JKXC2LEL6CSQD`](https://stellar.expert/explorer/testnet/contract/CDMQGHOMGYSV5SD3L63HOYOG5GPBAC3WRO3DP4JNB46JKXC2LEL6CSQD) |
+| `apuracao` | [`CCNIR54DQRRNTRCOSURNFLTWYSNILQJCNQNEQEA5QU7SU3O6JXVPKV3M`](https://stellar.expert/explorer/testnet/contract/CCNIR54DQRRNTRCOSURNFLTWYSNILQJCNQNEQEA5QU7SU3O6JXVPKV3M) |
+| `racha` | [`CCJZXZE6UGQPKRAYXUXRNB7ZNMWTT7VS6KYUOYANNUZV37253OQN2JGL`](https://stellar.expert/explorer/testnet/contract/CCJZXZE6UGQPKRAYXUXRNB7ZNMWTT7VS6KYUOYANNUZV37253OQN2JGL) |
 | TREAL (SAC) | [`CBCDGYWF2PPEQNH2ZY4Z564O4ONHBU34QW2TXCJRDYYFJMXK4ZPYBCTW`](https://stellar.expert/explorer/testnet/contract/CBCDGYWF2PPEQNH2ZY4Z564O4ONHBU34QW2TXCJRDYYFJMXK4ZPYBCTW) |
 
 Estado completo em [`caatinga.artifacts.json`](caatinga.artifacts.json) (com o histórico das `regras`, de 2026 para 2027) e as contas públicas em [`racha.testnet.json`](racha.testnet.json). Transações da demonstração em [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md).
@@ -68,7 +70,7 @@ Estado completo em [`caatinga.artifacts.json`](caatinga.artifacts.json) (com o h
 | Custos | `ctg estimate deploy` de cada contrato, comparado com a taxa cobrada de verdade | [`docs/CUSTOS.md`](docs/CUSTOS.md) |
 | Atualização no lugar | `ctg upgrade regras --source fisco --expected-hash` para as alíquotas de 2027 (feature `v2` do mesmo crate, escolhida pela configuração) | [`demo.log`](docs/evidencias/demo/demo.log), seção 4 |
 | Bindings | `ctg generate` a cada deploy e upgrade, conferidos pelo `ctg status --strict` | [`bindings/`](bindings/) |
-| Diagnóstico | `ctg doctor` no começo e no fim | [`doctor-primeiro.txt`](docs/evidencias/doctor-primeiro.txt), [`doctor-ultimo.txt`](docs/evidencias/doctor-ultimo.txt) |
+| Diagnóstico | `ctg doctor` no começo e no fim; `ctg inspect racha` (artefato local contra a rede) a cada implantação | [`doctor-primeiro.txt`](docs/evidencias/doctor-primeiro.txt), [`doctor-ultimo.txt`](docs/evidencias/doctor-ultimo.txt), [`implantar.log`](docs/evidencias/grafo/implantar.log) |
 | CI | `ctg regression --skip-deploy`, `ctg ci run` e `ctg status --strict` contra o grafo implantado, com uma conta descartável do friendbot | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
 ## Do zero
@@ -89,13 +91,17 @@ A [implantação do zero](docs/evidencias/implantacao-do-zero/implantacao.log) r
 
 ## Testes
 
-`npm test` compila os contratos (e as duas versões das `regras`) e roda 30 testes; mais 3 com `cargo test -p regras --features v2`. Os testes do roteador usam as `regras` e a `apuracao` compiladas em WASM, como na rede, e um TREAL de teste com autorização obrigatória.
+`npm test` compila os contratos (e as duas versões das `regras`) e roda 38 testes; mais 5 com `cargo test -p regras --features v2`. Os testes do roteador usam as `regras` e a `apuracao` compiladas em WASM, como na rede, e um TREAL de teste com autorização obrigatória.
 
 | Onde | O que prova |
 |---|---|
-| [`contracts/regras`](contracts/regras/src/test.rs) (3, e 3 com a v2) | Alíquotas de 2026 e de 2027 por categoria; só o fisco atualiza; a atualização no lugar vira 2027 e mantém o admin. |
-| [`contracts/apuracao`](contracts/apuracao/src/test.rs) (7) | Só o fisco autoriza PSP; PSP não autorizado, ou alguém assinando por ele, não lança nada; compensação pelo menor valor, por tributo; o comprador ganha o imposto inteiro como crédito; valores negativos e mesma empresa recusados. |
-| [`contracts/racha`](contracts/racha/src/test.rs) (20) | Todos os casos da tabela de falhas; emissão com as alíquotas vigentes e arredondamento; categorias; só o fornecedor emite e só o comprador paga; liquidação em três partes e com compensação numa cadeia; liquidar fora de hora; alíquota nova não muda cobrança emitida; leitura das ligações. |
+| [`contracts/regras`](contracts/regras/src/test.rs) (5, e 5 com a v2) | Alíquotas de 2026 e de 2027 por categoria; só o fisco atualiza; a atualização no lugar vira 2027, mantém o admin e já renova o código novo; troca de admin só com o atual e o novo. |
+| [`contracts/apuracao`](contracts/apuracao/src/test.rs) (10) | Só o fisco autoriza e revoga PSP; PSP não autorizado, ou alguém assinando por ele, não lança nada; compensação pelo menor valor, por tributo; o comprador ganha o imposto inteiro como crédito; sem entrada zerada do fornecedor; troca de admin; valores negativos e mesma empresa recusados. |
+| [`contracts/racha`](contracts/racha/src/test.rs) (23) | Todos os casos da tabela de falhas; emissão com as alíquotas vigentes e arredondamento; categorias; só o fornecedor emite e só o comprador paga; liquidação em três partes e com compensação numa cadeia; liquidar fora de hora; alíquota nova não muda cobrança emitida; leitura das ligações. |
+
+## Revisão
+
+Uma revisão cega (revisor sem acesso ao histórico) deu 7,8 e apontou dois furos altos, corrigidos com teste: uma nota podia ser bloqueada por quem conhecesse a chave de acesso, e o comprador podia desfazer um pagamento quitado que já podia ser liquidado. Também foram corrigidos a CBS de 2027 (arredondada ao décimo de ponto, art. 349, §14), a falta de revogação de PSP e de troca de admin, a renovação do prazo de vida no uso, uma entrada de crédito zerada e a conferência da autorização do roteador na implantação; a demonstração ganhou um pagamento que falha na rede.
 
 ## Documentos
 

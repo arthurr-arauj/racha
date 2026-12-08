@@ -14,14 +14,14 @@
 |---|---|
 | `ctg doctor` | começo ([`doctor-primeiro.txt`](evidencias/doctor-primeiro.txt)) e fim ([`doctor-ultimo.txt`](evidencias/doctor-ultimo.txt)); CI (`ci run`) |
 | `ctg build` | `npm run build`, com a feature `v2` das regras escolhida por `RACHA_VIGENCIA` |
-| `ctg deploy --no-wire` | [`scripts/implantar.sh`](../scripts/implantar.sh), assinado pelo implantador |
+| `ctg deploy --no-wire --if-changed` (ou `--force` para um grafo novo) | [`scripts/implantar.sh`](../scripts/implantar.sh), assinado pelo implantador |
 | `ctg wire` | [`scripts/implantar.sh`](../scripts/implantar.sh), assinado pelo fisco |
 | `ctg smoke`, `ctg status --strict` | implantação, demonstração e CI |
 | `ctg invoke`, `ctg read` | toda a [demonstração](../scripts/demo.sh) |
 | `ctg estimate deploy` | [`scripts/custos.sh`](../scripts/custos.sh), [`CUSTOS.md`](CUSTOS.md) |
 | `ctg upgrade --expected-hash --generate` | virada das regras para 2027, assinada pelo fisco |
 | `ctg generate` | a cada deploy (bindings em [`bindings/`](../bindings/)) e no upgrade |
-| `ctg inspect` | conferência do roteador implantado contra o artefato local |
+| `ctg inspect` | conferência do roteador implantado contra o artefato local, a cada implantação ([`implantar.log`](evidencias/grafo/implantar.log)) |
 | `ctg regression --skip-deploy`, `ctg ci run` | [CI](../.github/workflows/ci.yml) |
 
 | Não usados | Por quê |

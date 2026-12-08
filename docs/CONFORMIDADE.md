@@ -14,18 +14,20 @@ O Racha é um protótipo do split payment da CBS e do IBS na testnet da Stellar,
 | Art. 125 e Anexo I | Alíquota zero na Cesta Básica Nacional. | Categoria `Zero`. |
 | Art. 128 | Redução de 60% para alimentos, medicamentos, saúde, educação e outros. | Categoria `Reduzida60`: 40% das alíquotas cheias, arredondado para baixo. |
 | Arts. 343 e 346; ADCT art. 125 | Em 2026, CBS de 0,9% e IBS de 0,1%. | Alíquotas da versão 1 das `regras`. |
-| Arts. 344 e 347; ADCT art. 127 | Em 2027, IBS de 0,1% (0,05% estadual e 0,05% municipal) e CBS igual à alíquota de referência menos 0,1 ponto. A referência é fixada por resolução do Senado. | Versão 2 das `regras`: IBS 0,1% e CBS 11,2468%, que é a referência calculada pelo TCU em 28/10/2026 (11,3468%) menos 0,1 ponto. **Ilustrativa**: o Senado fixa o valor até 15/12/2026. Se sair diferente, a troca é um `ctg upgrade`. |
+| Art. 348 | Em 2026, o recolhimento é dispensado para quem cumpre as obrigações acessórias (§1º), o valor recolhido compensa PIS/Cofins (I) e as alíquotas não valem para o Simples (III, c). | **Não modelado**: em 2026 não há split nem crédito de verdade. A demonstração usa as alíquotas de 2026 só para simular o regime definitivo, com dinheiro indo à Receita e crédito em cadeia. |
+| Art. 344 (IBS) e art. 347 (CBS); ADCT art. 127 | Em 2027, IBS de 0,1% (0,05% estadual e 0,05% municipal) e CBS igual à alíquota de referência menos 0,1 ponto. A referência é fixada por resolução do Senado e arredondada ao décimo de ponto (art. 349, §14). | Versão 2 das `regras`: IBS 0,1% e CBS 11,2%: a referência calculada pelo TCU em 28/10/2026 (11,3468%, arredondada para 11,3%) menos 0,1 ponto. **Ilustrativa**: o Senado fixa o valor até 15/12/2026. Se sair diferente, a troca é um `ctg upgrade`. |
 
 O cronograma do split ainda é preliminar: os testes de integração com os PSPs começaram em 15/10/2026; a primeira fase prevista é entre empresas (CNPJ dos dois lados), facultativa para quem paga, por boleto, Pix e transferências; a Receita fala no segundo semestre de 2027. O Racha modela essa primeira fase: B2B, com cobrança emitida por quem recebe, como no Pix dinâmico e no boleto.
 
 ## Premissas
 
-- **O PSP é o roteador.** A conta que implanta não administra nada; o fisco autoriza o roteador na apuração (`autorizar_psp`), e o roteador não tem administrador nem função de atualização.
-- **O fisco é uma conta.** `regras` e `apuracao` têm um administrador, a conta `fisco`, que muda alíquotas e autoriza PSPs. Em produção seriam a Receita e o Comitê Gestor, com chaves sob custódia institucional e várias assinaturas.
+- **O PSP é o roteador.** A conta que implanta não administra nada; o fisco autoriza o roteador na apuração (`autorizar_psp`) e pode desligá-lo (`revogar_psp`); o roteador não tem administrador nem função de atualização.
+- **O fisco é uma conta.** `regras` e `apuracao` têm um administrador, a conta `fisco`, que muda alíquotas e autoriza PSPs, e que pode passar a administração a outra conta (`trocar_admin`, com a assinatura das duas). Em produção seriam a Receita e o Comitê Gestor, com chaves sob custódia institucional e várias assinaturas.
 - **O fornecedor responde pela nota.** Ele escolhe a categoria ao emitir; o roteador só aplica a alíquota da categoria. Classificar errado é fraude do fornecedor, apurável pela nota; quem paga não tem como reduzir o imposto.
-- **A nota é identificada pelo hash da chave de acesso.** O contrato não confere a NF-e com a Sefaz; só impede duas cobranças para o mesmo hash.
+- **A nota é identificada pelo hash da chave de acesso.** O contrato não confere a NF-e com a Sefaz; só impede que o mesmo fornecedor emita duas cobranças para a mesma nota. A unicidade é por fornecedor: quem conhece a chave de uma nota alheia (ela está no DANFE) não consegue bloqueá-la emitindo antes.
 - **O cadastro é a autorização do emissor.** O TREAL exige autorização (AUTH_REQUIRED) para cada conta, e o emissor pode retirá-la (AUTH_REVOCABLE): é como o PSP conhece o cliente. Quem não está autorizado não recebe; a liquidação espera.
-- **Arredondamento.** Imposto calculado em partes por milhão e arredondado para baixo, no stroop (7 casas). A diferença, de no máximo 1 stroop por tributo e por nota, fica com o fornecedor.
+- **Arredondamento.** Imposto calculado em partes por milhão e arredondado para baixo, no stroop (7 casas): o comprador paga até 1 stroop a menos por tributo e por nota, e o fornecedor recebe o valor exato.
+- **Pagamento quitado é final.** O comprador paga até o vencimento. Quitada a cobrança, qualquer um (o fornecedor, o PSP) tem 7 dias para liquidá-la; só se a liquidação ficar impossível nesse prazo (por exemplo, fornecedor sem autorização do emissor) o comprador pode desfazê-la e receber de volta.
 - **Imposto "por fora".** O valor da operação não inclui o IBS e a CBS; o total da cobrança é valor mais imposto.
 
 ## Riscos
@@ -36,8 +38,8 @@ O cronograma do split ainda é preliminar: os testes de integração com os PSPs
 | Chave do fisco | Quem tiver a chave muda alíquotas e autoriza PSPs. | Uma conta de teste. | Multiassinatura, chaves em HSM, mudança de alíquota com prazo e aviso. |
 | Alíquota de 2027 ainda não oficial | Cobranças emitidas com a alíquota ilustrativa ficariam erradas. | Documentado; a troca é um `ctg upgrade`. | Atualizar quando a resolução sair; cada cobrança guarda a alíquota usada, o que permite conferir. |
 | Emissor revoga a autorização de quem já pagou | A devolução de um cancelamento falharia até o emissor autorizar de novo. | Documentado; o dinheiro continua guardado no roteador. | Regra do arranjo de pagamento para revogação com saldo pendente. |
-| Fornecedor que nunca é autorizado | A cobrança quitada não liquida. | O fornecedor cancela, ou o comprador, depois do vencimento; o dinheiro volta (`quitada_que_nao_liquida_pode_ser_cancelada`). | Prazo de liquidação com devolução automática. |
-| Contratos | Erro de código move dinheiro errado. | 30 testes, inclusive de autorização entre contratos e de falhas do ativo; contratos sem atualização no roteador. | Auditoria externa, testes de mutação, limites por transação. |
+| Fornecedor que nunca é autorizado | A cobrança quitada não liquida. | O fornecedor cancela, ou o comprador, depois do vencimento e de 7 dias da quitação; o dinheiro volta (`quitada_que_nao_liquida_pode_ser_cancelada`). | Devolução automática no fim do prazo. |
+| Contratos | Erro de código move dinheiro errado. | 38 testes, inclusive de autorização entre contratos e de falhas do ativo; roteador sem atualização; o fisco pode revogar um roteador com defeito na apuração. | Auditoria externa, testes de mutação, limites por transação. |
 | Taxas da rede | O custo da liquidação recai sobre quem a pede. | Medido em [`CUSTOS.md`](CUSTOS.md): menos de R$ 0,20 por nota. | PSP patrocina as taxas (fee bump) e repassa como tarifa. |
 
 ## O que não é

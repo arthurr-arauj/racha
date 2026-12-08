@@ -1,11 +1,11 @@
 ℹ Network: testnet (flag)
 ✔ Deploy complete
 ℹ [deployed] regras
-ℹ   Contract ID: CDYOA5G7BPZZ47ZDN4DRJ2JHAVAJR7C3UX6JGYDN35QYYYHKI3PRUCZY
+ℹ   Contract ID: CDMQGHOMGYSV5SD3L63HOYOG5GPBAC3WRO3DP4JNB46JKXC2LEL6CSQD
 ℹ [deployed] apuracao
-ℹ   Contract ID: CA5PGTCLHMJXK2QEFOWJHNGJ7KSIIL5FYHENWB7R2OTQAVHYRR4J4SFX
+ℹ   Contract ID: CCNIR54DQRRNTRCOSURNFLTWYSNILQJCNQNEQEA5QU7SU3O6JXVPKV3M
 ℹ [deployed] racha
-ℹ   Contract ID: CD47S3JX3DN6BKXTURSHWFMPKMZYNRYH6SHF3I3HPO5A6XZQPPFIN5ER
+ℹ   Contract ID: CCJZXZE6UGQPKRAYXUXRNB7ZNMWTT7VS6KYUOYANNUZV37253OQN2JGL
 ℹ Artifacts updated: caatinga.artifacts.json
 ✔ Bindings generated
 ℹ   regras → ./bindings/regras
@@ -20,7 +20,7 @@
 ℹ   racha.ligado
 ℹ   regras.admin
 ℹ   apuracao.admin
-== O emissor autoriza o roteador CD47S3JX3DN6BKXTURSHWFMPKMZYNRYH6SHF3I3HPO5A6XZQPPFIN5ER a guardar TREAL
+== O emissor autoriza o roteador CCJZXZE6UGQPKRAYXUXRNB7ZNMWTT7VS6KYUOYANNUZV37253OQN2JGL a guardar TREAL
   autorizado: true
 ℹ Network: testnet (flag)
 ✔ apuracao.e_psp
@@ -33,15 +33,15 @@
 ℹ Network: testnet (flag)
 ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
 ℹ ────────  ───────────  ─────────  ────────  ────────  ────────────────
-ℹ regras    CDYOA…UCZY   ce05aa02   ✓         fresh     —
-ℹ apuracao  CA5PG…4SFX   228780cf   ✓         fresh     —
-ℹ racha     CD47S…N5ER   395bba13   ✓         fresh     regras, apuracao
+ℹ regras    CDMQG…CSQD   adeacab9   ✓         fresh     —
+ℹ apuracao  CCNIR…KV3M   228780cf   ✓         fresh     —
+ℹ racha     CCJZX…2JGL   395bba13   ✓         fresh     regras, apuracao
 ℹ Network: testnet (flag)
 ℹ Inspect: racha
-ℹ Contract ID: CD47S3JX3DN6BKXTURSHWFMPKMZYNRYH6SHF3I3HPO5A6XZQPPFIN5ER
+ℹ Contract ID: CCJZXZE6UGQPKRAYXUXRNB7ZNMWTT7VS6KYUOYANNUZV37253OQN2JGL
 ℹ Artifact WASM hash: 395bba1395c6d986f235b9718d25c68c48292a71e6d85473f77e148a91fa6c0d
-ℹ Deployed at: 2026-12-08T20:17:37.584Z
-ℹ History entries: 0
+ℹ Deployed at: 2026-12-08T20:27:26.215Z
+ℹ History entries: 1
 ℹ On-chain: reachable — Contract interface reachable on network.
 ℹ Local WASM: matches artifact
 ℹ   Local hash: 395bba1395c6d986f235b9718d25c68c48292a71e6d85473f77e148a91fa6c0d
