@@ -52,9 +52,9 @@ O TREAL é um ativo clássico da Stellar cujo emissor exige autorização para c
 
 | | Endereço |
 |---|---|
-| `regras` (vigência 2027, depois do `ctg upgrade`) | [`CDMQGHOMGYSV5SD3L63HOYOG5GPBAC3WRO3DP4JNB46JKXC2LEL6CSQD`](https://stellar.expert/explorer/testnet/contract/CDMQGHOMGYSV5SD3L63HOYOG5GPBAC3WRO3DP4JNB46JKXC2LEL6CSQD) |
-| `apuracao` | [`CCNIR54DQRRNTRCOSURNFLTWYSNILQJCNQNEQEA5QU7SU3O6JXVPKV3M`](https://stellar.expert/explorer/testnet/contract/CCNIR54DQRRNTRCOSURNFLTWYSNILQJCNQNEQEA5QU7SU3O6JXVPKV3M) |
-| `racha` | [`CCJZXZE6UGQPKRAYXUXRNB7ZNMWTT7VS6KYUOYANNUZV37253OQN2JGL`](https://stellar.expert/explorer/testnet/contract/CCJZXZE6UGQPKRAYXUXRNB7ZNMWTT7VS6KYUOYANNUZV37253OQN2JGL) |
+| `regras` (vigência 2027, depois do `ctg upgrade`) | [`CBJXHJT5BHUJDXNK5L5LSLAW7WK6TGEYHOAR4FTRUPBUXNIPNEP7VDRK`](https://stellar.expert/explorer/testnet/contract/CBJXHJT5BHUJDXNK5L5LSLAW7WK6TGEYHOAR4FTRUPBUXNIPNEP7VDRK) |
+| `apuracao` | [`CBVGXXDV4PGGKPIXCA34BCW7LVHG5BUD2E2WJMZI4DEFWEA2DHQ25JWC`](https://stellar.expert/explorer/testnet/contract/CBVGXXDV4PGGKPIXCA34BCW7LVHG5BUD2E2WJMZI4DEFWEA2DHQ25JWC) |
+| `racha` | [`CBYDIYBIZYO4VE7V7SYTT7NRBQAPX4P3ITCQZ4EFODF5TUEYKSGOMBNV`](https://stellar.expert/explorer/testnet/contract/CBYDIYBIZYO4VE7V7SYTT7NRBQAPX4P3ITCQZ4EFODF5TUEYKSGOMBNV) |
 | TREAL (SAC) | [`CBCDGYWF2PPEQNH2ZY4Z564O4ONHBU34QW2TXCJRDYYFJMXK4ZPYBCTW`](https://stellar.expert/explorer/testnet/contract/CBCDGYWF2PPEQNH2ZY4Z564O4ONHBU34QW2TXCJRDYYFJMXK4ZPYBCTW) |
 
 Estado completo em [`caatinga.artifacts.json`](caatinga.artifacts.json) (com o histórico das `regras`, de 2026 para 2027) e as contas públicas em [`racha.testnet.json`](racha.testnet.json). Transações da demonstração em [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md).

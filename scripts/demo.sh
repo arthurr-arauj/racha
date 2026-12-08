@@ -48,13 +48,24 @@ RET=""
 tx() {
   local quem=$1 alvo=$2
   shift 2
-  local antes out h="" taxa="" i
+  local antes out h="" taxa="" i tentativa
   antes=$(ultima_tx "$quem" | cut -d' ' -f1)
-  if ! out=$(npx ctg invoke "$alvo" "${REDE[@]}" --source "$quem" --no-resolve-aliases -- "$@" 2>&1); then
+  # O RPC da testnet às vezes responde 520/502/503. Só tenta de novo se a transação comprovadamente
+  # não entrou na rede (a mais nova da conta no Horizon não mudou): nunca paga duas vezes.
+  for ((tentativa = 1; ; tentativa++)); do
+    if out=$(npx ctg invoke "$alvo" "${REDE[@]}" --source "$quem" --no-resolve-aliases -- "$@" 2>&1); then
+      break
+    fi
+    sleep 8
+    if ((tentativa < 3)) && grep -qE "Request rejected .5(20|02|03)|timed out|ETIMEDOUT|ECONNRESET" <<<"$out" &&
+      [[ $(ultima_tx "$quem" | cut -d' ' -f1) == "$antes" ]]; then
+      echo "  … RPC da testnet ocupado; tentando de novo"
+      continue
+    fi
     echo "  ✗ $alvo falhou:"
     grep -E "Error|Hint|Code" <<<"$out" | sed 's/^/    /'
     exit 1
-  fi
+  done
   RET=$(grep -E '^ℹ ([[{"0-9-]|true|false|null)' <<<"$out" | tail -1 | sed 's/^ℹ //; s/"//g')
   for ((i = 0; i < 15; i++)); do
     read -r h taxa <<<"$(ultima_tx "$quem")"
@@ -83,15 +94,29 @@ recusa() {
   echo "  ✓ recusado: $quem: $alvo → Error(Contract, #$cod) ${ERRO[$cod]:-}"
 }
 
-# Leitura simulada (nada é enviado).
+# Leitura simulada (nada é enviado). Uma consulta à rede pode voltar vazia (RPC ocupado): tenta
+# de novo e, se não conseguir, para com erro, em vez de seguir com um valor vazio.
 ler() {
-  local alvo=$1
+  local alvo=$1 v i
   shift
-  npx ctg read "$alvo" "${REDE[@]}" --source psp --no-resolve-aliases -- "$@" 2>&1 |
-    grep -E '^ℹ ([[{"0-9-]|true|false|null)' | tail -1 | sed 's/^ℹ //'
+  for ((i = 0; i < 5; i++)); do
+    v=$(npx ctg read "$alvo" "${REDE[@]}" --source psp --no-resolve-aliases -- "$@" 2>&1 |
+      grep -E '^ℹ ([[{"0-9-]|true|false|null)' | tail -1 | sed 's/^ℹ //')
+    [[ -n $v ]] && { echo "$v"; return; }
+    sleep 3
+  done
+  echo "  ✗ leitura de $alvo falhou" >&2
+  exit 1
 }
 saldo() {
-  stellar contract invoke --id "$ATIVO" "${REDE[@]}" --source psp --send=no -- balance --id "$1" 2>/dev/null | tr -d '"'
+  local v i
+  for ((i = 0; i < 5; i++)); do
+    v=$(stellar contract invoke --id "$ATIVO" "${REDE[@]}" --source psp --send=no -- balance --id "$1" 2>/dev/null | tr -d '"')
+    [[ $v =~ ^-?[0-9]+$ ]] && { echo "$v"; return; }
+    sleep 3
+  done
+  echo "  ✗ saldo de $1 não lido" >&2
+  exit 1
 }
 creditos() { ler apuracao.creditos --empresa "${G[$1]}" | jq -r '"CBS \(.cbs|tonumber/1e7) e IBS \(.ibs|tonumber/1e7)"'; }
 cobranca() { ler racha.cobranca --id "$1"; }
@@ -126,6 +151,14 @@ if [[ $(ler regras.vigencia) == 2027 ]]; then
   RACHA_VIGENCIA=2026 npx ctg upgrade regras "${REDE[@]}" --source fisco >/dev/null 2>&1
 fi
 stellar tx new set-trustline-flags --source emissor --trustor atacado --asset "TREAL:${G[emissor]}" --clear-authorize "${REDE[@]}" >/dev/null 2>&1
+# As empresas que compram começam com pelo menos 5.000 TREAL de teste.
+for c in confeccao loja; do
+  falta=$((5000 * UM - $(saldo "${G[$c]}")))
+  if ((falta > 0)); then
+    stellar tx new payment --source emissor --destination "$c" --asset "TREAL:${G[emissor]}" --amount "$falta" "${REDE[@]}" >/dev/null 2>&1
+    echo "  (preparando: $(treal "$falta") TREAL de teste para $c)"
+  fi
+done
 echo "Alíquotas vigentes: $(ler regras.vigencia); padrão $(ler regras.aliquotas --categoria Padrao)"
 
 echo
@@ -145,14 +178,20 @@ echo "  créditos da confecção: $(creditos confeccao)"
 echo
 echo "== 2. A confecção vende 2.000 TREAL de camisetas à loja; o crédito dela abate o imposto"
 F0=$(foto confeccao rfb cgibs)
+# O crédito que a confecção tem agora abate até 18 de CBS e 2 de IBS (num grafo novo, 9 e 1).
+CRED=$(ler apuracao.creditos --empresa "${G[confeccao]}")
+CC=$(jq -r '.cbs | tonumber' <<<"$CRED")
+CI=$(jq -r '.ibs | tonumber' <<<"$CRED")
+COMP_CBS=$((CC < 18 * UM ? CC : 18 * UM))
+COMP_IBS=$((CI < 2 * UM ? CI : 2 * UM))
 emitir confeccao loja 2000 Padrao
 CAMISETAS=$ID
 mostra "$CAMISETAS"
 tx loja racha.pagar --id "$CAMISETAS" --quantia $((2020 * UM))
 tx psp racha.liquidar --id "$CAMISETAS"
-confere "a confecção recebeu (2.000 + 10 compensados)" "$(diferenca "$F0" confeccao)" $((2010 * UM))
-confere "a Receita recebeu de CBS (18 - 9 de crédito)" "$(diferenca "$F0" rfb)" $((9 * UM))
-confere "o Comitê Gestor recebeu de IBS (2 - 1 de crédito)" "$(diferenca "$F0" cgibs)" $((1 * UM))
+confere "a confecção recebeu (2.000 + $(treal $((COMP_CBS + COMP_IBS))) compensados)" "$(diferenca "$F0" confeccao)" $((2000 * UM + COMP_CBS + COMP_IBS))
+confere "a Receita recebeu de CBS (18 - $(treal "$COMP_CBS") de crédito)" "$(diferenca "$F0" rfb)" $((18 * UM - COMP_CBS))
+confere "o Comitê Gestor recebeu de IBS (2 - $(treal "$COMP_IBS") de crédito)" "$(diferenca "$F0" cgibs)" $((2 * UM - COMP_IBS))
 echo "  créditos da confecção: $(creditos confeccao); da loja: $(creditos loja)"
 
 echo

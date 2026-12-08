@@ -18,4 +18,6 @@ bash scripts/identidades.sh | sed -E "s/ G[A-Z0-9]{55}$/ (conta nova)/"
 bash scripts/ativo.sh
 bash scripts/implantar.sh 2>&1 | grep -vE "stellar-sdk|Pin @stellar|^$"
 bash scripts/demo.sh
+# shellcheck source=scripts/env.sh
+source scripts/env.sh
 npx ctg doctor --network testnet --source implantador 2>&1 | grep -E "✓|✗|!|Status|Fix"
