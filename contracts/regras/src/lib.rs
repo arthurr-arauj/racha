@@ -1,12 +1,89 @@
 #![no_std]
-use soroban_sdk::{contract, contractimpl, Env};
+//! Alíquotas da CBS e do IBS vigentes, por categoria de bem ou serviço.
+//!
+//! Cada versão do contrato traz as alíquotas de um ano. A virada de ano é uma atualização no
+//! lugar (`upgrade`), feita pelo fisco: o endereço não muda, e quem chama passa a receber as
+//! alíquotas novas. Uma cobrança já emitida guarda as alíquotas de quando foi emitida (no
+//! contrato `racha`), então a virada não muda nada do que já foi faturado.
+//!
+//! Valores em partes por milhão (ppm): 0,9% = 9.000 ppm.
+//! - 2026 (esta versão): CBS 0,9% e IBS 0,1%, fixadas na LC 214/2025 (arts. 343 e 346).
+//! - 2027 (feature `v2`): IBS 0,1% (0,05% estadual e 0,05% municipal, art. 347) e CBS igual à
+//!   alíquota de referência menos 0,1 ponto (art. 344). A referência de 2027 ainda depende de
+//!   resolução do Senado; usamos a calculada pelo TCU em 28/10/2026 (11,3468%), o que dá 11,2468%.
+//! - Reduzida em 60% (art. 128): 40% das alíquotas cheias, arredondado para baixo.
+//! - Zero (Cesta Básica Nacional, art. 125).
+
+use soroban_sdk::{contract, contractimpl, contracttype, Address, BytesN, Env};
+
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Categoria {
+    Padrao,
+    Reduzida60,
+    Zero,
+}
+
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Aliquotas {
+    pub cbs_ppm: u32,
+    pub ibs_ppm: u32,
+}
+
+#[cfg(not(feature = "v2"))]
+const VIGENCIA: u32 = 2026;
+#[cfg(not(feature = "v2"))]
+const CHEIA: Aliquotas = Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 };
+
+#[cfg(feature = "v2")]
+const VIGENCIA: u32 = 2027;
+#[cfg(feature = "v2")]
+const CHEIA: Aliquotas = Aliquotas { cbs_ppm: 112_468, ibs_ppm: 1_000 };
+
+// Prazo de vida da instância na rede: renovado a cada escrita para uns 60 dias.
+const RENOVAR_ABAIXO_DE: u32 = 518_400;
+const RENOVAR_ATE: u32 = 1_036_800;
+
+#[contracttype]
+enum Chave {
+    Admin,
+}
 
 #[contract]
 pub struct Regras;
 
 #[contractimpl]
 impl Regras {
+    /// `admin`: quem pode atualizar as alíquotas (o fisco).
+    pub fn __constructor(env: Env, admin: Address) {
+        env.storage().instance().set(&Chave::Admin, &admin);
+        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+    }
+
+    pub fn aliquotas(_env: Env, categoria: Categoria) -> Aliquotas {
+        match categoria {
+            Categoria::Padrao => CHEIA,
+            Categoria::Reduzida60 => Aliquotas { cbs_ppm: CHEIA.cbs_ppm * 40 / 100, ibs_ppm: CHEIA.ibs_ppm * 40 / 100 },
+            Categoria::Zero => Aliquotas { cbs_ppm: 0, ibs_ppm: 0 },
+        }
+    }
+
+    /// Ano das alíquotas desta versão.
     pub fn vigencia(_env: Env) -> u32 {
-        0
+        VIGENCIA
+    }
+
+    pub fn admin(env: Env) -> Address {
+        env.storage().instance().get(&Chave::Admin).expect("sem admin")
+    }
+
+    /// Troca o código deste contrato pelo WASM `novo_wasm`, já enviado à rede. Só o fisco.
+    pub fn upgrade(env: Env, novo_wasm: BytesN<32>) {
+        Self::admin(env.clone()).require_auth();
+        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+        env.deployer().update_current_contract_wasm(novo_wasm);
     }
 }
+
+mod test;

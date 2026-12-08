@@ -1,0 +1,80 @@
+#![cfg(test)]
+extern crate std;
+
+use crate::{Aliquotas, Categoria, Regras, RegrasClient};
+use soroban_sdk::testutils::{Address as _, MockAuth, MockAuthInvoke};
+use soroban_sdk::{Address, Env, IntoVal};
+
+// As duas versões compiladas (scripts/build-versions.sh): a de 2026 e a de 2027.
+mod v1 {
+    soroban_sdk::contractimport!(file = "../../target/versions/v1/regras.wasm");
+}
+mod v2 {
+    soroban_sdk::contractimport!(file = "../../target/versions/v2/regras.wasm");
+}
+
+fn nativo(env: &Env) -> (RegrasClient<'_>, Address) {
+    let fisco = Address::generate(env);
+    let id = env.register(Regras, (&fisco,));
+    (RegrasClient::new(env, &id), fisco)
+}
+
+#[cfg(not(feature = "v2"))]
+#[test]
+fn aliquotas_de_2026_na_v1() {
+    let env = Env::default();
+    let (regras, _) = nativo(&env);
+    assert_eq!(regras.vigencia(), 2026);
+    assert_eq!(regras.aliquotas(&Categoria::Padrao), Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 });
+    assert_eq!(regras.aliquotas(&Categoria::Reduzida60), Aliquotas { cbs_ppm: 3_600, ibs_ppm: 400 });
+    assert_eq!(regras.aliquotas(&Categoria::Zero), Aliquotas { cbs_ppm: 0, ibs_ppm: 0 });
+}
+
+#[cfg(feature = "v2")]
+#[test]
+fn aliquotas_de_2027_na_v2() {
+    let env = Env::default();
+    let (regras, _) = nativo(&env);
+    assert_eq!(regras.vigencia(), 2027);
+    assert_eq!(regras.aliquotas(&Categoria::Padrao), Aliquotas { cbs_ppm: 112_468, ibs_ppm: 1_000 });
+    assert_eq!(regras.aliquotas(&Categoria::Reduzida60), Aliquotas { cbs_ppm: 44_987, ibs_ppm: 400 });
+    assert_eq!(regras.aliquotas(&Categoria::Zero), Aliquotas { cbs_ppm: 0, ibs_ppm: 0 });
+}
+
+#[test]
+fn so_o_fisco_atualiza() {
+    let env = Env::default();
+    let fisco = Address::generate(&env);
+    let id = env.register(v1::WASM, (&fisco,));
+    let regras = v1::Client::new(&env, &id);
+    let nova = env.deployer().upload_contract_wasm(v2::WASM);
+    let estranho = Address::generate(&env);
+    env.mock_auths(&[MockAuth {
+        address: &estranho,
+        invoke: &MockAuthInvoke { contract: &id, fn_name: "upgrade", args: (&nova,).into_val(&env), sub_invokes: &[] },
+    }]);
+    assert!(regras.try_upgrade(&nova).is_err());
+    assert_eq!(regras.vigencia(), 2026);
+    // Com a assinatura do fisco, a mesma chamada passa: a recusa acima era só pela assinatura.
+    env.mock_auths(&[MockAuth {
+        address: &fisco,
+        invoke: &MockAuthInvoke { contract: &id, fn_name: "upgrade", args: (&nova,).into_val(&env), sub_invokes: &[] },
+    }]);
+    regras.upgrade(&nova);
+    assert_eq!(regras.vigencia(), 2027);
+}
+
+#[test]
+fn upgrade_no_lugar_vira_2027_e_mantem_o_admin() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let fisco = Address::generate(&env);
+    let id = env.register(v1::WASM, (&fisco,));
+    let antes = v1::Client::new(&env, &id);
+    assert_eq!(antes.vigencia(), 2026);
+    antes.upgrade(&env.deployer().upload_contract_wasm(v2::WASM));
+    let depois = v2::Client::new(&env, &id);
+    assert_eq!(depois.vigencia(), 2027);
+    assert_eq!(depois.admin(), fisco);
+    assert_eq!(depois.aliquotas(&v2::Categoria::Padrao), v2::Aliquotas { cbs_ppm: 112_468, ibs_ppm: 1_000 });
+}
