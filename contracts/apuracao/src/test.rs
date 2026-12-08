@@ -1,0 +1,123 @@
+#![cfg(test)]
+extern crate std;
+
+use crate::{Apuracao, ApuracaoClient, Erro, Tributos};
+use soroban_sdk::testutils::{Address as _, MockAuth, MockAuthInvoke};
+use soroban_sdk::{Address, Env, IntoVal};
+
+fn apuracao(env: &Env) -> (ApuracaoClient<'_>, Address) {
+    let fisco = Address::generate(env);
+    let id = env.register(Apuracao, (&fisco,));
+    (ApuracaoClient::new(env, &id), fisco)
+}
+
+fn t(cbs: i128, ibs: i128) -> Tributos {
+    Tributos { cbs, ibs }
+}
+
+#[test]
+fn so_o_fisco_autoriza_psp() {
+    let env = Env::default();
+    let (ap, fisco) = apuracao(&env);
+    let psp = Address::generate(&env);
+    // O próprio PSP não se autoriza.
+    env.mock_auths(&[MockAuth {
+        address: &psp,
+        invoke: &MockAuthInvoke { contract: &ap.address, fn_name: "autorizar_psp", args: (&psp,).into_val(&env), sub_invokes: &[] },
+    }]);
+    assert!(ap.try_autorizar_psp(&psp).is_err());
+    assert!(!ap.e_psp(&psp));
+    env.mock_auths(&[MockAuth {
+        address: &fisco,
+        invoke: &MockAuthInvoke { contract: &ap.address, fn_name: "autorizar_psp", args: (&psp,).into_val(&env), sub_invokes: &[] },
+    }]);
+    ap.autorizar_psp(&psp);
+    assert!(ap.e_psp(&psp));
+}
+
+#[test]
+fn autorizar_psp_e_idempotente() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (ap, _) = apuracao(&env);
+    let psp = Address::generate(&env);
+    ap.autorizar_psp(&psp);
+    ap.autorizar_psp(&psp);
+    assert!(ap.e_psp(&psp));
+}
+
+#[test]
+fn psp_nao_autorizado_nao_extingue() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (ap, _) = apuracao(&env);
+    let (psp, forn, comp) = (Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    assert_eq!(ap.try_extinguir(&psp, &forn, &comp, &10, &1), Err(Ok(Erro::PspNaoAutorizado)));
+    assert_eq!(ap.creditos(&comp), t(0, 0));
+}
+
+#[test]
+fn so_o_proprio_psp_assina_a_extincao() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (ap, _) = apuracao(&env);
+    let (psp, forn, comp, outro) =
+        (Address::generate(&env), Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    ap.autorizar_psp(&psp);
+    // Alguém que não é o PSP tenta lançar crédito em nome dele.
+    env.mock_auths(&[MockAuth {
+        address: &outro,
+        invoke: &MockAuthInvoke {
+            contract: &ap.address,
+            fn_name: "extinguir",
+            args: (&psp, &forn, &comp, 10_i128, 1_i128).into_val(&env),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(ap.try_extinguir(&psp, &forn, &comp, &10, &1).is_err());
+    assert_eq!(ap.creditos(&comp), t(0, 0));
+}
+
+#[test]
+fn extinguir_compensa_pelo_menor_e_credita_o_comprador_inteiro() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (ap, _) = apuracao(&env);
+    let (psp, origem, forn, comp) =
+        (Address::generate(&env), Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    ap.autorizar_psp(&psp);
+    // O fornecedor comprou antes e ficou com 50 de crédito de CBS e 3 de IBS.
+    assert_eq!(ap.extinguir(&psp, &origem, &forn, &50, &3), t(0, 0));
+    assert_eq!(ap.creditos(&forn), t(50, 3));
+    // Agora ele vende com 90 de CBS e 10 de IBS: o crédito abate o que dá, e o comprador
+    // fica com o imposto inteiro da nota como crédito (o débito foi todo extinto).
+    assert_eq!(ap.extinguir(&psp, &forn, &comp, &90, &10), t(50, 3));
+    assert_eq!(ap.creditos(&forn), t(0, 0));
+    assert_eq!(ap.creditos(&comp), t(90, 10));
+}
+
+#[test]
+fn credito_de_cbs_nao_abate_ibs() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (ap, _) = apuracao(&env);
+    let (psp, origem, forn, comp) =
+        (Address::generate(&env), Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    ap.autorizar_psp(&psp);
+    ap.extinguir(&psp, &origem, &forn, &100, &0);
+    assert_eq!(ap.extinguir(&psp, &forn, &comp, &10, &10), t(10, 0));
+    assert_eq!(ap.creditos(&forn), t(90, 0));
+}
+
+#[test]
+fn valores_negativos_e_mesma_empresa_recusados() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (ap, _) = apuracao(&env);
+    let (psp, forn, comp) = (Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    ap.autorizar_psp(&psp);
+    assert_eq!(ap.try_extinguir(&psp, &forn, &comp, &-1, &0), Err(Ok(Erro::ValorInvalido)));
+    assert_eq!(ap.try_extinguir(&psp, &forn, &comp, &0, &-1), Err(Ok(Erro::ValorInvalido)));
+    assert_eq!(ap.try_extinguir(&psp, &forn, &forn, &1, &1), Err(Ok(Erro::MesmaEmpresa)));
+    assert_eq!(ap.creditos(&forn), t(0, 0));
+}
