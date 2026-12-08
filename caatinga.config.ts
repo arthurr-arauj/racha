@@ -13,6 +13,11 @@ const rede = JSON.parse(readFileSync(new URL("./racha.testnet.json", import.meta
   cgibs: string;
 };
 
+// Ano das alíquotas do contrato de regras: a v2 (2027) é a feature "v2" do mesmo crate. O
+// grafo na testnet já virou para 2027 (`ctg upgrade regras`); a implantação do zero começa
+// em 2026 (RACHA_VIGENCIA=2026 em scripts/implantar.sh) e vira na demonstração.
+const VIGENCIA = process.env.RACHA_VIGENCIA ?? "2027";
+
 const wasm = (nome: string) => `./target/wasm32v1-none/release/${nome}.wasm`;
 const id = (nome: string) => "${contracts." + nome + ".contractId}";
 
@@ -41,7 +46,12 @@ export default defineConfig({
   project: "racha",
   defaultNetwork: "testnet",
   contracts: {
-    regras: { path: "./contracts/regras", wasm: wasm("regras"), deployArgs: { admin: rede.fisco } },
+    regras: {
+      path: "./contracts/regras",
+      wasm: wasm("regras"),
+      ...(VIGENCIA === "2027" ? { buildFeatures: ["--features", "v2"] } : {}),
+      deployArgs: { admin: rede.fisco },
+    },
     apuracao: { path: "./contracts/apuracao", wasm: wasm("apuracao"), deployArgs: { admin: rede.fisco } },
     racha: {
       path: "./contracts/racha",
@@ -62,7 +72,7 @@ export default defineConfig({
   postDeployRead: leituras,
   smoke: {
     useFreshSymbol: false,
-    reads: [...leituras, { contract: "regras", method: "vigencia", expect: "2026" }],
+    reads: [...leituras, { contract: "regras", method: "vigencia", expect: VIGENCIA }],
   },
   networks: {
     testnet: {

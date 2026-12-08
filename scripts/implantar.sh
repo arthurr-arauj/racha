@@ -10,6 +10,8 @@ cd "$(dirname "$0")/.."
 # shellcheck source=scripts/env.sh
 source scripts/env.sh
 REDE=(--network testnet)
+# A implantação começa com as alíquotas de 2026; a virada para 2027 é um ctg upgrade (demo.sh).
+export RACHA_VIGENCIA=2026
 [[ -f racha.testnet.json ]] || { echo "rode antes: bash scripts/ativo.sh" >&2; exit 1; }
 # O ctg deploy recusa começar sem o caatinga.artifacts.json (FRICTION_LOG.md, item 5).
 [[ -f caatinga.artifacts.json ]] || printf '{
