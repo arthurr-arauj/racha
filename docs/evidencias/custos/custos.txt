@@ -1,9 +1,9 @@
-# Custos do Racha na testnet (2026-12-08T19:48Z)
+# Custos do Racha na testnet (2026-12-08T20:25Z)
 
 ## 1. ctg estimate deploy
-regras 38181086
-apuracao 416059
-racha 1120830
+regras 413290
+apuracao 413306
+racha 1113284
 
 ## 2. Implantação, ligação e atualização (taxa cobrada)
 implantador b633a747 4344792 invoke_host_function UploadContractWasm
@@ -12,14 +12,25 @@ implantador 8066088c 9144781 invoke_host_function UploadContractWasm
 implantador bcb0a232 69465342 invoke_host_function CreateContractV2
 implantador 7b2a7557 23278081 invoke_host_function UploadContractWasm
 implantador 71cc105e 176885128 invoke_host_function CreateContractV2
+implantador 86957785 4579693 invoke_host_function UploadContractWasm
+implantador 7592f926 34952552 invoke_host_function CreateContractV2
+implantador d7b29aa7 9697223 invoke_host_function UploadContractWasm
+implantador 746c1c4a 73635409 invoke_host_function CreateContractV2
+implantador 76e7869d 23667825 invoke_host_function UploadContractWasm
+implantador 72d2d004 179819278 invoke_host_function CreateContractV2
 fisco 4a1dc626 255932 invoke_host_function InvokeContract
 fisco e9742687 4346636 invoke_host_function UploadContractWasm
 fisco 36c7f091 3822 invoke_host_function InvokeContract
+fisco 80aab8ee 254656 invoke_host_function InvokeContract
+fisco 1087d2d4 4575788 invoke_host_function UploadContractWasm
+fisco 3318d68a 3822 invoke_host_function InvokeContract
 emissor d4ef1ef1 115821 invoke_host_function CreateContract
 emissor 70d30b45 225560 invoke_host_function InvokeContract
+emissor d7720dcb 224440 invoke_host_function InvokeContract
 
 ## 3. Operações da demonstração (média da taxa cobrada)
-racha.cancelar 4 13114
-racha.emitir 7 1453901
-racha.liquidar 3 562203
-racha.pagar 5 9097
+racha.cancelar 4 13079
+racha.emitir 7 6531478
+racha.liquidar 3 26344
+racha.pagar (falhou na rede) 1 8067
+racha.pagar 5 9111

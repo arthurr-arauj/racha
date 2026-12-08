@@ -98,6 +98,9 @@ impl Regras {
         Self::admin(env.clone()).require_auth();
         env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
         env.deployer().update_current_contract_wasm(new_wasm_hash);
+        // O código novo chega com o prazo mínimo da rede: o fisco já paga a renovação aqui, em
+        // vez de deixá-la para o primeiro fornecedor que emitir uma cobrança depois da virada.
+        env.deployer().extend_ttl_for_code(env.current_contract_address(), RENOVAR_ABAIXO_DE, RENOVAR_ATE);
     }
 }
 

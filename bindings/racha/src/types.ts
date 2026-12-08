@@ -43,7 +43,11 @@ export const Erro = {
   /**
    * O sistema de apuração recusou a operação (por exemplo, PSP não autorizado).
    */
-  12 : { message: "ApuracaoRecusou" }
+  12 : { message: "ApuracaoRecusou" },
+  /**
+   * A cobrança quitada ainda está no prazo de liquidação (7 dias depois da quitação).
+   */
+  13 : { message: "LiquidacaoNoPrazo" }
 }
 
 export interface Erro {
@@ -100,6 +104,10 @@ export interface Cobranca {
    */
   nfe: Uint8Array;
   pago: bigint;
+  /**
+   * Quando a cobrança ficou quitada (segundos do ledger; 0 antes disso).
+   */
+  quitada_em: bigint;
   total: bigint;
   /**
    * Valor da operação, sem o IBS e a CBS (que são cobrados "por fora").

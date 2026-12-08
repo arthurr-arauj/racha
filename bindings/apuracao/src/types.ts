@@ -43,6 +43,16 @@ export interface CompensadoEvent {
 }
 
 /**
+ * Event: PspRevogado
+ */
+export interface PspRevogadoEvent {
+  name: "PspRevogado";
+  data: {
+    psp: string;
+  };
+}
+
+/**
  * Event: PspAutorizado
  */
 export interface PspAutorizadoEvent {
@@ -63,5 +73,5 @@ export interface CreditoApropriadoEvent {
     ibs?: bigint;
   };
 }
-    export type ContractEvent = CompensadoEvent | PspAutorizadoEvent | CreditoApropriadoEvent;
+    export type ContractEvent = CompensadoEvent | PspRevogadoEvent | PspAutorizadoEvent | CreditoApropriadoEvent;
     

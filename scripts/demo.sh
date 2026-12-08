@@ -6,8 +6,9 @@
 #      o dinheiro entre a fiação, a Receita (CBS) e o Comitê Gestor (IBS).
 #   2. A confecção vende camisetas à loja: o crédito que ela ganhou na compra do fio abate
 #      parte do imposto, e só o resto vai ao Fisco.
-#   3. Falhas e estados parciais: pagamento sem saldo, nota cancelada com devolução e
-#      fornecedor ainda não autorizado pelo emissor do TREAL (a liquidação espera e se repete).
+#   3. Falhas e estados parciais: um pagamento que falha na rede (assinado com saldo e enviado
+#      depois que o saldo caiu), nota cancelada com devolução e fornecedor ainda não autorizado
+#      pelo emissor do TREAL (a liquidação espera e se repete).
 #   4. Virada para 2027: ctg upgrade no contrato de regras; a cobrança emitida antes guarda
 #      as alíquotas de 2026.
 # No fim, o script confere os saldos e os créditos e grava as taxas cobradas em
@@ -155,14 +156,38 @@ confere "o Comitê Gestor recebeu de IBS (2 - 1 de crédito)" "$(diferenca "$F0"
 echo "  créditos da confecção: $(creditos confeccao); da loja: $(creditos loja)"
 
 echo
-echo "== 3a. Pagamento sem saldo: recusado, e nada muda"
-emitir fiacao loja 9000 Padrao
-GRANDE=$ID
-recusa loja racha.pagar --id "$GRANDE" --quantia $((9090 * UM))
-mostra "$GRANDE"
-tx fiacao racha.cancelar --id "$GRANDE" --quem "${G[fiacao]}"
+echo "== 3a. Pagamento que falha na rede: a loja assina, e o emissor a suspende antes do envio"
+emitir fiacao loja 300 Padrao
+FALHA=$ID
+# A transação é montada, simulada (passa) e assinada agora, e enviada depois que o emissor
+# suspende a loja no TREAL (AUTH_REVOCABLE: por exemplo, uma ordem de bloqueio). O ctg invoke
+# só envia o que a simulação aprova, então este passo usa o Stellar CLI direto.
+XDR=$(stellar contract invoke --id "$RACHA" --source loja "${REDE[@]}" --build-only -- pagar --id "$FALHA" --quantia $((303 * UM)))
+XDR=$(stellar tx simulate --source loja "${REDE[@]}" "$XDR" 2>/dev/null)
+XDR=$(stellar tx sign --sign-with-key loja "${REDE[@]}" "$XDR" 2>/dev/null)
+echo "  ✓ loja assinou o pagamento de 303 TREAL (ainda não enviado)"
+stellar tx new set-trustline-flags --source emissor --trustor loja --asset "TREAL:${G[emissor]}" --clear-authorize "${REDE[@]}" >/dev/null 2>&1
+echo "  … o emissor suspende a loja no TREAL"
+H=$(stellar tx hash "${REDE[@]}" "$XDR" 2>/dev/null)
+if stellar tx send "${REDE[@]}" "$XDR" >/dev/null 2>&1; then
+  echo "  ✗ o pagamento deveria ter falhado"
+  exit 1
+fi
+OK=""
+for ((i = 0; i < 10; i++)); do
+  read -r OK TAXA <<<"$(curl -s "$HORIZON/transactions/$H" | jq -r '"\(.successful) \(.fee_charged)"')"
+  [[ $OK == false ]] && break
+  sleep 2
+done
+[[ $OK == false ]] || { echo "  ✗ a transação $H não aparece como falha na rede"; exit 1; }
+printf '%s\t%s\t%s\t%s\n' "racha.pagar (falhou na rede)" loja "$H" "$TAXA" >>"$TAXAS"
+echo "    https://stellar.expert/explorer/testnet/tx/$H" >>"$EVID/links.txt"
+echo "  ✓ falhou na rede (PagamentoRecusado), com a taxa cobrada ($TAXA stroops)   tx ${H:0:8}…"
+mostra "$FALHA"
+stellar tx new set-trustline-flags --source emissor --trustor loja --asset "TREAL:${G[emissor]}" --set-authorize "${REDE[@]}" >/dev/null 2>&1
+echo "  … o emissor libera a loja de novo"
+tx fiacao racha.cancelar --id "$FALHA" --quem "${G[fiacao]}"
 
-echo
 echo "== 3b. Nota cancelada com pagamento parcial: o comprador recebe de volta"
 F0=$(foto confeccao)
 emitir fiacao confeccao 500 Padrao

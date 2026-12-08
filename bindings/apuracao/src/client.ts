@@ -14,6 +14,14 @@ export interface Client {
    */
   extinguir(args: { psp: string | Address; fornecedor: string | Address; comprador: string | Address; cbs: bigint; ibs: bigint }, options?: MethodOptions): Promise<AssembledTransaction<Result<Tributos, Erro>>>;
   /**
+   * Tira a autorização de um PSP: ele não lança mais nada. Só o fisco.
+   */
+  revogar_psp(args: { psp: string | Address }, options?: MethodOptions): Promise<AssembledTransaction<void>>;
+  /**
+   * Passa a administração a `novo`. Assinam o fisco atual e o novo.
+   */
+  trocar_admin(args: { novo: string | Address }, options?: MethodOptions): Promise<AssembledTransaction<void>>;
+  /**
    * Autoriza um PSP a lançar operações. Só o fisco; repetir não muda nada.
    */
   autorizar_psp(args: { psp: string | Address }, options?: MethodOptions): Promise<AssembledTransaction<void>>;
@@ -23,7 +31,7 @@ export interface Client {
 export class Client extends ContractClient {
   constructor(public readonly options: ContractClientOptions) {
     super(
-      new Spec(["AAAABAAAAAAAAAAAAAAABEVycm8AAAADAAAAP1F1ZW0gbGFuw6dvdSBhIG9wZXJhw6fDo28gbsOjbyDDqSB1bSBQU1AgYXV0b3JpemFkbyBwZWxvIGZpc2NvLgAAAAAQUHNwTmFvQXV0b3JpemFkbwAAAAEAAAARSW1wb3N0byBuZWdhdGl2by4AAAAAAAANVmFsb3JJbnZhbGlkbwAAAAAAAAIAAAAsRm9ybmVjZWRvciBlIGNvbXByYWRvciBzw6NvIGEgbWVzbWEgZW1wcmVzYS4AAAAMTWVzbWFFbXByZXNhAAAAAw==", "AAAAAQAAADlWYWxvcmVzIGRlIENCUyBlIGRlIElCUywgbm8gc3Ryb29wIGRvIGF0aXZvIGRlIHBhZ2FtZW50by4AAAAAAAAAAAAACFRyaWJ1dG9zAAAAAgAAAAAAAAADY2JzAAAAAAsAAAAAAAAAA2licwAAAAAL", "AAAABQAAAEJQYXJ0ZSBkbyBpbXBvc3RvIGRlIHVtYSBub3RhIGV4dGludGEgY29tIG8gY3LDqWRpdG8gZG8gZm9ybmVjZWRvci4AAAAAAAAAAAAKQ29tcGVuc2FkbwAAAAAAAQAAAApjb21wZW5zYWRvAAAAAAADAAAAAAAAAApmb3JuZWNlZG9yAAAAAAATAAAAAQAAAAAAAAADY2JzAAAAAAsAAAAAAAAAAAAAAANpYnMAAAAACwAAAAAAAAAC", "AAAABQAAAAAAAAAAAAAADVBzcEF1dG9yaXphZG8AAAAAAAABAAAADnBzcF9hdXRvcml6YWRvAAAAAAABAAAAAAAAAANwc3AAAAAAEwAAAAEAAAAC", "AAAABQAAAEBDcsOpZGl0byBkbyBjb21wcmFkb3IsIG5hc2NpZG8gZGEgZXh0aW7Dp8OjbyBkbyBpbXBvc3RvIGRhIG5vdGEuAAAAAAAAABFDcmVkaXRvQXByb3ByaWFkbwAAAAAAAAEAAAASY3JlZGl0b19hcHJvcHJpYWRvAAAAAAADAAAAAAAAAAdlbXByZXNhAAAAABMAAAABAAAAAAAAAANjYnMAAAAACwAAAAAAAAAAAAAAA2licwAAAAALAAAAAAAAAAI=", "AAAAAAAAAAAAAAAFYWRtaW4AAAAAAAAAAAAAAQAAABM=", "AAAAAAAAAAAAAAAFZV9wc3AAAAAAAAABAAAAAAAAAANwc3AAAAAAEwAAAAEAAAAB", "AAAAAAAAAAAAAAAIY3JlZGl0b3MAAAABAAAAAAAAAAdlbXByZXNhAAAAABMAAAABAAAH0AAAAAhUcmlidXRvcw==", "AAAAAAAAAPdMYW7Dp2EgYSBsaXF1aWRhw6fDo28gZGUgdW1hIG5vdGEgY29tIGBjYnNgIGUgYGlic2AgZGUgaW1wb3N0bzogdXNhIG8gY3LDqWRpdG8gZG8KZm9ybmVjZWRvciBwYXJhIGV4dGluZ3VpciBvIHF1ZSBkZXIgZSBkZXZvbHZlIHF1YW50byBmb2kgY29tcGVuc2FkbzsgbyBjb21wcmFkb3IgZmljYQpjb20gbyBpbXBvc3RvIGludGVpcm8gZGEgbm90YSBjb21vIGNyw6lkaXRvLiBTw7MgbyBwcsOzcHJpbyBQU1AsIHNlIGF1dG9yaXphZG8uAAAAAAlleHRpbmd1aXIAAAAAAAAFAAAAAAAAAANwc3AAAAAAEwAAAAAAAAAKZm9ybmVjZWRvcgAAAAAAEwAAAAAAAAAJY29tcHJhZG9yAAAAAAAAEwAAAAAAAAADY2JzAAAAAAsAAAAAAAAAA2licwAAAAALAAAAAQAAA+kAAAfQAAAACFRyaWJ1dG9zAAAH0AAAAARFcnJv", "AAAAAAAAACdgYWRtaW5gOiBvIGZpc2NvLCBxdWUgYXV0b3JpemEgb3MgUFNQcy4AAAAADV9fY29uc3RydWN0b3IAAAAAAAABAAAAAAAAAAVhZG1pbgAAAAAAABMAAAAA", "AAAAAAAAAEtBdXRvcml6YSB1bSBQU1AgYSBsYW7Dp2FyIG9wZXJhw6fDtWVzLiBTw7MgbyBmaXNjbzsgcmVwZXRpciBuw6NvIG11ZGEgbmFkYS4AAAAADWF1dG9yaXphcl9wc3AAAAAAAAABAAAAAAAAAANwc3AAAAAAEwAAAAA="]),
+      new Spec(["AAAABAAAAAAAAAAAAAAABEVycm8AAAADAAAAP1F1ZW0gbGFuw6dvdSBhIG9wZXJhw6fDo28gbsOjbyDDqSB1bSBQU1AgYXV0b3JpemFkbyBwZWxvIGZpc2NvLgAAAAAQUHNwTmFvQXV0b3JpemFkbwAAAAEAAAARSW1wb3N0byBuZWdhdGl2by4AAAAAAAANVmFsb3JJbnZhbGlkbwAAAAAAAAIAAAAsRm9ybmVjZWRvciBlIGNvbXByYWRvciBzw6NvIGEgbWVzbWEgZW1wcmVzYS4AAAAMTWVzbWFFbXByZXNhAAAAAw==", "AAAAAQAAADlWYWxvcmVzIGRlIENCUyBlIGRlIElCUywgbm8gc3Ryb29wIGRvIGF0aXZvIGRlIHBhZ2FtZW50by4AAAAAAAAAAAAACFRyaWJ1dG9zAAAAAgAAAAAAAAADY2JzAAAAAAsAAAAAAAAAA2licwAAAAAL", "AAAABQAAAEJQYXJ0ZSBkbyBpbXBvc3RvIGRlIHVtYSBub3RhIGV4dGludGEgY29tIG8gY3LDqWRpdG8gZG8gZm9ybmVjZWRvci4AAAAAAAAAAAAKQ29tcGVuc2FkbwAAAAAAAQAAAApjb21wZW5zYWRvAAAAAAADAAAAAAAAAApmb3JuZWNlZG9yAAAAAAATAAAAAQAAAAAAAAADY2JzAAAAAAsAAAAAAAAAAAAAAANpYnMAAAAACwAAAAAAAAAC", "AAAABQAAAAAAAAAAAAAAC1BzcFJldm9nYWRvAAAAAAEAAAAMcHNwX3Jldm9nYWRvAAAAAQAAAAAAAAADcHNwAAAAABMAAAABAAAAAg==", "AAAABQAAAAAAAAAAAAAADVBzcEF1dG9yaXphZG8AAAAAAAABAAAADnBzcF9hdXRvcml6YWRvAAAAAAABAAAAAAAAAANwc3AAAAAAEwAAAAEAAAAC", "AAAABQAAAEBDcsOpZGl0byBkbyBjb21wcmFkb3IsIG5hc2NpZG8gZGEgZXh0aW7Dp8OjbyBkbyBpbXBvc3RvIGRhIG5vdGEuAAAAAAAAABFDcmVkaXRvQXByb3ByaWFkbwAAAAAAAAEAAAASY3JlZGl0b19hcHJvcHJpYWRvAAAAAAADAAAAAAAAAAdlbXByZXNhAAAAABMAAAABAAAAAAAAAANjYnMAAAAACwAAAAAAAAAAAAAAA2licwAAAAALAAAAAAAAAAI=", "AAAAAAAAAAAAAAAFYWRtaW4AAAAAAAAAAAAAAQAAABM=", "AAAAAAAAAAAAAAAFZV9wc3AAAAAAAAABAAAAAAAAAANwc3AAAAAAEwAAAAEAAAAB", "AAAAAAAAAAAAAAAIY3JlZGl0b3MAAAABAAAAAAAAAAdlbXByZXNhAAAAABMAAAABAAAH0AAAAAhUcmlidXRvcw==", "AAAAAAAAAPdMYW7Dp2EgYSBsaXF1aWRhw6fDo28gZGUgdW1hIG5vdGEgY29tIGBjYnNgIGUgYGlic2AgZGUgaW1wb3N0bzogdXNhIG8gY3LDqWRpdG8gZG8KZm9ybmVjZWRvciBwYXJhIGV4dGluZ3VpciBvIHF1ZSBkZXIgZSBkZXZvbHZlIHF1YW50byBmb2kgY29tcGVuc2FkbzsgbyBjb21wcmFkb3IgZmljYQpjb20gbyBpbXBvc3RvIGludGVpcm8gZGEgbm90YSBjb21vIGNyw6lkaXRvLiBTw7MgbyBwcsOzcHJpbyBQU1AsIHNlIGF1dG9yaXphZG8uAAAAAAlleHRpbmd1aXIAAAAAAAAFAAAAAAAAAANwc3AAAAAAEwAAAAAAAAAKZm9ybmVjZWRvcgAAAAAAEwAAAAAAAAAJY29tcHJhZG9yAAAAAAAAEwAAAAAAAAADY2JzAAAAAAsAAAAAAAAAA2licwAAAAALAAAAAQAAA+kAAAfQAAAACFRyaWJ1dG9zAAAH0AAAAARFcnJv", "AAAAAAAAAEdUaXJhIGEgYXV0b3JpemHDp8OjbyBkZSB1bSBQU1A6IGVsZSBuw6NvIGxhbsOnYSBtYWlzIG5hZGEuIFPDsyBvIGZpc2NvLgAAAAALcmV2b2dhcl9wc3AAAAAAAQAAAAAAAAADcHNwAAAAABMAAAAA", "AAAAAAAAAEFQYXNzYSBhIGFkbWluaXN0cmHDp8OjbyBhIGBub3ZvYC4gQXNzaW5hbSBvIGZpc2NvIGF0dWFsIGUgbyBub3ZvLgAAAAAAAAx0cm9jYXJfYWRtaW4AAAABAAAAAAAAAARub3ZvAAAAEwAAAAA=", "AAAAAAAAACdgYWRtaW5gOiBvIGZpc2NvLCBxdWUgYXV0b3JpemEgb3MgUFNQcy4AAAAADV9fY29uc3RydWN0b3IAAAAAAAABAAAAAAAAAAVhZG1pbgAAAAAAABMAAAAA", "AAAAAAAAAEtBdXRvcml6YSB1bSBQU1AgYSBsYW7Dp2FyIG9wZXJhw6fDtWVzLiBTw7MgbyBmaXNjbzsgcmVwZXRpciBuw6NvIG11ZGEgbmFkYS4AAAAADWF1dG9yaXphcl9wc3AAAAAAAAABAAAAAAAAAANwc3AAAAAAEwAAAAA="]),
       options
     );
   }
@@ -32,7 +40,7 @@ export class Client extends ContractClient {
     return ContractClient.deploy(args, options);
   }
   public readonly fromJson = {
-    admin : this.txFromJson<string>,  e_psp : this.txFromJson<boolean>,  creditos : this.txFromJson<Tributos>,  extinguir : this.txFromJson<Result<Tributos, Erro>>,  autorizar_psp : this.txFromJson<void>
+    admin : this.txFromJson<string>,  e_psp : this.txFromJson<boolean>,  creditos : this.txFromJson<Tributos>,  extinguir : this.txFromJson<Result<Tributos, Erro>>,  revogar_psp : this.txFromJson<void>,  trocar_admin : this.txFromJson<void>,  autorizar_psp : this.txFromJson<void>
   };
 
   /** @deprecated Use fromJson instead. */
@@ -49,6 +57,12 @@ export class Client extends ContractClient {
    */
   compensadoEventFilter(topicValues?: { fornecedor?: string | Address }): string[] {
     return this.spec.eventTopicFilter("Compensado", topicValues);
+  }
+  /**
+   * Build a topics filter row for the "PspRevogado" event, for use in `Api.EventFilter.topics` when calling `server.getEvents`. Omitted fields match any value.
+   */
+  pspRevogadoEventFilter(topicValues?: { psp?: string | Address }): string[] {
+    return this.spec.eventTopicFilter("PspRevogado", topicValues);
   }
   /**
    * Build a topics filter row for the "PspAutorizado" event, for use in `Api.EventFilter.topics` when calling `server.getEvents`. Omitted fields match any value.

@@ -21,12 +21,19 @@ export RACHA_VIGENCIA=2026
 }
 ' > caatinga.artifacts.json
 npm run -s build >/dev/null 2>&1
-npx ctg deploy "${REDE[@]}" --source implantador --no-wire
+# --if-changed: só reimplanta o contrato cujo WASM mudou (num grafo novo, implanta tudo).
+# RACHA_GRAFO_NOVO=1: reimplanta os três com endereços novos (--force), estado zerado.
+MODO=--if-changed
+[[ ${RACHA_GRAFO_NOVO:-} == 1 ]] && MODO=--force
+npx ctg deploy "${REDE[@]}" --source implantador --no-wire "$MODO"
 npx ctg wire "${REDE[@]}" --source fisco
 ATIVO=$(jq -r .ativo racha.testnet.json)
 RACHA=$(jq -r .networks.testnet.contracts.racha.contractId caatinga.artifacts.json)
 echo "== O emissor autoriza o roteador $RACHA a guardar TREAL"
-stellar contract invoke --id "$ATIVO" --source emissor "${REDE[@]}" -- set_authorized --id "$RACHA" --authorize true 2>&1 | grep -v "^ℹ️" || true
-echo "  autorizado: $(stellar contract invoke --id "$ATIVO" --source emissor "${REDE[@]}" --send=no -- authorized --id "$RACHA" 2>/dev/null)"
+stellar contract invoke --id "$ATIVO" --source emissor "${REDE[@]}" -- set_authorized --id "$RACHA" --authorize true >/dev/null 2>&1
+AUTORIZADO=$(stellar contract invoke --id "$ATIVO" --source emissor "${REDE[@]}" --send=no -- authorized --id "$RACHA" 2>/dev/null)
+[[ $AUTORIZADO == true ]] || { echo "  ✗ o roteador não ficou autorizado no TREAL" >&2; exit 1; }
+echo "  autorizado: $AUTORIZADO"
 npx ctg smoke "${REDE[@]}" --source implantador
 npx ctg status "${REDE[@]}" --strict
+npx ctg inspect racha "${REDE[@]}"

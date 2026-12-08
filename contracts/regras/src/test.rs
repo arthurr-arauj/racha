@@ -2,7 +2,7 @@
 extern crate std;
 
 use crate::{Aliquotas, Categoria, Regras, RegrasClient};
-use soroban_sdk::testutils::{Address as _, MockAuth, MockAuthInvoke};
+use soroban_sdk::testutils::{Address as _, Deployer as _, MockAuth, MockAuthInvoke};
 use soroban_sdk::{Address, Env, IntoVal};
 
 // As duas versões compiladas (scripts/build-versions.sh): a de 2026 e a de 2027.
@@ -77,6 +77,19 @@ fn upgrade_no_lugar_vira_2027_e_mantem_o_admin() {
     assert_eq!(depois.vigencia(), 2027);
     assert_eq!(depois.admin(), fisco);
     assert_eq!(depois.aliquotas(&v2::Categoria::Padrao), v2::Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 });
+}
+
+#[test]
+fn upgrade_ja_renova_o_codigo_novo() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let fisco = Address::generate(&env);
+    let id = env.register(v1::WASM, (&fisco,));
+    let regras = v1::Client::new(&env, &id);
+    regras.upgrade(&env.deployer().upload_contract_wasm(v2::WASM));
+    // O código novo nasce com o prazo mínimo; quem paga a renovação para 60 dias é o fisco, na
+    // própria atualização, e não o primeiro fornecedor que emitir uma cobrança depois dela.
+    assert!(env.deployer().get_contract_code_ttl(&id) >= 518_400, "ttl do código: {}", env.deployer().get_contract_code_ttl(&id));
 }
 
 #[test]
