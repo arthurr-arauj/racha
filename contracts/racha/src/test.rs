@@ -1,0 +1,378 @@
+#![cfg(test)]
+extern crate std;
+
+use crate::{Categoria, Cobranca, Erro, Estado, Liquidacao, Racha, RachaClient, Tributos};
+use soroban_sdk::testutils::{Address as _, IssuerFlags, Ledger as _, MockAuth, MockAuthInvoke};
+use soroban_sdk::token::{StellarAssetClient, TokenClient};
+use soroban_sdk::{Address, BytesN, Env, IntoVal};
+
+// Os outros dois contratos entram como na rede: compilados.
+mod regras_v1 {
+    soroban_sdk::contractimport!(file = "../../target/versions/v1/regras.wasm");
+}
+mod regras_v2 {
+    soroban_sdk::contractimport!(file = "../../target/versions/v2/regras.wasm");
+}
+mod apuracao {
+    soroban_sdk::contractimport!(file = "../../target/wasm32v1-none/release/apuracao.wasm");
+}
+
+/// 1 TREAL, com as 7 casas do ativo.
+const UM: i128 = 10_000_000;
+const AGORA: u64 = 1_796_800_000;
+const DIA: u64 = 86_400;
+
+struct Ctx<'a> {
+    env: Env,
+    racha: RachaClient<'a>,
+    real: TokenClient<'a>,
+    emissor: StellarAssetClient<'a>,
+    apuracao: apuracao::Client<'a>,
+    regras: regras_v1::Client<'a>,
+    ids: (Address, Address, Address),
+    rfb: Address,
+    cgibs: Address,
+}
+
+fn setup() -> Ctx<'static> {
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().set_timestamp(AGORA);
+    // TREAL: ativo clássico com autorização obrigatória (AUTH_REQUIRED) e revogável.
+    let sac = env.register_stellar_asset_contract_v2(Address::generate(&env));
+    sac.issuer().set_flag(IssuerFlags::RequiredFlag);
+    sac.issuer().set_flag(IssuerFlags::RevocableFlag);
+    let fisco = Address::generate(&env);
+    let regras = env.register(regras_v1::WASM, (&fisco,));
+    let apuracao_id = env.register(apuracao::WASM, (&fisco,));
+    let (rfb, cgibs) = (Address::generate(&env), Address::generate(&env));
+    let racha = env.register(Racha, (&sac.address(), &regras, &apuracao_id, &rfb, &cgibs));
+    let emissor = StellarAssetClient::new(&env, &sac.address());
+    for quem in [&racha, &rfb, &cgibs] {
+        emissor.set_authorized(quem, &true);
+    }
+    let apuracao = apuracao::Client::new(&env, &apuracao_id);
+    apuracao.autorizar_psp(&racha);
+    Ctx {
+        racha: RachaClient::new(&env, &racha),
+        real: TokenClient::new(&env, &sac.address()),
+        emissor,
+        apuracao,
+        regras: regras_v1::Client::new(&env, &regras),
+        ids: (sac.address(), regras, apuracao_id),
+        rfb,
+        cgibs,
+        env,
+    }
+}
+
+impl<'a> Ctx<'a> {
+    /// Empresa autorizada pelo emissor, com `saldo` em TREAL.
+    fn empresa(&self, saldo: i128) -> Address {
+        let e = Address::generate(&self.env);
+        self.emissor.set_authorized(&e, &true);
+        if saldo > 0 {
+            self.emissor.mint(&e, &saldo);
+        }
+        e
+    }
+    fn nfe(&self, n: u8) -> BytesN<32> {
+        BytesN::from_array(&self.env, &[n; 32])
+    }
+    fn emitir(&self, forn: &Address, comp: &Address, valor: i128, cat: Categoria, n: u8) -> u64 {
+        self.racha.emitir(forn, comp, &valor, &cat, &self.nfe(n), &(AGORA + 30 * DIA))
+    }
+    fn cobranca(&self, id: u64) -> Cobranca {
+        self.racha.cobranca(&id).unwrap()
+    }
+    fn creditos(&self, quem: &Address) -> (i128, i128) {
+        let c = self.apuracao.creditos(quem);
+        (c.cbs, c.ibs)
+    }
+}
+
+#[test]
+fn emite_com_as_aliquotas_vigentes() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(0));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    let c = t.cobranca(id);
+    assert_eq!((c.cbs, c.ibs, c.total), (9 * UM, UM, 1010 * UM));
+    assert_eq!((c.pago, c.estado, c.vigencia), (0, Estado::Aberta, 2026));
+    assert_eq!((c.fornecedor, c.comprador), (forn, comp));
+}
+
+#[test]
+fn reduzida_e_zero() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(0));
+    let r = t.cobranca(t.emitir(&forn, &comp, 1000 * UM, Categoria::Reduzida60, 1));
+    assert_eq!((r.cbs, r.ibs, r.total), (36 * UM / 10, 4 * UM / 10, 1004 * UM));
+    let z = t.cobranca(t.emitir(&forn, &comp, 1000 * UM, Categoria::Zero, 2));
+    assert_eq!((z.cbs, z.ibs, z.total), (0, 0, 1000 * UM));
+}
+
+#[test]
+fn valor_minimo_arredonda_para_baixo() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(0));
+    let c = t.cobranca(t.emitir(&forn, &comp, 1, Categoria::Padrao, 1));
+    assert_eq!((c.cbs, c.ibs, c.total), (0, 0, 1));
+}
+
+#[test]
+fn nfe_repetida_recusada() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(0));
+    t.emitir(&forn, &comp, 10 * UM, Categoria::Padrao, 7);
+    let r = t.racha.try_emitir(&forn, &comp, &(20 * UM), &Categoria::Padrao, &t.nfe(7), &(AGORA + DIA));
+    assert_eq!(r, Err(Ok(Erro::NfeRepetida)));
+}
+
+#[test]
+fn emissao_invalida_recusada() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(0));
+    let venc = AGORA + DIA;
+    let emitir = |f: &Address, c: &Address, v: i128, vence: u64| t.racha.try_emitir(f, c, &v, &Categoria::Padrao, &t.nfe(1), &vence);
+    assert_eq!(emitir(&forn, &comp, 0, venc), Err(Ok(Erro::ValorInvalido)));
+    assert_eq!(emitir(&forn, &comp, -5, venc), Err(Ok(Erro::ValorInvalido)));
+    assert_eq!(emitir(&forn, &forn, UM, venc), Err(Ok(Erro::MesmaEmpresa)));
+    assert_eq!(emitir(&forn, &comp, UM, AGORA), Err(Ok(Erro::VencimentoPassado)));
+    assert_eq!(t.racha.cobranca(&1), None);
+}
+
+#[test]
+fn valor_acima_do_limite_do_ativo_recusado() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(0));
+    let venc = AGORA + DIA;
+    // Acima do que uma conta Stellar guarda (i64), ou com o imposto passando desse limite.
+    let r = t.racha.try_emitir(&forn, &comp, &(i64::MAX as i128 + 1), &Categoria::Zero, &t.nfe(1), &venc);
+    assert_eq!(r, Err(Ok(Erro::ValorInvalido)));
+    let r = t.racha.try_emitir(&forn, &comp, &(i64::MAX as i128), &Categoria::Padrao, &t.nfe(2), &venc);
+    assert_eq!(r, Err(Ok(Erro::ValorInvalido)));
+}
+
+#[test]
+fn so_o_fornecedor_emite() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(0));
+    let (valor, nfe, venc) = (10 * UM, t.nfe(1), AGORA + DIA);
+    // O comprador tenta emitir em nome do fornecedor.
+    t.env.mock_auths(&[MockAuth {
+        address: &comp,
+        invoke: &MockAuthInvoke {
+            contract: &t.racha.address,
+            fn_name: "emitir",
+            args: (&forn, &comp, valor, Categoria::Padrao, &nfe, venc).into_val(&t.env),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(t.racha.try_emitir(&forn, &comp, &valor, &Categoria::Padrao, &nfe, &venc).is_err());
+    assert_eq!(t.racha.cobranca(&1), None);
+}
+
+#[test]
+fn paga_em_partes_e_recusa_acima_do_total() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(2000 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    assert_eq!(t.racha.pagar(&id, &(500 * UM)), Estado::Parcial);
+    assert_eq!(t.racha.try_pagar(&id, &(600 * UM)), Err(Ok(Erro::AcimaDoTotal)));
+    assert_eq!(t.racha.try_pagar(&id, &0), Err(Ok(Erro::ValorInvalido)));
+    assert_eq!(t.racha.pagar(&id, &(510 * UM)), Estado::Quitada);
+    assert_eq!(t.cobranca(id).pago, 1010 * UM);
+    assert_eq!(t.real.balance(&t.racha.address), 1010 * UM);
+    assert_eq!(t.real.balance(&comp), 990 * UM);
+    assert_eq!(t.racha.try_pagar(&id, &UM), Err(Ok(Erro::EstadoInvalido)));
+    assert_eq!(t.racha.try_pagar(&99, &UM), Err(Ok(Erro::CobrancaInexistente)));
+}
+
+#[test]
+fn pagamento_sem_saldo_nao_muda_nada() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(100 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    assert_eq!(t.racha.try_pagar(&id, &(500 * UM)), Err(Ok(Erro::PagamentoRecusado)));
+    let c = t.cobranca(id);
+    assert_eq!((c.pago, c.estado), (0, Estado::Aberta));
+    assert_eq!(t.real.balance(&comp), 100 * UM);
+    assert_eq!(t.real.balance(&t.racha.address), 0);
+}
+
+#[test]
+fn estranho_nao_paga_nem_cancela() {
+    let t = setup();
+    let (forn, comp, estranho) = (t.empresa(0), t.empresa(2000 * UM), t.empresa(2000 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    // Ninguém paga com o dinheiro do comprador sem a assinatura dele.
+    t.env.mock_auths(&[MockAuth {
+        address: &estranho,
+        invoke: &MockAuthInvoke {
+            contract: &t.racha.address,
+            fn_name: "pagar",
+            args: (id, 100 * UM).into_val(&t.env),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(t.racha.try_pagar(&id, &(100 * UM)).is_err());
+    assert_eq!(t.real.balance(&comp), 2000 * UM);
+    t.env.mock_all_auths();
+    assert_eq!(t.racha.try_cancelar(&id, &estranho), Err(Ok(Erro::NaoAutorizado)));
+    assert_eq!(t.cobranca(id).estado, Estado::Aberta);
+}
+
+#[test]
+fn liquida_em_tres_partes() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    t.racha.pagar(&id, &(1010 * UM));
+    let l = t.racha.liquidar(&id);
+    assert_eq!(l, Liquidacao { fornecedor: 1000 * UM, rfb: 9 * UM, cgibs: UM, compensado: Tributos { cbs: 0, ibs: 0 } });
+    assert_eq!(t.real.balance(&forn), 1000 * UM);
+    assert_eq!(t.real.balance(&t.rfb), 9 * UM);
+    assert_eq!(t.real.balance(&t.cgibs), UM);
+    assert_eq!(t.real.balance(&t.racha.address), 0);
+    assert_eq!(t.creditos(&comp), (9 * UM, UM));
+    assert_eq!(t.cobranca(id).estado, Estado::Liquidada);
+}
+
+#[test]
+fn liquida_com_compensacao_do_credito_do_fornecedor() {
+    let t = setup();
+    let (fiacao, confeccao, loja) = (t.empresa(0), t.empresa(1010 * UM), t.empresa(2020 * UM));
+    // A confecção compra fio e fica com 9 de crédito de CBS e 1 de IBS.
+    let fio = t.emitir(&fiacao, &confeccao, 1000 * UM, Categoria::Padrao, 1);
+    t.racha.pagar(&fio, &(1010 * UM));
+    t.racha.liquidar(&fio);
+    assert_eq!(t.creditos(&confeccao), (9 * UM, UM));
+    // Ela vende camisetas à loja: 18 de CBS e 2 de IBS, dos quais o crédito abate 9 e 1.
+    let camisetas = t.emitir(&confeccao, &loja, 2000 * UM, Categoria::Padrao, 2);
+    t.racha.pagar(&camisetas, &(2020 * UM));
+    let l = t.racha.liquidar(&camisetas);
+    assert_eq!(l, Liquidacao { fornecedor: 2010 * UM, rfb: 9 * UM, cgibs: UM, compensado: Tributos { cbs: 9 * UM, ibs: UM } });
+    assert_eq!(t.real.balance(&confeccao), 2010 * UM);
+    assert_eq!(t.real.balance(&t.rfb), 18 * UM);
+    assert_eq!(t.real.balance(&t.cgibs), 2 * UM);
+    assert_eq!(t.creditos(&confeccao), (0, 0));
+    assert_eq!(t.creditos(&loja), (18 * UM, 2 * UM));
+}
+
+#[test]
+fn liquidar_antes_de_quitar_ou_duas_vezes_recusado() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    assert_eq!(t.racha.try_liquidar(&id), Err(Ok(Erro::EstadoInvalido)));
+    t.racha.pagar(&id, &(500 * UM));
+    assert_eq!(t.racha.try_liquidar(&id), Err(Ok(Erro::EstadoInvalido)));
+    t.racha.pagar(&id, &(510 * UM));
+    t.racha.liquidar(&id);
+    assert_eq!(t.racha.try_liquidar(&id), Err(Ok(Erro::EstadoInvalido)));
+    assert_eq!(t.real.balance(&forn), 1000 * UM);
+}
+
+#[test]
+fn fornecedor_nao_autorizado_faz_a_liquidacao_esperar() {
+    let t = setup();
+    let forn = Address::generate(&t.env); // ainda sem autorização do emissor
+    let comp = t.empresa(1010 * UM);
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    t.racha.pagar(&id, &(1010 * UM));
+    assert_eq!(t.racha.try_liquidar(&id), Err(Ok(Erro::TransferenciaRecusada)));
+    // Nada mudou: a cobrança segue quitada, o dinheiro guardado e ninguém ganhou crédito.
+    assert_eq!(t.cobranca(id).estado, Estado::Quitada);
+    assert_eq!(t.real.balance(&t.racha.address), 1010 * UM);
+    assert_eq!(t.creditos(&comp), (0, 0));
+    assert_eq!(t.real.balance(&t.rfb), 0);
+    // O emissor autoriza o fornecedor, e qualquer um liquida de novo.
+    t.emissor.set_authorized(&forn, &true);
+    t.racha.liquidar(&id);
+    assert_eq!(t.real.balance(&forn), 1000 * UM);
+    assert_eq!(t.creditos(&comp), (9 * UM, UM));
+}
+
+#[test]
+fn quitada_que_nao_liquida_pode_ser_cancelada() {
+    let t = setup();
+    let forn = Address::generate(&t.env); // nunca autorizado
+    let comp = t.empresa(1010 * UM);
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    t.racha.pagar(&id, &(1010 * UM));
+    assert!(t.racha.try_liquidar(&id).is_err());
+    // Depois do vencimento, o próprio comprador desfaz e recebe tudo de volta.
+    t.env.ledger().set_timestamp(AGORA + 31 * DIA);
+    assert_eq!(t.racha.cancelar(&id, &comp), 1010 * UM);
+    assert_eq!(t.real.balance(&comp), 1010 * UM);
+    assert_eq!(t.real.balance(&t.racha.address), 0);
+    assert_eq!(t.cobranca(id).estado, Estado::Cancelada);
+}
+
+#[test]
+fn cancelamento_devolve_o_pago() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    t.racha.pagar(&id, &(500 * UM));
+    assert_eq!(t.racha.cancelar(&id, &forn), 500 * UM);
+    assert_eq!(t.real.balance(&comp), 1010 * UM);
+    assert_eq!(t.real.balance(&t.racha.address), 0);
+    let c = t.cobranca(id);
+    assert_eq!((c.estado, c.pago), (Estado::Cancelada, 0));
+    assert_eq!(t.racha.try_pagar(&id, &UM), Err(Ok(Erro::EstadoInvalido)));
+    assert_eq!(t.racha.try_liquidar(&id), Err(Ok(Erro::EstadoInvalido)));
+    assert_eq!(t.racha.try_cancelar(&id, &forn), Err(Ok(Erro::EstadoInvalido)));
+    assert_eq!(t.real.balance(&t.rfb), 0);
+}
+
+#[test]
+fn comprador_so_cancela_depois_do_vencimento() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    t.racha.pagar(&id, &(300 * UM));
+    assert_eq!(t.racha.try_cancelar(&id, &comp), Err(Ok(Erro::AntesDoVencimento)));
+    t.env.ledger().set_timestamp(AGORA + 30 * DIA + 1);
+    assert_eq!(t.racha.cancelar(&id, &comp), 300 * UM);
+    assert_eq!(t.real.balance(&comp), 1010 * UM);
+}
+
+#[test]
+fn psp_nao_autorizado_bloqueia_a_liquidacao() {
+    let t = setup();
+    // Um segundo roteador, que o fisco nunca autorizou na apuração.
+    let (ativo, regras, apuracao_id) = t.ids.clone();
+    let outro = t.env.register(Racha, (&ativo, &regras, &apuracao_id, &t.rfb, &t.cgibs));
+    t.emissor.set_authorized(&outro, &true);
+    let outro = RachaClient::new(&t.env, &outro);
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = outro.emitir(&forn, &comp, &(1000 * UM), &Categoria::Padrao, &t.nfe(1), &(AGORA + DIA));
+    outro.pagar(&id, &(1010 * UM));
+    assert_eq!(outro.try_liquidar(&id), Err(Ok(Erro::ApuracaoRecusou)));
+    assert_eq!(outro.cobranca(&id).unwrap().estado, Estado::Quitada);
+    assert_eq!(t.real.balance(&forn), 0);
+}
+
+#[test]
+fn aliquota_nova_nao_muda_cobranca_emitida() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(0));
+    let de_2026 = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    // Virada para 2027: o fisco atualiza o contrato de regras no lugar.
+    t.regras.upgrade(&t.env.deployer().upload_contract_wasm(regras_v2::WASM));
+    let de_2027 = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 2);
+    let (a, b) = (t.cobranca(de_2026), t.cobranca(de_2027));
+    assert_eq!((a.vigencia, a.cbs, a.ibs), (2026, 9 * UM, UM));
+    assert_eq!((b.vigencia, b.cbs, b.ibs), (2027, 1000 * UM * 112_468 / 1_000_000, UM));
+}
+
+#[test]
+fn ligado_confere_os_enderecos() {
+    let t = setup();
+    let (ativo, regras, apuracao_id) = t.ids.clone();
+    assert!(t.racha.ligado(&ativo, &regras, &apuracao_id, &t.rfb, &t.cgibs));
+    assert!(!t.racha.ligado(&ativo, &regras, &apuracao_id, &t.cgibs, &t.rfb));
+    assert!(!t.racha.ligado(&regras, &regras, &apuracao_id, &t.rfb, &t.cgibs));
+}

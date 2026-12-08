@@ -1,12 +1,372 @@
 #![no_std]
-use soroban_sdk::{contract, contractimpl, Env};
+//! Roteador de pagamentos de um PSP com o split payment da CBS e do IBS (LC 214/2025, arts. 31 a 35).
+//!
+//! O fornecedor emite a cobrança de uma nota fiscal; o roteador calcula o imposto com as
+//! alíquotas vigentes no contrato `regras` e grava tudo na cobrança. O comprador paga em uma
+//! ou mais partes, em TREAL, e o dinheiro fica guardado aqui até a cobrança ser quitada. Na
+//! liquidação, que qualquer um pode pedir, o roteador consulta o contrato `apuracao`: o crédito
+//! do fornecedor extingue parte do imposto, e só o que sobra vai à Receita (CBS) e ao Comitê
+//! Gestor (IBS); o fornecedor recebe o valor da nota mais o que foi compensado. Tudo numa
+//! transação só: se qualquer transferência falhar, nada acontece e a cobrança continua quitada.
+//!
+//! Estados: Aberta, Parcial, Quitada, Liquidada, Cancelada. O fornecedor pode cancelar antes
+//! da liquidação; o comprador, depois do vencimento. O cancelamento devolve o que foi pago.
+
+use soroban_sdk::{
+    contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token, Address, BytesN, Env,
+};
+
+const DIA: u32 = 17_280;
+const RENOVAR_ATE: u32 = 60 * DIA;
+const RENOVAR_ABAIXO_DE: u32 = RENOVAR_ATE - 30 * DIA;
+const MILHAO: i128 = 1_000_000;
+
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
+#[repr(u32)]
+pub enum Erro {
+    /// Valor zero, negativo ou acima do que uma conta Stellar guarda (i64), contando o imposto.
+    ValorInvalido = 1,
+    /// Já existe cobrança para esta nota fiscal.
+    NfeRepetida = 2,
+    CobrancaInexistente = 3,
+    /// A operação não vale no estado atual da cobrança.
+    EstadoInvalido = 4,
+    /// O pagamento passaria do total da cobrança.
+    AcimaDoTotal = 5,
+    /// Quem pediu o cancelamento não é o fornecedor nem o comprador.
+    NaoAutorizado = 6,
+    /// O comprador só cancela depois do vencimento.
+    AntesDoVencimento = 7,
+    MesmaEmpresa = 8,
+    VencimentoPassado = 9,
+    /// O ativo recusou o pagamento (sem saldo, ou comprador sem autorização do emissor).
+    PagamentoRecusado = 10,
+    /// O ativo recusou uma transferência da liquidação ou do cancelamento (destino sem
+    /// autorização do emissor): nada foi feito, e dá para tentar de novo depois.
+    TransferenciaRecusada = 11,
+    /// O sistema de apuração recusou a operação (por exemplo, PSP não autorizado).
+    ApuracaoRecusou = 12,
+}
+
+// Tipos e interfaces dos outros dois contratos (iguais aos de `regras` e `apuracao`).
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Categoria {
+    Padrao,
+    Reduzida60,
+    Zero,
+}
+
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Aliquotas {
+    pub cbs_ppm: u32,
+    pub ibs_ppm: u32,
+}
+
+#[contracttype]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Tributos {
+    pub cbs: i128,
+    pub ibs: i128,
+}
+
+#[allow(dead_code)]
+#[contractclient(name = "RegrasClient")]
+trait Regras {
+    fn aliquotas(env: Env, categoria: Categoria) -> Aliquotas;
+    fn vigencia(env: Env) -> u32;
+}
+
+#[allow(dead_code)]
+#[contractclient(name = "ApuracaoClient")]
+trait Apuracao {
+    fn extinguir(env: Env, psp: Address, fornecedor: Address, comprador: Address, cbs: i128, ibs: i128) -> Tributos;
+}
+
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Estado {
+    Aberta,
+    Parcial,
+    Quitada,
+    Liquidada,
+    Cancelada,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Cobranca {
+    pub fornecedor: Address,
+    pub comprador: Address,
+    /// Valor da operação, sem o IBS e a CBS (que são cobrados "por fora").
+    pub valor: i128,
+    pub categoria: Categoria,
+    /// Hash da chave de acesso da NF-e.
+    pub nfe: BytesN<32>,
+    /// Segundos do ledger.
+    pub vencimento: u64,
+    pub cbs: i128,
+    pub ibs: i128,
+    pub total: i128,
+    pub pago: i128,
+    pub estado: Estado,
+    /// Ano das alíquotas usadas na emissão.
+    pub vigencia: u32,
+}
+
+/// Para onde foi o dinheiro de uma liquidação.
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Liquidacao {
+    pub fornecedor: i128,
+    pub rfb: i128,
+    pub cgibs: i128,
+    pub compensado: Tributos,
+}
+
+#[contracttype]
+enum Chave {
+    Ativo,
+    Regras,
+    Apuracao,
+    Rfb,
+    Cgibs,
+    Contador,
+    Cobranca(u64),
+    Nfe(BytesN<32>),
+}
+
+#[contractevent]
+pub struct Emitida {
+    #[topic]
+    pub id: u64,
+    pub fornecedor: Address,
+    pub comprador: Address,
+    pub total: i128,
+}
+
+#[contractevent]
+pub struct Paga {
+    #[topic]
+    pub id: u64,
+    pub quantia: i128,
+    pub pago: i128,
+}
+
+#[contractevent]
+pub struct Liquidada {
+    #[topic]
+    pub id: u64,
+    pub fornecedor: i128,
+    pub rfb: i128,
+    pub cgibs: i128,
+}
+
+#[contractevent]
+pub struct Cancelada {
+    #[topic]
+    pub id: u64,
+    pub devolvido: i128,
+}
+
+fn endereco(env: &Env, chave: &Chave) -> Address {
+    env.storage().instance().get(chave).expect("roteador sem ligação")
+}
+
+fn ler(env: &Env, id: u64) -> Result<Cobranca, Erro> {
+    env.storage().persistent().get(&Chave::Cobranca(id)).ok_or(Erro::CobrancaInexistente)
+}
+
+fn guardar(env: &Env, id: u64, c: &Cobranca) {
+    let chave = Chave::Cobranca(id);
+    env.storage().persistent().set(&chave, c);
+    env.storage().persistent().extend_ttl(&chave, RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+    env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+}
+
+/// Transfere do roteador para `para`; zero não gera chamada.
+fn enviar(env: &Env, ativo: &token::Client, para: &Address, quantia: i128) -> Result<(), Erro> {
+    if quantia == 0 {
+        return Ok(());
+    }
+    match ativo.try_transfer(&env.current_contract_address(), para, &quantia) {
+        Ok(Ok(())) => Ok(()),
+        _ => Err(Erro::TransferenciaRecusada),
+    }
+}
 
 #[contract]
 pub struct Racha;
 
 #[contractimpl]
 impl Racha {
-    pub fn versao(_env: Env) -> u32 {
-        0
+    /// `ativo`: o SAC do TREAL. `regras` e `apuracao`: os outros dois contratos.
+    /// `rfb` e `cgibs`: quem recebe a CBS e o IBS.
+    pub fn __constructor(env: Env, ativo: Address, regras: Address, apuracao: Address, rfb: Address, cgibs: Address) {
+        let s = env.storage().instance();
+        s.set(&Chave::Ativo, &ativo);
+        s.set(&Chave::Regras, &regras);
+        s.set(&Chave::Apuracao, &apuracao);
+        s.set(&Chave::Rfb, &rfb);
+        s.set(&Chave::Cgibs, &cgibs);
+        s.set(&Chave::Contador, &0u64);
+        s.extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+    }
+
+    /// O fornecedor emite a cobrança de uma nota. O imposto sai das alíquotas vigentes, não de
+    /// quem paga. Devolve o número da cobrança.
+    pub fn emitir(
+        env: Env,
+        fornecedor: Address,
+        comprador: Address,
+        valor: i128,
+        categoria: Categoria,
+        nfe: BytesN<32>,
+        vencimento: u64,
+    ) -> Result<u64, Erro> {
+        fornecedor.require_auth();
+        if valor <= 0 || valor > i64::MAX as i128 {
+            return Err(Erro::ValorInvalido);
+        }
+        if fornecedor == comprador {
+            return Err(Erro::MesmaEmpresa);
+        }
+        if vencimento <= env.ledger().timestamp() {
+            return Err(Erro::VencimentoPassado);
+        }
+        if env.storage().persistent().has(&Chave::Nfe(nfe.clone())) {
+            return Err(Erro::NfeRepetida);
+        }
+        let regras = RegrasClient::new(&env, &endereco(&env, &Chave::Regras));
+        let a = regras.aliquotas(&categoria);
+        let cbs = valor * a.cbs_ppm as i128 / MILHAO;
+        let ibs = valor * a.ibs_ppm as i128 / MILHAO;
+        let total = valor + cbs + ibs;
+        if total > i64::MAX as i128 {
+            return Err(Erro::ValorInvalido);
+        }
+        let id: u64 = env.storage().instance().get::<_, u64>(&Chave::Contador).unwrap_or(0) + 1;
+        env.storage().instance().set(&Chave::Contador, &id);
+        let c = Cobranca {
+            fornecedor: fornecedor.clone(),
+            comprador: comprador.clone(),
+            valor,
+            categoria,
+            nfe: nfe.clone(),
+            vencimento,
+            cbs,
+            ibs,
+            total,
+            pago: 0,
+            estado: Estado::Aberta,
+            vigencia: regras.vigencia(),
+        };
+        guardar(&env, id, &c);
+        let chave_nfe = Chave::Nfe(nfe);
+        env.storage().persistent().set(&chave_nfe, &id);
+        env.storage().persistent().extend_ttl(&chave_nfe, RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+        Emitida { id, fornecedor, comprador, total }.publish(&env);
+        Ok(id)
+    }
+
+    /// O comprador paga `quantia` da cobrança; o dinheiro fica guardado no roteador.
+    pub fn pagar(env: Env, id: u64, quantia: i128) -> Result<Estado, Erro> {
+        let mut c = ler(&env, id)?;
+        if !matches!(c.estado, Estado::Aberta | Estado::Parcial) {
+            return Err(Erro::EstadoInvalido);
+        }
+        c.comprador.require_auth();
+        if quantia <= 0 {
+            return Err(Erro::ValorInvalido);
+        }
+        if c.pago + quantia > c.total {
+            return Err(Erro::AcimaDoTotal);
+        }
+        let ativo = token::Client::new(&env, &endereco(&env, &Chave::Ativo));
+        if !matches!(ativo.try_transfer(&c.comprador, &env.current_contract_address(), &quantia), Ok(Ok(()))) {
+            return Err(Erro::PagamentoRecusado);
+        }
+        c.pago += quantia;
+        c.estado = if c.pago == c.total { Estado::Quitada } else { Estado::Parcial };
+        guardar(&env, id, &c);
+        Paga { id, quantia, pago: c.pago }.publish(&env);
+        Ok(c.estado)
+    }
+
+    /// Liquida uma cobrança quitada: compensa o crédito do fornecedor na apuração e divide o
+    /// dinheiro entre o fornecedor, a Receita e o Comitê Gestor. Qualquer um pode pedir.
+    pub fn liquidar(env: Env, id: u64) -> Result<Liquidacao, Erro> {
+        let mut c = ler(&env, id)?;
+        if c.estado != Estado::Quitada {
+            return Err(Erro::EstadoInvalido);
+        }
+        let apuracao = ApuracaoClient::new(&env, &endereco(&env, &Chave::Apuracao));
+        let compensado = match apuracao.try_extinguir(
+            &env.current_contract_address(),
+            &c.fornecedor,
+            &c.comprador,
+            &c.cbs,
+            &c.ibs,
+        ) {
+            Ok(Ok(t)) => t,
+            _ => return Err(Erro::ApuracaoRecusou),
+        };
+        let l = Liquidacao {
+            fornecedor: c.valor + compensado.cbs + compensado.ibs,
+            rfb: c.cbs - compensado.cbs,
+            cgibs: c.ibs - compensado.ibs,
+            compensado,
+        };
+        c.estado = Estado::Liquidada;
+        guardar(&env, id, &c);
+        let ativo = token::Client::new(&env, &endereco(&env, &Chave::Ativo));
+        enviar(&env, &ativo, &c.fornecedor, l.fornecedor)?;
+        enviar(&env, &ativo, &endereco(&env, &Chave::Rfb), l.rfb)?;
+        enviar(&env, &ativo, &endereco(&env, &Chave::Cgibs), l.cgibs)?;
+        Liquidada { id, fornecedor: l.fornecedor, rfb: l.rfb, cgibs: l.cgibs }.publish(&env);
+        Ok(l)
+    }
+
+    /// Cancela a cobrança e devolve ao comprador o que ele pagou. `quem` é o fornecedor (a
+    /// qualquer momento antes da liquidação) ou o comprador (depois do vencimento).
+    pub fn cancelar(env: Env, id: u64, quem: Address) -> Result<i128, Erro> {
+        quem.require_auth();
+        let mut c = ler(&env, id)?;
+        if !matches!(c.estado, Estado::Aberta | Estado::Parcial | Estado::Quitada) {
+            return Err(Erro::EstadoInvalido);
+        }
+        if quem == c.comprador {
+            if env.ledger().timestamp() <= c.vencimento {
+                return Err(Erro::AntesDoVencimento);
+            }
+        } else if quem != c.fornecedor {
+            return Err(Erro::NaoAutorizado);
+        }
+        let devolvido = c.pago;
+        c.pago = 0;
+        c.estado = Estado::Cancelada;
+        guardar(&env, id, &c);
+        let ativo = token::Client::new(&env, &endereco(&env, &Chave::Ativo));
+        enviar(&env, &ativo, &c.comprador, devolvido)?;
+        Cancelada { id, devolvido }.publish(&env);
+        Ok(devolvido)
+    }
+
+    pub fn cobranca(env: Env, id: u64) -> Option<Cobranca> {
+        env.storage().persistent().get(&Chave::Cobranca(id))
+    }
+
+    /// O roteador está ligado exatamente a este ativo, a estas regras, a esta apuração e a
+    /// estes destinos do imposto? (Leitura do `ctg smoke`.)
+    pub fn ligado(env: Env, ativo: Address, regras: Address, apuracao: Address, rfb: Address, cgibs: Address) -> bool {
+        endereco(&env, &Chave::Ativo) == ativo
+            && endereco(&env, &Chave::Regras) == regras
+            && endereco(&env, &Chave::Apuracao) == apuracao
+            && endereco(&env, &Chave::Rfb) == rfb
+            && endereco(&env, &Chave::Cgibs) == cgibs
     }
 }
+
+mod test;
