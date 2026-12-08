@@ -1,0 +1,17 @@
+{
+  "name": "racha",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Split payment da reforma tributária (CBS e IBS) num pagamento entre empresas na Stellar",
+  "scripts": {
+    "build": "ctg build && bash scripts/build-versions.sh && ctg build",
+    "test": "npm run build && cargo test",
+    "doctor": "ctg doctor"
+  },
+  "devDependencies": {
+    "@caatinga/cli": "3.14.1",
+    "@caatinga/core": "3.14.1"
+  }
+}

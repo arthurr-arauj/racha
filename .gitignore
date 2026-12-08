@@ -1,0 +1,13 @@
+target/
+node_modules/
+**/test_snapshots/
+bindings/
+
+# contas de teste e segredos ficam fora do repositório
+.stellar/
+.env
+.env.*
+*.key
+
+.superpowers/
+__pycache__/
