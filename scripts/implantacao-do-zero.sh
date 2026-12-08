@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Implantação do zero: clona este repositório numa pasta temporária, cria contas novas numa
+# configuração do Stellar CLI só dela e roda, em ordem, o que o README manda: identidades,
+# ativo, implantar e demo. Prova que o repositório basta para refazer tudo, com outro TREAL e
+# outro grafo. O registro vai para docs/evidencias/implantacao-do-zero/implantacao.log.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ORIGEM=$PWD
+DESTINO=$(mktemp -d /tmp/racha-zero.XXXXXX)
+git clone -q "$ORIGEM" "$DESTINO/racha"
+cd "$DESTINO/racha"
+echo "clone em $DESTINO/racha, commit $(git log --format=%h -1)"
+export RACHA_CONFIG_HOME="$DESTINO/config"
+# Grafo e ativo novos: sem os artefatos e as contas do grafo do README.
+rm -rf caatinga.artifacts.json racha.testnet.json bindings
+npm ci --no-fund --no-audit >/dev/null 2>&1
+bash scripts/identidades.sh | sed -E "s/ G[A-Z0-9]{55}$/ (conta nova)/"
+bash scripts/ativo.sh
+bash scripts/implantar.sh 2>&1 | grep -vE "stellar-sdk|Pin @stellar|^$"
+bash scripts/demo.sh
+npx ctg doctor --network testnet --source implantador 2>&1 | tail -4
