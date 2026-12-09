@@ -20,7 +20,7 @@ npm run build
 import { Client } from "./src";
 
 const client = new Client({
-  contractId: "CA7GTE25XRQJ22XCWGV7KYJTGOVO426FYCURSQ6H57AWSFJQ6OTPDI6E",
+  contractId: "CC55LOGXQ5WCK4MVOBZJUDPKQZAIUASUMNMT4E2YJXPT2G2OM62UMR52",
   rpcUrl: "https://soroban-testnet.stellar.org:443",
   networkPassphrase: "Test SDF Network ; September 2015",
 });

@@ -57,9 +57,17 @@ export const Erro = {
    */
   15 : { message: "CobrancaDiferente" },
   /**
-   * O imposto destacado na nota difere do calculado pela alíquota em 1 centavo ou mais.
+   * O imposto destacado numa linha difere do calculado pela alíquota em 1 centavo ou mais por item.
    */
-  16 : { message: "ImpostoDivergente" }
+  16 : { message: "ImpostoDivergente" },
+  /**
+   * A nota é do futuro (mais de 10 minutos à frente do ledger) ou de mais de 90 dias atrás.
+   */
+  17 : { message: "EmissaoForaDoPrazo" },
+  /**
+   * O contrato de regras não tem alíquotas para o ano da nota.
+   */
+  18 : { message: "AnoSemAliquota" }
 }
 
 export interface Erro {
@@ -76,6 +84,26 @@ export interface PagaEvent {
     quantia?: bigint;
     pago?: bigint;
   };
+}
+
+/**
+ * Uma linha da nota: os itens de uma categoria.
+ */
+export interface Linha {
+  categoria: Categoria;
+  /**
+   * CBS e IBS destacados na nota para esses itens.
+   */
+  cbs: bigint;
+  ibs: bigint;
+  /**
+   * Quantos itens a nota tem nesta categoria (cada um arredonda o imposto ao centavo).
+   */
+  itens: number;
+  /**
+   * Valor dos itens, sem o IBS e a CBS.
+   */
+  valor: bigint;
 }
 
 /**
@@ -97,6 +125,11 @@ export interface EmitidaEvent {
     id: bigint;
     fornecedor?: string;
     comprador?: string;
+    nfe?: Uint8Array;
+    vigencia?: number;
+    valor?: bigint;
+    cbs?: bigint;
+    ibs?: bigint;
     total?: bigint;
   };
 }
@@ -105,9 +138,12 @@ export interface EmitidaEvent {
  * Struct: Cobranca
  */
 export interface Cobranca {
-  categoria: Categoria;
   cbs: bigint;
   comprador: string;
+  /**
+   * Emissão da NF-e (segundos Unix).
+   */
+  emissao: bigint;
   estado: Estado;
   fornecedor: string;
   ibs: bigint;
@@ -122,7 +158,7 @@ export interface Cobranca {
   quitada_em: bigint;
   total: bigint;
   /**
-   * Valor da operação, sem o IBS e a CBS (que são cobrados "por fora").
+   * Valor da operação (soma das linhas), sem o IBS e a CBS (que são cobrados "por fora").
    */
   valor: bigint;
   /**
@@ -130,7 +166,7 @@ export interface Cobranca {
    */
   vencimento: bigint;
   /**
-   * Ano das alíquotas usadas na emissão.
+   * Ano da nota, o das alíquotas usadas na conferência.
    */
   vigencia: number;
 }
@@ -180,6 +216,8 @@ export interface LiquidadaEvent {
     fornecedor?: bigint;
     rfb?: bigint;
     cgibs?: bigint;
+    compensado_cbs?: bigint;
+    compensado_ibs?: bigint;
   };
 }
 

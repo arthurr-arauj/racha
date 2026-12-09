@@ -1,5 +1,5 @@
 == Compilação (regras com as alíquotas de 2027)
-  ✗ o código de regras (ou o compilador) mudou desde a implantação (c73b4e77 no artefato, d2b99e16 aqui).
+  ✗ o código de regras (ou o compilador) mudou desde a implantação (d2b99e16 no artefato, 4331c38d aqui).
     O ctg deploy --if-changed criaria um regras novo sem religar quem guarda o endereço antigo.
     Para implantar o grafo inteiro de novo, com endereços novos: RACHA_GRAFO_NOVO=1 bash scripts/implantar.sh
 saida=1
