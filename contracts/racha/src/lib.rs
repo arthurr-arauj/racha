@@ -1,8 +1,9 @@
 #![no_std]
 //! Roteador de pagamentos de um PSP com o split payment da CBS e do IBS (LC 214/2025, arts. 31 a 35).
 //!
-//! O fornecedor emite a cobrança de uma nota fiscal; o roteador calcula o imposto com as
-//! alíquotas vigentes no contrato `regras` e grava tudo na cobrança. O comprador paga em uma
+//! O fornecedor emite a cobrança de uma nota fiscal com a CBS e o IBS destacados nela; o
+//! roteador confere esse imposto com as alíquotas vigentes no contrato `regras` (até 1 centavo de
+//! diferença, o arredondamento da nota) e grava tudo na cobrança. O comprador paga em uma
 //! ou mais partes, em TREAL, e o dinheiro fica guardado aqui até a cobrança ser quitada. Na
 //! liquidação, que qualquer um pode pedir, o roteador consulta o contrato `apuracao`: o crédito
 //! do fornecedor extingue parte do imposto, e só o que sobra vai à Receita (CBS) e ao Comitê
@@ -24,6 +25,8 @@ const DIA: u32 = 17_280;
 const RENOVAR_ATE: u32 = 60 * DIA;
 const RENOVAR_ABAIXO_DE: u32 = RENOVAR_ATE - 30 * DIA;
 const MILHAO: i128 = 1_000_000;
+/// R$ 0,01 em stroops do TREAL (7 casas): a precisão do imposto destacado na NF-e.
+const CENTAVO: i128 = 100_000;
 /// Prazo que o fornecedor (ou qualquer um) tem para liquidar uma cobrança quitada antes que o
 /// comprador possa desfazê-la.
 const PRAZO_LIQUIDACAO: u64 = 7 * 86_400;
@@ -63,6 +66,8 @@ pub enum Erro {
     VencimentoDistante = 14,
     /// O fornecedor ou a nota informados no pagamento não são os da cobrança.
     CobrancaDiferente = 15,
+    /// O imposto destacado na nota difere do calculado pela alíquota em 1 centavo ou mais.
+    ImpostoDivergente = 16,
 }
 
 // Tipos e interfaces dos outros dois contratos (iguais aos de `regras` e `apuracao`).
@@ -210,7 +215,6 @@ fn guardar(env: &Env, id: u64, c: &Cobranca) {
     } else {
         s.extend_ttl(&nota, RENOVAR_ABAIXO_DE, RENOVAR_ATE);
     }
-    env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
 }
 
 /// Transfere do roteador para `para`; zero não gera chamada.
@@ -242,8 +246,10 @@ impl Racha {
         s.extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
     }
 
-    /// O fornecedor emite a cobrança de uma nota. O imposto sai das alíquotas vigentes, não de
-    /// quem paga. Devolve o número da cobrança.
+    /// O fornecedor emite a cobrança de uma nota, com a CBS e o IBS destacados nela (o originador
+    /// da transação informa ao PSP os valores dos tributos: LC 214/2025, art. 32, §1º, II). O
+    /// roteador confere o destaque com as alíquotas vigentes: a diferença tem de ficar abaixo de 1
+    /// centavo. Quem paga não escolhe a categoria nem o imposto. Devolve o número da cobrança.
     pub fn emitir(
         env: Env,
         fornecedor: Address,
@@ -252,9 +258,11 @@ impl Racha {
         categoria: Categoria,
         nfe: BytesN<32>,
         vencimento: u64,
+        cbs: i128,
+        ibs: i128,
     ) -> Result<u64, Erro> {
         fornecedor.require_auth();
-        if valor <= 0 || valor > i64::MAX as i128 {
+        if valor <= 0 || valor > i64::MAX as i128 || cbs < 0 || ibs < 0 {
             return Err(Erro::ValorInvalido);
         }
         if fornecedor == comprador {
@@ -273,8 +281,11 @@ impl Racha {
         }
         let regras = RegrasClient::new(&env, &endereco(&env, &Chave::Regras));
         let a = regras.aliquotas(&categoria);
-        let cbs = valor * a.cbs_ppm as i128 / MILHAO;
-        let ibs = valor * a.ibs_ppm as i128 / MILHAO;
+        let cbs_pela_aliquota = valor * a.cbs_ppm as i128 / MILHAO;
+        let ibs_pela_aliquota = valor * a.ibs_ppm as i128 / MILHAO;
+        if (cbs - cbs_pela_aliquota).abs() >= CENTAVO || (ibs - ibs_pela_aliquota).abs() >= CENTAVO {
+            return Err(Erro::ImpostoDivergente);
+        }
         let total = valor + cbs + ibs;
         if total > i64::MAX as i128 {
             return Err(Erro::ValorInvalido);
@@ -406,6 +417,13 @@ impl Racha {
         enviar(&env, &ativo, &c.comprador, devolvido)?;
         Cancelada { id, devolvido }.publish(&env);
         Ok(devolvido)
+    }
+
+    /// Renova o prazo de vida do roteador: a instância e, com ela, o código (o WASM, que é o que
+    /// pesa). Qualquer um pode chamar; o PSP roda isso num job periódico (scripts/renovar.sh),
+    /// para que nenhuma operação de cliente pague a renovação.
+    pub fn renovar(env: Env) {
+        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
     }
 
     pub fn cobranca(env: Env, id: u64) -> Option<Cobranca> {

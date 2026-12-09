@@ -2,7 +2,7 @@
 extern crate std;
 
 use crate::{Apuracao, ApuracaoClient, Chave, Erro, Tributos};
-use soroban_sdk::testutils::storage::Persistent as _;
+use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
 use soroban_sdk::testutils::{Address as _, Ledger as _, MockAuth, MockAuthInvoke};
 use soroban_sdk::{Address, Env, IntoVal};
 
@@ -247,4 +247,22 @@ fn compensacao_de_cada_tributo_limitada_ao_da_nota() {
     // A nota tem 90 de CBS e 10 de IBS: cada tributo compensa até o próprio valor na nota.
     assert_eq!(ap.extinguir(&psp, &forn, &comp, &90, &10), t(90, 10));
     assert_eq!(ap.creditos(&forn), t(10, 10));
+}
+
+#[test]
+fn renovar_estende_a_apuracao_e_a_extincao_nao() {
+    let env = Env::default();
+    env.ledger().with_mut(|l| l.min_persistent_entry_ttl = 1_100_000);
+    env.mock_all_auths();
+    let (ap, _) = apuracao(&env);
+    let (psp, forn, comp) = (Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    ap.autorizar_psp(&psp);
+    env.ledger().with_mut(|l| l.sequence_number += 600_000);
+    let ttl = || env.as_contract(&ap.address, || env.storage().instance().get_ttl());
+    let antes = ttl();
+    // A liquidação de uma nota não paga a renovação da apuração; o fisco renova num job.
+    ap.extinguir(&psp, &forn, &comp, &10, &1);
+    assert_eq!(ttl(), antes);
+    ap.renovar();
+    assert!(ttl() >= 1_000_000, "instância: {}", ttl());
 }

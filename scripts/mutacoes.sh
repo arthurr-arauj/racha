@@ -27,12 +27,15 @@ G=contracts/regras/src/lib.rs
 # arquivo ~ pacote ~ trecho original (único no arquivo; \n é quebra de linha) ~ trecho mutado ~ o que quebra
 LISTA=$(cat <<'FIM'
 R~racha~        fornecedor.require_auth();~~emitir sem a assinatura do fornecedor
-R~racha~        if valor <= 0 || valor > i64::MAX as i128 {~        if valor < 0 || valor > i64::MAX as i128 {~aceita valor zero
+R~racha~        if valor <= 0 || valor > i64::MAX as i128 || cbs < 0 || ibs < 0 {~        if valor < 0 || valor > i64::MAX as i128 || cbs < 0 || ibs < 0 {~aceita valor zero
+R~racha~        if valor <= 0 || valor > i64::MAX as i128 || cbs < 0 || ibs < 0 {~        if valor <= 0 || valor > i64::MAX as i128 {~aceita imposto destacado negativo
+R~racha~        if (cbs - cbs_pela_aliquota).abs() >= CENTAVO || (ibs - ibs_pela_aliquota).abs() >= CENTAVO {~        if (cbs - cbs_pela_aliquota).abs() > CENTAVO || (ibs - ibs_pela_aliquota).abs() > CENTAVO {~aceita 1 centavo inteiro de diferença
+R~racha~        if (cbs - cbs_pela_aliquota).abs() >= CENTAVO || (ibs - ibs_pela_aliquota).abs() >= CENTAVO {~        if (cbs - cbs_pela_aliquota).abs() >= CENTAVO {~não confere o IBS destacado
 R~racha~        if fornecedor == comprador {~        if false {~aceita fornecedor igual ao comprador
 R~racha~        if vencimento <= agora {~        if vencimento < agora {~aceita vencer agora
 R~racha~        if vencimento - agora > PRAZO_MAXIMO {~        if vencimento - agora >= PRAZO_MAXIMO {~recusa o vencimento no teto
 R~racha~        if env.storage().persistent().has(&chave_nfe) {~        if false {~aceita nota repetida
-R~racha~        let cbs = valor * a.cbs_ppm as i128 / MILHAO;~        let cbs = valor * a.ibs_ppm as i128 / MILHAO;~CBS com a alíquota do IBS
+R~racha~        let cbs_pela_aliquota = valor * a.cbs_ppm as i128 / MILHAO;~        let cbs_pela_aliquota = valor * a.ibs_ppm as i128 / MILHAO;~CBS conferida com a alíquota do IBS
 R~racha~        c.comprador.require_auth();~~pagar sem a assinatura do comprador
 R~racha~        if c.fornecedor != fornecedor || c.nfe != nfe {~        if c.nfe != nfe {~pagar sem conferir o fornecedor
 R~racha~        if quantia <= 0 {~        if quantia < 0 {~aceita pagamento zero
@@ -51,6 +54,8 @@ R~racha~        } else if quem != c.fornecedor {~        } else if false {~qualq
 R~racha~        let devolvido = c.pago;~        let devolvido = 0;~cancelamento sem devolução
 R~racha~        s.remove(&nota);~~nota cancelada continua ocupada
 R~racha~        s.extend_ttl(&nota, RENOVAR_ABAIXO_DE, RENOVAR_ATE);~~índice da nota sem renovação
+R~racha~        Paga { id, quantia, pago: c.pago }.publish(&env);~        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);\n        Paga { id, quantia, pago: c.pago }.publish(&env);~pagamento de cliente volta a renovar o roteador
+R~racha~    pub fn renovar(env: Env) {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~    pub fn renovar(env: Env) {\n        let _ = env;~renovar não renova o roteador
 R~racha~            && endereco(&env, &Chave::Regras) == regras~~ligado sem conferir as regras
 R~racha~            && endereco(&env, &Chave::Apuracao) == apuracao~~ligado sem conferir a apuração
 R~racha~            && endereco(&env, &Chave::Rfb) == rfb~~ligado sem conferir a Receita
@@ -66,11 +71,15 @@ A~apuracao~            do_comprador.cbs += cbs;~            do_comprador.cbs += 
 A~apuracao~        env.storage().persistent().remove(&Chave::Psp(psp.clone()));~~revogar não revoga
 A~apuracao~        env.storage().persistent().extend_ttl(&Chave::Psp(psp), RENOVAR_ABAIXO_DE, RENOVAR_ATE);~~autorização do PSP sem renovação
 A~apuracao~        novo.require_auth();~~troca de admin sem o novo
+A~apuracao~        // A autorização do PSP vive enquanto ele opera.~        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~liquidação volta a renovar a apuração
+A~apuracao~    pub fn renovar(env: Env) {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~    pub fn renovar(env: Env) {\n        let _ = env;~renovar não renova a apuração
 G~regras~            Categoria::Reduzida60 => Aliquotas { cbs_ppm: CHEIA.cbs_ppm * 40 / 100, ibs_ppm: CHEIA.ibs_ppm * 40 / 100 },~            Categoria::Reduzida60 => Aliquotas { cbs_ppm: CHEIA.cbs_ppm * 60 / 100, ibs_ppm: CHEIA.ibs_ppm * 40 / 100 },~redução de 40% em vez de 60%
 G~regras~            Categoria::Zero => Aliquotas { cbs_ppm: 0, ibs_ppm: 0 },~            Categoria::Zero => CHEIA,~cesta básica com alíquota cheia
 G~regras~const CHEIA: Aliquotas = Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 };~const CHEIA: Aliquotas = Aliquotas { cbs_ppm: 9_100, ibs_ppm: 1_000 };~CBS de 2026 errada
 G~regras~        env.deployer().extend_ttl_for_code(env.current_contract_address(), RENOVAR_ABAIXO_DE, RENOVAR_ATE);~~upgrade sem renovar o código novo
 G~regras~        novo.require_auth();~~troca de admin sem o novo
+G~regras~    pub fn aliquotas(_env: Env, categoria: Categoria) -> Aliquotas {~    pub fn aliquotas(env: Env, categoria: Categoria) -> Aliquotas {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~consulta de alíquota volta a renovar as regras
+G~regras~    pub fn renovar(env: Env) {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~    pub fn renovar(env: Env) {\n        let _ = env;~renovar não renova as regras
 FIM
 )
 

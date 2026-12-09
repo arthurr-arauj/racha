@@ -57,9 +57,9 @@ if [[ $NOVO != 1 ]]; then
   for c in regras apuracao racha; do
     [[ -n $(implantado "$c") ]] || continue
     aqui=$(sha256 "target/wasm32v1-none/release/$c.wasm")
-    na_rede=$(jq -r --arg c "$c" '.networks.testnet.contracts[$c].wasmHash' caatinga.artifacts.json)
-    if [[ $aqui != "$na_rede" ]]; then
-      echo "  ✗ o código de $c (ou o compilador) mudou desde a implantação (${na_rede:0:8} na rede, ${aqui:0:8} aqui)." >&2
+    no_artefato=$(jq -r --arg c "$c" '.networks.testnet.contracts[$c].wasmHash' caatinga.artifacts.json)
+    if [[ $aqui != "$no_artefato" ]]; then
+      echo "  ✗ o código de $c (ou o compilador) mudou desde a implantação (${no_artefato:0:8} no artefato, ${aqui:0:8} aqui)." >&2
       echo "    O ctg deploy --if-changed criaria um $c novo sem religar quem guarda o endereço antigo." >&2
       echo "    Para implantar o grafo inteiro de novo, com endereços novos: RACHA_GRAFO_NOVO=1 bash scripts/implantar.sh" >&2
       exit 1

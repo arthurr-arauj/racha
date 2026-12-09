@@ -45,7 +45,8 @@ const VIGENCIA: u32 = 2027;
 const CHEIA: Aliquotas = Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 };
 
 // Prazo de vida da instância (e do código) na rede: renovado para uns 60 dias quando cai abaixo
-// de 30, inclusive nas consultas de alíquota que o roteador faz a cada emissão.
+// de 30, pelo `renovar` (job periódico do fisco), pela troca de admin e pelo `upgrade`; a
+// consulta de alíquota, feita a cada emissão, não renova (não cai em quem emite).
 const RENOVAR_ABAIXO_DE: u32 = 518_400;
 const RENOVAR_ATE: u32 = 1_036_800;
 
@@ -65,13 +66,18 @@ impl Regras {
         env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
     }
 
-    pub fn aliquotas(env: Env, categoria: Categoria) -> Aliquotas {
-        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+    pub fn aliquotas(_env: Env, categoria: Categoria) -> Aliquotas {
         match categoria {
             Categoria::Padrao => CHEIA,
             Categoria::Reduzida60 => Aliquotas { cbs_ppm: CHEIA.cbs_ppm * 40 / 100, ibs_ppm: CHEIA.ibs_ppm * 40 / 100 },
             Categoria::Zero => Aliquotas { cbs_ppm: 0, ibs_ppm: 0 },
         }
+    }
+
+    /// Renova o prazo de vida das regras (a instância e o código). Qualquer um pode chamar; o
+    /// fisco roda isso num job periódico (scripts/renovar.sh).
+    pub fn renovar(env: Env) {
+        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
     }
 
     /// Ano das alíquotas desta versão.

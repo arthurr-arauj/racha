@@ -2,7 +2,7 @@
 extern crate std;
 
 use crate::{Aliquotas, Categoria, Regras, RegrasClient};
-use soroban_sdk::testutils::{Address as _, Deployer as _, MockAuth, MockAuthInvoke};
+use soroban_sdk::testutils::{Address as _, Deployer as _, Ledger as _, MockAuth, MockAuthInvoke};
 use soroban_sdk::{Address, Env, IntoVal};
 
 // As duas versões compiladas (scripts/build-versions.sh): a de 2026 e a de 2027.
@@ -114,4 +114,24 @@ fn troca_de_admin_exige_o_atual_e_o_novo() {
     env.mock_all_auths();
     regras.trocar_admin(&novo);
     assert_eq!(regras.admin(), novo);
+}
+
+#[test]
+fn renovar_estende_as_regras_e_o_codigo_e_a_consulta_nao() {
+    let env = Env::default();
+    env.ledger().with_mut(|l| l.min_persistent_entry_ttl = 1_100_000);
+    env.mock_all_auths();
+    let fisco = Address::generate(&env);
+    let id = env.register(v1::WASM, (&fisco,));
+    let regras = v1::Client::new(&env, &id);
+    env.ledger().with_mut(|l| l.sequence_number += 600_000);
+    let instancia = || env.deployer().get_contract_instance_ttl(&id);
+    let antes = instancia();
+    // A consulta de alíquota, feita a cada emissão, não paga a renovação do contrato.
+    regras.aliquotas(&v1::Categoria::Padrao);
+    assert_eq!(instancia(), antes);
+    // O fisco renova a instância e o código (o WASM, que é o que pesa) num job.
+    regras.renovar();
+    assert!(instancia() >= 1_000_000, "instância: {}", instancia());
+    assert!(env.deployer().get_contract_code_ttl(&id) >= 1_000_000, "código: {}", env.deployer().get_contract_code_ttl(&id));
 }

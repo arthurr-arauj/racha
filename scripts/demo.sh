@@ -106,7 +106,7 @@ erro() {
     5) echo AcimaDoTotal ;; 6) echo NaoAutorizado ;; 7) echo AntesDoVencimento ;; 8) echo MesmaEmpresa ;;
     9) echo VencimentoPassado ;; 10) echo PagamentoRecusado ;; 11) echo TransferenciaRecusada ;;
     12) echo ApuracaoRecusou ;; 13) echo LiquidacaoNoPrazo ;; 14) echo VencimentoDistante ;;
-    15) echo CobrancaDiferente ;;
+    15) echo CobrancaDiferente ;; 16) echo ImpostoDivergente ;;
   esac
 }
 
@@ -152,15 +152,21 @@ cobranca() { ler racha.cobranca --id "$1"; }
 mostra() {
   cobranca "$1" | jq -r --argjson u $UM --arg id "$1" '"    cobrança \($id): \(.estado), valor \(.valor|tonumber/$u), CBS \(.cbs|tonumber/$u), IBS \(.ibs|tonumber/$u), total \(.total|tonumber/$u), pago \(.pago|tonumber/$u), alíquotas de \(.vigencia)"'
 }
+# Imposto destacado na NF-e: valor vezes a alíquota (em partes por milhão), arredondado ao
+# centavo, como na nota. O roteador confere com a alíquota vigente (até 1 centavo de diferença).
+destacado() { echo $((($1 * $2 / 1000000 + 50000) / 100000 * 100000)); }
 # Hash da chave de acesso de uma NF-e de teste (única a cada chamada).
 nfe() { printf 'NFe-%s-%s-%s%s' "$1" "$(date +%s)" "$RANDOM" "$RANDOM" | sha256; }
 # emitir <fornecedor> <comprador> <valor> <categoria> [hash da nota]: deixa o número em ID e a
 # nota em NFE, e guarda o fornecedor e a nota de cada cobrança (FORN_<id>, NFE_<id>) para o pagar.
 emitir() {
-  local forn=$1 comp=$2 valor=$3 cat=$4
+  local forn=$1 comp=$2 valor=$3 cat=$4 aliq
   NFE=${5:-$(nfe "$forn")}
+  aliq=$(ler regras.aliquotas --categoria "$cat")
   tx "$forn" racha.emitir --fornecedor "$(g "$forn")" --comprador "$(g "$comp")" --valor $((valor * UM)) \
-    --categoria "$cat" --nfe "$NFE" --vencimento $(($(date +%s) + 86400))
+    --categoria "$cat" --nfe "$NFE" --vencimento $(($(date +%s) + 86400)) \
+    --cbs "$(destacado $((valor * UM)) "$(jq -r .cbs_ppm <<<"$aliq")")" \
+    --ibs "$(destacado $((valor * UM)) "$(jq -r .ibs_ppm <<<"$aliq")")"
   ID=$RET
   printf -v "FORN_$ID" '%s' "$(g "$forn")"
   printf -v "NFE_$ID" '%s' "$NFE"
@@ -213,6 +219,13 @@ for c in confeccao loja; do
   fi
 done
 echo "Alíquotas vigentes: $(ler regras.vigencia); padrão $(ler regras.aliquotas --categoria Padrao)"
+# Ponto de partida, para conferir no fim (num grafo que já rodou a demonstração, há créditos).
+ROTEADOR0=$(saldo "$RACHA")
+credito() { ler apuracao.creditos --empresa "$(g "$1")" | jq -r ".$2 | tonumber"; }
+CONF_CBS0=$(credito confeccao cbs)
+CONF_IBS0=$(credito confeccao ibs)
+LOJA_CBS0=$(credito loja cbs)
+LOJA_IBS0=$(credito loja ibs)
 
 echo
 echo "== 1. A fiação vende 1.000 TREAL de fio à confecção"
@@ -273,9 +286,13 @@ for ((i = 0; i < 10; i++)); do
   sleep 2
 done
 [[ $OK == false ]] || { echo "  ✗ a transação $H não aparece como falha na rede"; exit 1; }
+# O erro do contrato vem do meta da transação: o último erro de contrato é o do roteador.
+COD=$(stellar tx fetch meta --hash "$H" "${REDE[@]}" --output json 2>/dev/null |
+  jq -r '[.. | objects | select(has("error")) | .error.contract? // empty] | last // empty')
+[[ $COD == 10 ]] || { echo "  ✗ a transação $H falhou com o erro #${COD:-?}, esperado #10 (PagamentoRecusado)"; exit 1; }
 printf '%s\t%s\t%s\t%s\n' "racha.pagar (falhou na rede)" loja "$H" "$TAXA" >>"$TAXAS"
 echo "    https://stellar.expert/explorer/testnet/tx/$H" >>"$EVID/links.txt"
-echo "  ✓ falhou na rede (PagamentoRecusado), com a taxa cobrada ($TAXA stroops)   tx ${H:0:8}…"
+echo "  ✓ falhou na rede com o erro #$COD ($(erro "$COD")), lido do meta da transação, e a taxa cobrada ($TAXA stroops)   tx ${H:0:8}…"
 mostra "$FALHA"
 quieto stellar tx new set-trustline-flags --source emissor --trustor loja --asset "TREAL:$(g emissor)" --set-authorize "${REDE[@]}"
 echo "  … o emissor libera a loja de novo"
@@ -338,8 +355,15 @@ tx fiacao racha.cancelar --id "$ANTES" --quem "$(g fiacao)"
 tx fiacao racha.cancelar --id "$DEPOIS" --quem "$(g fiacao)"
 
 echo
-echo "Créditos finais: confecção $(creditos confeccao); loja $(creditos loja)"
-echo "Roteador sem dinheiro parado: $(treal "$(saldo "$RACHA")") TREAL"
+echo "== Conferência final"
+echo "  créditos: confecção $(creditos confeccao); loja $(creditos loja)"
+# A confecção ganhou 9 + 1 (fio) e 4,5 + 0,5 (nota cobrada de novo) e gastou o que compensou no
+# passo 2; a loja ganhou 18 + 2 (camisetas) e 2,7 + 0,3 (lote do atacado).
+confere "crédito de CBS da confecção" "$(credito confeccao cbs)" $((CONF_CBS0 + 9 * UM + 45 * UM / 10 - COMP_CBS))
+confere "crédito de IBS da confecção" "$(credito confeccao ibs)" $((CONF_IBS0 + UM + 5 * UM / 10 - COMP_IBS))
+confere "crédito de CBS da loja" "$(credito loja cbs)" $((LOJA_CBS0 + 18 * UM + 27 * UM / 10))
+confere "crédito de IBS da loja" "$(credito loja ibs)" $((LOJA_IBS0 + 2 * UM + 3 * UM / 10))
+confere "o roteador guarda o mesmo que no começo (nada parado)" "$(saldo "$RACHA")" "$ROTEADOR0"
 echo
 echo "== O grafo depois da demonstração: ctg smoke (as ligações e as regras em 2027)"
 npx ctg smoke "${REDE[@]}" --source psp 2>&1 | grep -E "✔|✖|✗|Error"

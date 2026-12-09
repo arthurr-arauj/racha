@@ -121,6 +121,13 @@ impl Apuracao {
         env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
     }
 
+    /// Renova o prazo de vida da apuração (a instância e o código). Qualquer um pode chamar; o
+    /// fisco roda isso num job periódico (scripts/renovar.sh), para que nenhuma liquidação pague a
+    /// renovação.
+    pub fn renovar(env: Env) {
+        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+    }
+
     pub fn e_psp(env: Env, psp: Address) -> bool {
         env.storage().persistent().get(&Chave::Psp(psp)).unwrap_or(false)
     }
@@ -150,7 +157,6 @@ impl Apuracao {
         if fornecedor == comprador {
             return Err(Erro::MesmaEmpresa);
         }
-        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
         // A autorização do PSP vive enquanto ele opera.
         env.storage().persistent().extend_ttl(&Chave::Psp(psp), RENOVAR_ABAIXO_DE, RENOVAR_ATE);
         let mut do_fornecedor = Self::creditos(env.clone(), fornecedor.clone());

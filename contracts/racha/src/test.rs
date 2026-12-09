@@ -2,7 +2,7 @@
 extern crate std;
 
 use crate::{Categoria, Chave, Cobranca, Erro, Estado, Liquidacao, Racha, RachaClient, Tributos};
-use soroban_sdk::testutils::storage::Persistent as _;
+use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
 use soroban_sdk::testutils::{Address as _, IssuerFlags, Ledger as _, MockAuth, MockAuthInvoke};
 use soroban_sdk::token::{StellarAssetClient, TokenClient};
 use soroban_sdk::{symbol_short, Address, BytesN, Env, IntoVal};
@@ -37,6 +37,8 @@ mod apuracao_falsa {
 
 /// 1 TREAL, com as 7 casas do ativo.
 const UM: i128 = 10_000_000;
+/// R$ 0,01 em stroops: a precisão do imposto destacado na NF-e.
+const CENTAVO: i128 = 100_000;
 const AGORA: u64 = 1_796_800_000;
 const DIA: u64 = 86_400;
 
@@ -106,8 +108,39 @@ impl<'a> Ctx<'a> {
     fn nfe(&self, n: u8) -> BytesN<32> {
         BytesN::from_array(&self.env, &[n; 32])
     }
+    /// CBS e IBS que a NF-e destaca para `valor` na categoria, com as alíquotas vigentes.
+    fn imposto(&self, valor: i128, cat: Categoria) -> (i128, i128) {
+        let cat = match cat {
+            Categoria::Padrao => regras_v1::Categoria::Padrao,
+            Categoria::Reduzida60 => regras_v1::Categoria::Reduzida60,
+            Categoria::Zero => regras_v1::Categoria::Zero,
+        };
+        let a = self.regras.aliquotas(&cat);
+        (valor * a.cbs_ppm as i128 / 1_000_000, valor * a.ibs_ppm as i128 / 1_000_000)
+    }
     fn emitir(&self, forn: &Address, comp: &Address, valor: i128, cat: Categoria, n: u8) -> u64 {
-        self.racha.emitir(forn, comp, &valor, &cat, &self.nfe(n), &(AGORA + 30 * DIA))
+        self.emitir_com(forn, comp, &valor, &cat, &self.nfe(n), &(AGORA + 30 * DIA))
+    }
+    /// Emite com o imposto destacado que a nota teria.
+    fn emitir_com(&self, forn: &Address, comp: &Address, valor: &i128, cat: &Categoria, nfe: &BytesN<32>, venc: &u64) -> u64 {
+        let (cbs, ibs) = self.imposto(*valor, *cat);
+        self.racha.emitir(forn, comp, valor, cat, nfe, venc, &cbs, &ibs)
+    }
+    fn try_emitir_com(
+        &self,
+        forn: &Address,
+        comp: &Address,
+        valor: &i128,
+        cat: &Categoria,
+        nfe: &BytesN<32>,
+        venc: &u64,
+    ) -> Result<u64, Erro> {
+        let (cbs, ibs) = self.imposto(*valor, *cat);
+        match self.racha.try_emitir(forn, comp, valor, cat, nfe, venc, &cbs, &ibs) {
+            Ok(Ok(id)) => Ok(id),
+            Err(Ok(e)) => Err(e),
+            outro => panic!("emitir: resultado inesperado {outro:?}"),
+        }
     }
     fn cobranca(&self, id: u64) -> Cobranca {
         self.racha.cobranca(&id).unwrap()
@@ -168,8 +201,8 @@ fn nfe_repetida_recusada() {
     let t = setup();
     let (forn, comp) = (t.empresa(0), t.empresa(0));
     t.emitir(&forn, &comp, 10 * UM, Categoria::Padrao, 7);
-    let r = t.racha.try_emitir(&forn, &comp, &(20 * UM), &Categoria::Padrao, &t.nfe(7), &(AGORA + DIA));
-    assert_eq!(r, Err(Ok(Erro::NfeRepetida)));
+    let r = t.try_emitir_com(&forn, &comp, &(20 * UM), &Categoria::Padrao, &t.nfe(7), &(AGORA + DIA));
+    assert_eq!(r, Err(Erro::NfeRepetida));
 }
 
 #[test]
@@ -195,15 +228,15 @@ fn nota_cancelada_pode_ser_cobrada_de_novo() {
     assert_eq!(t.try_pagar(id, 305 * UM), Err(Erro::VencimentoPassado));
     // O fornecedor cancela (os 200 voltam ao comprador) e cobra a mesma nota de novo.
     t.racha.cancelar(&id, &forn);
-    let nova = t.racha.emitir(&forn, &comp, &(500 * UM), &Categoria::Padrao, &t.nfe(3), &(AGORA + 60 * DIA));
+    let nova = t.emitir_com(&forn, &comp, &(500 * UM), &Categoria::Padrao, &t.nfe(3), &(AGORA + 60 * DIA));
     assert_ne!(nova, id);
     t.pagar(nova, 505 * UM);
     t.racha.liquidar(&nova);
     assert_eq!(t.real.balance(&forn), 500 * UM);
     assert_eq!(t.real.balance(&comp), 1495 * UM);
     // Liquidada, a nota não é cobrada de novo.
-    let r = t.racha.try_emitir(&forn, &comp, &(500 * UM), &Categoria::Padrao, &t.nfe(3), &(AGORA + 60 * DIA));
-    assert_eq!(r, Err(Ok(Erro::NfeRepetida)));
+    let r = t.try_emitir_com(&forn, &comp, &(500 * UM), &Categoria::Padrao, &t.nfe(3), &(AGORA + 60 * DIA));
+    assert_eq!(r, Err(Erro::NfeRepetida));
 }
 
 #[test]
@@ -219,8 +252,8 @@ fn devolucao_recusada_nao_muda_nada() {
     assert_eq!((c.estado, c.pago), (Estado::Parcial, 300 * UM));
     assert_eq!(t.real.balance(&t.racha.address), 300 * UM);
     // Nada ficou pela metade: a nota continua com a cobrança dela.
-    let r = t.racha.try_emitir(&forn, &comp, &(10 * UM), &Categoria::Padrao, &t.nfe(1), &(AGORA + DIA));
-    assert_eq!(r, Err(Ok(Erro::NfeRepetida)));
+    let r = t.try_emitir_com(&forn, &comp, &(10 * UM), &Categoria::Padrao, &t.nfe(1), &(AGORA + DIA));
+    assert_eq!(r, Err(Erro::NfeRepetida));
     // Autorizado de novo, o cancelamento devolve tudo.
     t.emissor.set_authorized(&comp, &true);
     assert_eq!(t.racha.cancelar(&id, &forn), 300 * UM);
@@ -317,12 +350,12 @@ fn emissao_invalida_recusada() {
     let t = setup();
     let (forn, comp) = (t.empresa(0), t.empresa(0));
     let venc = AGORA + DIA;
-    let emitir = |f: &Address, c: &Address, v: i128, vence: u64| t.racha.try_emitir(f, c, &v, &Categoria::Padrao, &t.nfe(1), &vence);
-    assert_eq!(emitir(&forn, &comp, 0, venc), Err(Ok(Erro::ValorInvalido)));
-    assert_eq!(emitir(&forn, &comp, -5, venc), Err(Ok(Erro::ValorInvalido)));
-    assert_eq!(emitir(&forn, &forn, UM, venc), Err(Ok(Erro::MesmaEmpresa)));
-    assert_eq!(emitir(&forn, &comp, UM, AGORA), Err(Ok(Erro::VencimentoPassado)));
-    assert_eq!(emitir(&forn, &comp, UM, AGORA + 180 * DIA + 1), Err(Ok(Erro::VencimentoDistante)));
+    let emitir = |f: &Address, c: &Address, v: i128, vence: u64| t.try_emitir_com(f, c, &v, &Categoria::Padrao, &t.nfe(1), &vence);
+    assert_eq!(emitir(&forn, &comp, 0, venc), Err(Erro::ValorInvalido));
+    assert_eq!(emitir(&forn, &comp, -5, venc), Err(Erro::ValorInvalido));
+    assert_eq!(emitir(&forn, &forn, UM, venc), Err(Erro::MesmaEmpresa));
+    assert_eq!(emitir(&forn, &comp, UM, AGORA), Err(Erro::VencimentoPassado));
+    assert_eq!(emitir(&forn, &comp, UM, AGORA + 180 * DIA + 1), Err(Erro::VencimentoDistante));
     assert_eq!(t.racha.cobranca(&1), None);
 }
 
@@ -330,7 +363,7 @@ fn emissao_invalida_recusada() {
 fn vencimento_no_teto_aceito() {
     let t = setup();
     let (forn, comp) = (t.empresa(0), t.empresa(0));
-    let id = t.racha.emitir(&forn, &comp, &UM, &Categoria::Padrao, &t.nfe(1), &(AGORA + 180 * DIA));
+    let id = t.emitir_com(&forn, &comp, &UM, &Categoria::Padrao, &t.nfe(1), &(AGORA + 180 * DIA));
     assert_eq!(t.cobranca(id).vencimento, AGORA + 180 * DIA);
 }
 
@@ -339,7 +372,7 @@ fn quitada_parada_volta_em_7_dias_mesmo_com_vencimento_longe() {
     let t = setup();
     let forn = Address::generate(&t.env); // nunca autorizado: a liquidação não acontece
     let comp = t.empresa(1010 * UM);
-    let id = t.racha.emitir(&forn, &comp, &(1000 * UM), &Categoria::Padrao, &t.nfe(1), &(AGORA + 90 * DIA));
+    let id = t.emitir_com(&forn, &comp, &(1000 * UM), &Categoria::Padrao, &t.nfe(1), &(AGORA + 90 * DIA));
     t.pagar(id, 1010 * UM);
     // O dinheiro não fica preso até o vencimento escolhido pelo fornecedor: 7 dias sem liquidação bastam.
     t.env.ledger().set_timestamp(AGORA + 7 * DIA);
@@ -456,7 +489,7 @@ fn apuracao_que_devolve_compensacao_impossivel_e_recusada() {
     t.emissor.set_authorized(&outro, &true);
     let outro = RachaClient::new(&t.env, &outro);
     let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
-    let id = outro.emitir(&forn, &comp, &(1000 * UM), &Categoria::Padrao, &t.nfe(1), &(AGORA + DIA));
+    let id = outro.emitir(&forn, &comp, &(1000 * UM), &Categoria::Padrao, &t.nfe(1), &(AGORA + DIA), &(9 * UM), &UM);
     outro.pagar(&id, &forn, &t.nfe(1), &(1010 * UM));
     // Compensação fora de 0..=imposto: o roteador recusa em vez de pagar menos ao fornecedor.
     assert_eq!(outro.try_liquidar(&id), Err(Ok(Erro::ApuracaoRecusou)));
@@ -470,10 +503,10 @@ fn valor_acima_do_limite_do_ativo_recusado() {
     let (forn, comp) = (t.empresa(0), t.empresa(0));
     let venc = AGORA + DIA;
     // Acima do que uma conta Stellar guarda (i64), ou com o imposto passando desse limite.
-    let r = t.racha.try_emitir(&forn, &comp, &(i64::MAX as i128 + 1), &Categoria::Zero, &t.nfe(1), &venc);
-    assert_eq!(r, Err(Ok(Erro::ValorInvalido)));
-    let r = t.racha.try_emitir(&forn, &comp, &(i64::MAX as i128), &Categoria::Padrao, &t.nfe(2), &venc);
-    assert_eq!(r, Err(Ok(Erro::ValorInvalido)));
+    let r = t.try_emitir_com(&forn, &comp, &(i64::MAX as i128 + 1), &Categoria::Zero, &t.nfe(1), &venc);
+    assert_eq!(r, Err(Erro::ValorInvalido));
+    let r = t.try_emitir_com(&forn, &comp, &(i64::MAX as i128), &Categoria::Padrao, &t.nfe(2), &venc);
+    assert_eq!(r, Err(Erro::ValorInvalido));
 }
 
 #[test]
@@ -487,11 +520,11 @@ fn so_o_fornecedor_emite() {
         invoke: &MockAuthInvoke {
             contract: &t.racha.address,
             fn_name: "emitir",
-            args: (&forn, &comp, valor, Categoria::Padrao, &nfe, venc).into_val(&t.env),
+            args: (&forn, &comp, valor, Categoria::Padrao, &nfe, venc, 9 * UM / 100, UM / 100).into_val(&t.env),
             sub_invokes: &[],
         },
     }]);
-    assert!(t.racha.try_emitir(&forn, &comp, &valor, &Categoria::Padrao, &nfe, &venc).is_err());
+    assert!(t.racha.try_emitir(&forn, &comp, &valor, &Categoria::Padrao, &nfe, &venc, &(9 * UM / 100), &(UM / 100)).is_err());
     assert_eq!(t.racha.cobranca(&1), None);
 }
 
@@ -672,7 +705,7 @@ fn psp_nao_autorizado_bloqueia_a_liquidacao() {
     t.emissor.set_authorized(&outro, &true);
     let outro = RachaClient::new(&t.env, &outro);
     let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
-    let id = outro.emitir(&forn, &comp, &(1000 * UM), &Categoria::Padrao, &t.nfe(1), &(AGORA + DIA));
+    let id = outro.emitir(&forn, &comp, &(1000 * UM), &Categoria::Padrao, &t.nfe(1), &(AGORA + DIA), &(9 * UM), &UM);
     outro.pagar(&id, &forn, &t.nfe(1), &(1010 * UM));
     assert_eq!(outro.try_liquidar(&id), Err(Ok(Erro::ApuracaoRecusou)));
     assert_eq!(outro.cobranca(&id).unwrap().estado, Estado::Quitada);
@@ -704,4 +737,142 @@ fn ligado_confere_os_enderecos() {
     assert!(!t.racha.ligado(&ativo, &regras, &regras, &t.rfb, &t.cgibs));
     assert!(!t.racha.ligado(&ativo, &regras, &apuracao_id, &t.cgibs, &t.cgibs));
     assert!(!t.racha.ligado(&ativo, &regras, &apuracao_id, &t.rfb, &t.rfb));
+}
+
+#[test]
+fn imposto_destacado_na_nota_conferido_com_a_aliquota() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(0));
+    let venc = AGORA + DIA;
+    let emitir = |n: u8, cbs: i128, ibs: i128| {
+        t.racha.try_emitir(&forn, &comp, &(1000 * UM), &Categoria::Padrao, &t.nfe(n), &venc, &cbs, &ibs)
+    };
+    // Pela alíquota: CBS 9 e IBS 1. A nota pode diferir em menos de 1 centavo (o arredondamento dela).
+    assert_eq!(emitir(1, 9 * UM + CENTAVO, UM), Err(Ok(Erro::ImpostoDivergente)));
+    assert_eq!(emitir(1, 9 * UM, UM - CENTAVO), Err(Ok(Erro::ImpostoDivergente)));
+    assert_eq!(emitir(1, -1, UM), Err(Ok(Erro::ValorInvalido)));
+    let id = emitir(1, 9 * UM + CENTAVO - 1, UM).unwrap().unwrap();
+    // A cobrança guarda o imposto da nota, e o total é o valor mais ele.
+    let c = t.cobranca(id);
+    assert_eq!((c.cbs, c.ibs, c.total), (9 * UM + CENTAVO - 1, UM, 1010 * UM + CENTAVO - 1));
+}
+
+#[test]
+fn nota_de_centavos_aceita_o_arredondamento_da_nfe() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(0));
+    let venc = AGORA + DIA;
+    // R$ 0,55: a CBS pela alíquota é 0,00495; a NF-e destaca 0,00 ou 0,01, e as duas passam.
+    let valor = 55 * UM / 100;
+    let zero = t.racha.emitir(&forn, &comp, &valor, &Categoria::Padrao, &t.nfe(1), &venc, &0, &0);
+    let um = t.racha.emitir(&forn, &comp, &valor, &Categoria::Padrao, &t.nfe(2), &venc, &CENTAVO, &0);
+    assert_eq!((t.cobranca(zero).total, t.cobranca(um).total), (valor, valor + CENTAVO));
+}
+
+#[test]
+fn renovar_estende_o_roteador_e_as_operacoes_de_cliente_nao() {
+    let t = setup_com_ttl_minimo(Some(1_100_000));
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    // 600.000 ledgers depois, sobram 500.000: abaixo do limite de renovação (30 dias).
+    t.env.ledger().with_mut(|l| l.sequence_number += 600_000);
+    let ttl = || t.env.as_contract(&t.racha.address, || t.env.storage().instance().get_ttl());
+    let antes = ttl();
+    // O pagamento de um cliente não paga a renovação do roteador (que leva junto a do código).
+    t.pagar(id, 100 * UM);
+    assert_eq!(ttl(), antes);
+    // Quem renova é o PSP, num job periódico (qualquer um pode chamar).
+    t.racha.renovar();
+    assert!(ttl() >= 1_000_000, "instância: {}", ttl());
+}
+
+#[test]
+fn liquidada_nao_e_cancelada_nem_toca_no_dinheiro_das_outras() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(2000 * UM));
+    let a = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    let b = t.emitir(&forn, &comp, 500 * UM, Categoria::Padrao, 2);
+    t.pagar(a, 1010 * UM);
+    t.racha.liquidar(&a);
+    t.pagar(b, 300 * UM);
+    // O roteador guarda os 300 da cobrança b; desfazer a liquidada sairia desse dinheiro.
+    assert_eq!(t.racha.try_cancelar(&a, &forn), Err(Ok(Erro::EstadoInvalido)));
+    t.env.ledger().set_timestamp(AGORA + 60 * DIA);
+    assert_eq!(t.racha.try_cancelar(&a, &comp), Err(Ok(Erro::EstadoInvalido)));
+    assert_eq!(t.real.balance(&t.racha.address), 300 * UM);
+    assert_eq!(t.cobranca(b).pago, 300 * UM);
+}
+
+/// Sorteio determinístico (gerador congruencial), para a sequência ser a mesma a cada execução.
+struct Sorteio(u64);
+
+impl Sorteio {
+    fn ate(&mut self, n: u64) -> u64 {
+        self.0 = self.0.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        (self.0 >> 33) % n
+    }
+}
+
+#[test]
+fn saldo_do_roteador_e_sempre_o_que_ele_guarda() {
+    let t = setup();
+    let empresas: std::vec::Vec<Address> = (0..4).map(|_| t.empresa(100_000 * UM)).collect();
+    let mut cobrancas: std::vec::Vec<u64> = std::vec::Vec::new();
+    let mut s = Sorteio(20_261_209);
+    let mut agora = AGORA;
+    let categorias = [Categoria::Padrao, Categoria::Reduzida60, Categoria::Zero];
+    // 250 operações sorteadas entre emitir, pagar (tudo ou parte), liquidar, cancelar (pelo
+    // fornecedor ou pelo comprador) e deixar o tempo passar; muitas falham, de propósito.
+    for passo in 0..250u32 {
+        let escolha = s.ate(6);
+        if escolha <= 1 || cobrancas.is_empty() {
+            let f = s.ate(4) as usize;
+            let c = (f + 1 + s.ate(3) as usize) % 4;
+            let valor = (1 + s.ate(2_000)) as i128 * UM / 10;
+            let mut n = [0u8; 32];
+            n[..4].copy_from_slice(&passo.to_be_bytes());
+            let cat = categorias[s.ate(3) as usize];
+            let venc = agora + (1 + s.ate(20)) * DIA;
+            if let Ok(id) = t.try_emitir_com(&empresas[f], &empresas[c], &valor, &cat, &BytesN::from_array(&t.env, &n), &venc) {
+                cobrancas.push(id);
+            }
+        } else {
+            let id = cobrancas[s.ate(cobrancas.len() as u64) as usize];
+            let c = t.cobranca(id);
+            match escolha {
+                2 => {
+                    let falta = c.total - c.pago;
+                    let quantia = if s.ate(2) == 0 { falta } else { 1 + s.ate(falta.max(1) as u64) as i128 };
+                    let _ = t.try_pagar(id, quantia);
+                }
+                3 => {
+                    let _ = t.racha.try_liquidar(&id);
+                }
+                4 => {
+                    let quem = if s.ate(2) == 0 { c.fornecedor } else { c.comprador };
+                    let _ = t.racha.try_cancelar(&id, &quem);
+                }
+                _ => {
+                    agora += s.ate(10) * DIA;
+                    t.env.ledger().set_timestamp(agora);
+                }
+            }
+        }
+        let guardado: i128 = cobrancas
+            .iter()
+            .map(|id| t.cobranca(*id))
+            .filter(|c| matches!(c.estado, Estado::Aberta | Estado::Parcial | Estado::Quitada))
+            .map(|c| c.pago)
+            .sum();
+        assert_eq!(t.real.balance(&t.racha.address), guardado, "passo {passo}");
+    }
+    // Nada some nem aparece: empresas, roteador, Receita e Comitê Gestor têm o que foi emitido.
+    let total = empresas.iter().map(|e| t.real.balance(e)).sum::<i128>()
+        + t.real.balance(&t.racha.address)
+        + t.real.balance(&t.rfb)
+        + t.real.balance(&t.cgibs);
+    assert_eq!(total, 4 * 100_000 * UM);
+    // E a sequência passou por tudo: liquidações, cancelamentos e cobranças ainda guardadas.
+    let estados: std::vec::Vec<Estado> = cobrancas.iter().map(|id| t.cobranca(*id).estado).collect();
+    assert!(estados.contains(&Estado::Liquidada) && estados.contains(&Estado::Cancelada), "{estados:?}");
 }
