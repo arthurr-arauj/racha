@@ -26,6 +26,7 @@ EVID=docs/evidencias/demo
 mkdir -p "$EVID"
 TAXAS=$EVID/taxas.tsv
 printf 'operacao\tconta\thash\ttaxa_cobrada_stroops\n' > "$TAXAS"
+: > "$EVID/links.txt"
 
 # Endereço G de cada conta de teste, em variáveis G_<conta> (sem arrays associativos, que o
 # bash 3.2 não tem).
@@ -185,7 +186,7 @@ confere_aliquotas() { # confere_aliquotas <cobrança> <vigência> <CBS esperada,
   fi
 }
 
-echo "Racha na testnet: roteador $RACHA, TREAL $ATIVO"
+echo "Racha na testnet: roteador $RACHA, TREAL $ATIVO (bash $BASH_VERSION, $(date -u +%Y-%m-%dT%H:%MZ))"
 # Para rodar de novo: as regras voltam a 2026 e o atacado volta a ficar sem autorização.
 if [[ $(ler regras.vigencia) == 2027 ]]; then
   echo "  (preparando: regras de volta a 2026, por ctg upgrade)"
