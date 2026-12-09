@@ -1,12 +1,8 @@
-# Testes de mutação (2026-12-09T15:20Z, commit d715b56)
+# Testes de mutação (2026-12-09T16:12Z, commit 20a03d7)
 pega        racha: emitir sem a assinatura do fornecedor
 pega        racha: aceita linha de valor zero
 pega        racha: aceita linha sem itens
 pega        racha: aceita imposto destacado negativo
-pega        racha: tolerância sem contar os itens
-pega        racha: aceita 1 centavo inteiro de diferença na CBS
-pega        racha: CBS conferida com a alíquota do IBS
-pega        racha: não confere o IBS destacado
 pega        racha: aceita mais de 10 linhas
 pega        racha: aceita mais de 990 itens
 pega        racha: aceita nota de mais de 90 dias
@@ -18,6 +14,17 @@ pega        racha: ano da nota em UTC, não em Brasília
 pega        racha: janeiro contado no ano anterior
 pega        racha: valor da cobrança sem somar as linhas
 pega        racha: CBS da cobrança sem somar as linhas
+pega        racha: tolerância sem contar os itens
+pega        racha: tolerância sem o limite de 10% do imposto
+pega        racha: um centavo inteiro por item
+pega        racha: recusa o arredondamento exato de meio centavo
+pega        racha: CBS conferida com a alíquota do IBS
+pega        racha: não confere o IBS destacado
+pega        racha: nota cancelada volta com outra data
+pega        racha: janela de 90 dias também na nota cancelada
+pega        racha: recusa das regras com o erro trocado
+pega        racha: emissão sem evento
+pega        racha: evento da liquidação sem o compensado
 pega        racha: aceita fornecedor igual ao comprador
 pega        racha: aceita vencer agora
 pega        racha: recusa o vencimento no teto
@@ -56,6 +63,7 @@ pega        apuracao: grava crédito zerado
 pega        apuracao: comprador com metade do crédito
 pega        apuracao: revogar não revoga
 pega        apuracao: autorização do PSP sem renovação
+pega        apuracao: compensação sem evento
 pega        apuracao: troca de admin sem o novo
 pega        apuracao: liquidação volta a renovar a apuração
 pega        apuracao: renovar não renova a apuração
@@ -69,4 +77,4 @@ pega        regras: cesta básica com alíquota cheia
 pega        regras: upgrade sem renovar o código novo
 pega        regras: troca de admin sem o novo
 pega        regras: renovar não renova as regras
-70 de 70 mutações pegas pelos testes
+78 de 78 mutações pegas pelos testes
