@@ -6,17 +6,18 @@
 #      o dinheiro entre a fiação, a Receita (CBS) e o Comitê Gestor (IBS).
 #   2. A confecção vende camisetas à loja: o crédito que ela ganhou na compra do fio abate
 #      parte do imposto, e só o resto vai ao Fisco.
-#   3. Falhas e estados parciais: um pagamento que falha na rede (assinado com saldo e enviado
-#      depois que o saldo caiu), nota cancelada com devolução e fornecedor ainda não autorizado
-#      pelo emissor do TREAL (a liquidação espera e se repete).
+#   3. Falhas e estados parciais: um pagamento que falha na rede (assinado e enviado depois que
+#      o emissor suspendeu quem paga), nota cancelada com devolução e cobrada de novo, e
+#      fornecedor ainda não autorizado pelo emissor do TREAL (a liquidação espera e se repete).
 #   4. Virada para 2027: ctg upgrade no contrato de regras; a cobrança emitida antes guarda
 #      as alíquotas de 2026.
 # No fim, o script confere os saldos e os créditos e grava as taxas cobradas em
-# docs/evidencias/demo/taxas.tsv.
+# docs/evidencias/demo/taxas.tsv. Roda no bash 3.2 (macOS) ou mais novo.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# shellcheck source=scripts/env.sh
-source scripts/env.sh
+# shellcheck source=scripts/comum.sh
+source scripts/comum.sh
+precisa jq curl npx stellar awk
 REDE=(--network testnet)
 HORIZON=https://horizon-testnet.stellar.org
 UM=10000000
@@ -26,19 +27,34 @@ mkdir -p "$EVID"
 TAXAS=$EVID/taxas.tsv
 printf 'operacao\tconta\thash\ttaxa_cobrada_stroops\n' > "$TAXAS"
 
-declare -A G
+# Endereço G de cada conta de teste, em variáveis G_<conta> (sem arrays associativos, que o
+# bash 3.2 não tem).
 for c in fiacao confeccao loja atacado rfb cgibs emissor psp; do
-  G[$c]=$(stellar keys address "$c")
+  printf -v "G_$c" '%s' "$(stellar keys address "$c")"
 done
+g() {
+  local v="G_$1"
+  printf '%s' "${!v}"
+}
 RACHA=$(jq -r .networks.testnet.contracts.racha.contractId caatinga.artifacts.json)
 
 # Valores em stroops mostrados em TREAL, com duas casas.
 treal() { awk -v v="$1" -v u="$UM" 'BEGIN { printf "%.2f", v / u }'; }
 
-# Hash e taxa da transação mais nova de uma conta, no Horizon.
+# Hash e taxa da transação mais nova de uma conta, no Horizon (com nova tentativa se ele não
+# responder).
 ultima_tx() {
-  curl -s "$HORIZON/accounts/${G[$1]}/transactions?order=desc&limit=1" |
-    jq -r '._embedded.records[0] | "\(.hash) \(.fee_charged)"'
+  local i r
+  for ((i = 0; i < 5; i++)); do
+    if r=$(curl -fsS "$HORIZON/accounts/$(g "$1")/transactions?order=desc&limit=1" 2>/dev/null |
+      jq -er '._embedded.records[0] | "\(.hash) \(.fee_charged)"'); then
+      echo "$r"
+      return
+    fi
+    sleep 2
+  done
+  echo "  ✗ o Horizon não respondeu" >&2
+  exit 1
 }
 
 # Envia uma transação pelo ctg invoke e mostra o retorno e o link. O ctg invoke não mostra o
@@ -67,19 +83,30 @@ tx() {
     exit 1
   done
   RET=$(grep -E '^ℹ ([[{"0-9-]|true|false|null)' <<<"$out" | tail -1 | sed 's/^ℹ //; s/"//g')
-  for ((i = 0; i < 15; i++)); do
+  for ((i = 0; i < 30; i++)); do
     read -r h taxa <<<"$(ultima_tx "$quem")"
     [[ -n $h && $h != "$antes" ]] && break
     sleep 2
   done
+  # Sem a transação nova no Horizon, nada de registrar a anterior no lugar dela.
+  if [[ -z $h || $h == "$antes" ]]; then
+    echo "  ✗ a transação de $alvo não apareceu no Horizon em 60 s" >&2
+    exit 1
+  fi
   printf '%s\t%s\t%s\t%s\n' "$alvo" "$quem" "$h" "$taxa" >>"$TAXAS"
   echo "  ✓ $quem: $alvo${RET:+ → $RET}   tx ${h:0:8}…"
   echo "    https://stellar.expert/explorer/testnet/tx/$h" >>"$EVID/links.txt"
 }
 
-declare -A ERRO=([1]=ValorInvalido [2]=NfeRepetida [3]=CobrancaInexistente [4]=EstadoInvalido
-  [5]=AcimaDoTotal [6]=NaoAutorizado [7]=AntesDoVencimento [8]=MesmaEmpresa [9]=VencimentoPassado
-  [10]=PagamentoRecusado [11]=TransferenciaRecusada [12]=ApuracaoRecusou)
+# Nome de cada erro do contrato racha.
+erro() {
+  case $1 in
+    1) echo ValorInvalido ;; 2) echo NfeRepetida ;; 3) echo CobrancaInexistente ;; 4) echo EstadoInvalido ;;
+    5) echo AcimaDoTotal ;; 6) echo NaoAutorizado ;; 7) echo AntesDoVencimento ;; 8) echo MesmaEmpresa ;;
+    9) echo VencimentoPassado ;; 10) echo PagamentoRecusado ;; 11) echo TransferenciaRecusada ;;
+    12) echo ApuracaoRecusou ;; 13) echo LiquidacaoNoPrazo ;;
+  esac
+}
 
 # Uma transação que tem de ser recusada: mostra o erro do contrato.
 recusa() {
@@ -91,7 +118,7 @@ recusa() {
     exit 1
   fi
   cod=$(grep -oE 'Error\(Contract, #[0-9]+\)' <<<"$out" | head -1 | grep -oE '[0-9]+' || true)
-  echo "  ✓ recusado: $quem: $alvo → Error(Contract, #$cod) ${ERRO[$cod]:-}"
+  echo "  ✓ recusado: $quem: $alvo → Error(Contract, #$cod) $(erro "$cod")"
 }
 
 # Leitura simulada (nada é enviado). Uma consulta à rede pode voltar vazia (RPC ocupado): tenta
@@ -118,23 +145,27 @@ saldo() {
   echo "  ✗ saldo de $1 não lido" >&2
   exit 1
 }
-creditos() { ler apuracao.creditos --empresa "${G[$1]}" | jq -r '"CBS \(.cbs|tonumber/1e7) e IBS \(.ibs|tonumber/1e7)"'; }
+creditos() { ler apuracao.creditos --empresa "$(g "$1")" | jq -r '"CBS \(.cbs|tonumber/1e7) e IBS \(.ibs|tonumber/1e7)"'; }
 cobranca() { ler racha.cobranca --id "$1"; }
 mostra() {
   cobranca "$1" | jq -r --argjson u $UM --arg id "$1" '"    cobrança \($id): \(.estado), valor \(.valor|tonumber/$u), CBS \(.cbs|tonumber/$u), IBS \(.ibs|tonumber/$u), total \(.total|tonumber/$u), pago \(.pago|tonumber/$u), alíquotas de \(.vigencia)"'
 }
-nfe() { printf 'NFe-%s-%s' "$1" "$(date +%s%N)" | sha256sum | cut -c1-64; }
+# Hash da chave de acesso de uma NF-e de teste (única a cada chamada).
+nfe() { printf 'NFe-%s-%s-%s%s' "$1" "$(date +%s)" "$RANDOM" "$RANDOM" | sha256; }
+# emitir <fornecedor> <comprador> <valor> <categoria> [hash da nota]: deixa o número em ID e a
+# nota em NFE.
 emitir() {
   local forn=$1 comp=$2 valor=$3 cat=$4
-  tx "$forn" racha.emitir --fornecedor "${G[$forn]}" --comprador "${G[$comp]}" --valor $((valor * UM)) \
-    --categoria "$cat" --nfe "$(nfe "$forn")" --vencimento $(($(date +%s) + 86400))
+  NFE=${5:-$(nfe "$forn")}
+  tx "$forn" racha.emitir --fornecedor "$(g "$forn")" --comprador "$(g "$comp")" --valor $((valor * UM)) \
+    --categoria "$cat" --nfe "$NFE" --vencimento $(($(date +%s) + 86400))
   ID=$RET
 }
-foto() { for c in "$@"; do echo "${c}:$(saldo "${G[$c]}")"; done; }
+foto() { for c in "$@"; do echo "${c}:$(saldo "$(g "$c")")"; done; }
 diferenca() { # diferenca <antes> <conta>: quanto a conta ganhou desde a foto
   local antes depois
   antes=$(grep "^$2:" <<<"$1" | cut -d: -f2)
-  depois=$(saldo "${G[$2]}")
+  depois=$(saldo "$(g "$2")")
   echo $((depois - antes))
 }
 confere() { # confere <descrição> <obtido> <esperado>
@@ -143,19 +174,29 @@ confere() { # confere <descrição> <obtido> <esperado>
     exit 1
   fi
 }
+confere_aliquotas() { # confere_aliquotas <cobrança> <vigência> <CBS esperada, em stroops>
+  local c v cbs
+  c=$(cobranca "$1")
+  v=$(jq -r .vigencia <<<"$c")
+  cbs=$(jq -r '.cbs | tonumber' <<<"$c")
+  if [[ $v == "$2" && $cbs == "$3" ]]; then echo "  ✓ cobrança $1: alíquotas de $v, CBS de $(treal "$cbs") TREAL"; else
+    echo "  ✗ cobrança $1: alíquotas de $v e CBS de $(treal "$cbs"), esperado $2 e $(treal "$3")"
+    exit 1
+  fi
+}
 
 echo "Racha na testnet: roteador $RACHA, TREAL $ATIVO"
 # Para rodar de novo: as regras voltam a 2026 e o atacado volta a ficar sem autorização.
 if [[ $(ler regras.vigencia) == 2027 ]]; then
   echo "  (preparando: regras de volta a 2026, por ctg upgrade)"
-  RACHA_VIGENCIA=2026 npx ctg upgrade regras "${REDE[@]}" --source fisco >/dev/null 2>&1
+  quieto env RACHA_VIGENCIA=2026 npx ctg upgrade regras "${REDE[@]}" --source fisco
 fi
-stellar tx new set-trustline-flags --source emissor --trustor atacado --asset "TREAL:${G[emissor]}" --clear-authorize "${REDE[@]}" >/dev/null 2>&1
+quieto stellar tx new set-trustline-flags --source emissor --trustor atacado --asset "TREAL:$(g emissor)" --clear-authorize "${REDE[@]}"
 # As empresas que compram começam com pelo menos 5.000 TREAL de teste.
 for c in confeccao loja; do
-  falta=$((5000 * UM - $(saldo "${G[$c]}")))
+  falta=$((5000 * UM - $(saldo "$(g "$c")")))
   if ((falta > 0)); then
-    stellar tx new payment --source emissor --destination "$c" --asset "TREAL:${G[emissor]}" --amount "$falta" "${REDE[@]}" >/dev/null 2>&1
+    quieto stellar tx new payment --source emissor --destination "$c" --asset "TREAL:$(g emissor)" --amount "$falta" "${REDE[@]}"
     echo "  (preparando: $(treal "$falta") TREAL de teste para $c)"
   fi
 done
@@ -179,7 +220,7 @@ echo
 echo "== 2. A confecção vende 2.000 TREAL de camisetas à loja; o crédito dela abate o imposto"
 F0=$(foto confeccao rfb cgibs)
 # O crédito que a confecção tem agora abate até 18 de CBS e 2 de IBS (num grafo novo, 9 e 1).
-CRED=$(ler apuracao.creditos --empresa "${G[confeccao]}")
+CRED=$(ler apuracao.creditos --empresa "$(g confeccao)")
 CC=$(jq -r '.cbs | tonumber' <<<"$CRED")
 CI=$(jq -r '.ibs | tonumber' <<<"$CRED")
 COMP_CBS=$((CC < 18 * UM ? CC : 18 * UM))
@@ -205,7 +246,7 @@ XDR=$(stellar contract invoke --id "$RACHA" --source loja "${REDE[@]}" --build-o
 XDR=$(stellar tx simulate --source loja "${REDE[@]}" "$XDR" 2>/dev/null)
 XDR=$(stellar tx sign --sign-with-key loja "${REDE[@]}" "$XDR" 2>/dev/null)
 echo "  ✓ loja assinou o pagamento de 303 TREAL (ainda não enviado)"
-stellar tx new set-trustline-flags --source emissor --trustor loja --asset "TREAL:${G[emissor]}" --clear-authorize "${REDE[@]}" >/dev/null 2>&1
+quieto stellar tx new set-trustline-flags --source emissor --trustor loja --asset "TREAL:$(g emissor)" --clear-authorize "${REDE[@]}"
 echo "  … o emissor suspende a loja no TREAL"
 H=$(stellar tx hash "${REDE[@]}" "$XDR" 2>/dev/null)
 if stellar tx send "${REDE[@]}" "$XDR" >/dev/null 2>&1; then
@@ -214,7 +255,7 @@ if stellar tx send "${REDE[@]}" "$XDR" >/dev/null 2>&1; then
 fi
 OK=""
 for ((i = 0; i < 10; i++)); do
-  read -r OK TAXA <<<"$(curl -s "$HORIZON/transactions/$H" | jq -r '"\(.successful) \(.fee_charged)"')"
+  read -r OK TAXA <<<"$(curl -s "$HORIZON/transactions/$H" | jq -r '"\(.successful) \(.fee_charged)"' || true)"
   [[ $OK == false ]] && break
   sleep 2
 done
@@ -223,19 +264,31 @@ printf '%s\t%s\t%s\t%s\n' "racha.pagar (falhou na rede)" loja "$H" "$TAXA" >>"$T
 echo "    https://stellar.expert/explorer/testnet/tx/$H" >>"$EVID/links.txt"
 echo "  ✓ falhou na rede (PagamentoRecusado), com a taxa cobrada ($TAXA stroops)   tx ${H:0:8}…"
 mostra "$FALHA"
-stellar tx new set-trustline-flags --source emissor --trustor loja --asset "TREAL:${G[emissor]}" --set-authorize "${REDE[@]}" >/dev/null 2>&1
+quieto stellar tx new set-trustline-flags --source emissor --trustor loja --asset "TREAL:$(g emissor)" --set-authorize "${REDE[@]}"
 echo "  … o emissor libera a loja de novo"
-tx fiacao racha.cancelar --id "$FALHA" --quem "${G[fiacao]}"
+tx fiacao racha.cancelar --id "$FALHA" --quem "$(g fiacao)"
 
-echo "== 3b. Nota cancelada com pagamento parcial: o comprador recebe de volta"
+echo
+echo "== 3b. Nota cancelada com pagamento parcial: o comprador recebe de volta, e a nota é cobrada de novo"
 F0=$(foto confeccao)
 emitir fiacao confeccao 500 Padrao
 NOTA=$ID
+NOTA_NFE=$NFE
 tx confeccao racha.pagar --id "$NOTA" --quantia $((200 * UM))
 mostra "$NOTA"
-tx fiacao racha.cancelar --id "$NOTA" --quem "${G[fiacao]}"
+tx fiacao racha.cancelar --id "$NOTA" --quem "$(g fiacao)"
 mostra "$NOTA"
 confere "a confecção terminou com o mesmo saldo" "$(diferenca "$F0" confeccao)" 0
+echo "  … a fiação cobra a mesma nota outra vez (cobrança nova), e a confecção paga tudo"
+F0=$(foto fiacao rfb cgibs)
+emitir fiacao confeccao 500 Padrao "$NOTA_NFE"
+DE_NOVO=$ID
+mostra "$DE_NOVO"
+tx confeccao racha.pagar --id "$DE_NOVO" --quantia $((505 * UM))
+tx psp racha.liquidar --id "$DE_NOVO"
+confere "a fiação recebeu" "$(diferenca "$F0" fiacao)" $((500 * UM))
+confere "a Receita recebeu de CBS" "$(diferenca "$F0" rfb)" $((45 * UM / 10))
+confere "o Comitê Gestor recebeu de IBS" "$(diferenca "$F0" cgibs)" $((5 * UM / 10))
 
 echo
 echo "== 3c. Fornecedor ainda não autorizado pelo emissor: a liquidação espera"
@@ -247,7 +300,7 @@ recusa psp racha.liquidar --id "$LOTE"
 mostra "$LOTE"
 echo "    o roteador guarda $(treal "$(saldo "$RACHA")") TREAL"
 echo "  … o emissor autoriza o atacado no TREAL"
-stellar tx new set-trustline-flags --source emissor --trustor atacado --asset "TREAL:${G[emissor]}" --set-authorize "${REDE[@]}" >/dev/null 2>&1
+quieto stellar tx new set-trustline-flags --source emissor --trustor atacado --asset "TREAL:$(g emissor)" --set-authorize "${REDE[@]}"
 tx psp racha.liquidar --id "$LOTE"
 confere "o atacado recebeu" "$(diferenca "$F0" atacado)" $((300 * UM))
 confere "a Receita recebeu de CBS" "$(diferenca "$F0" rfb)" $((27 * UM / 10))
@@ -257,7 +310,7 @@ echo
 echo "== 4. Virada para 2027: ctg upgrade no contrato de regras, assinado pelo fisco"
 emitir fiacao confeccao 1000 Padrao
 ANTES=$ID
-H=$(sha256sum target/versions/v2/regras.wasm | cut -c1-64)
+H=$(sha256 target/versions/v2/regras.wasm)
 RACHA_VIGENCIA=2027 npx ctg upgrade regras "${REDE[@]}" --source fisco --expected-hash "$H" --generate 2>&1 |
   grep -E "Upgrade complete|Error|Hint" | sed 's/^/  /'
 [[ $(ler regras.vigencia) == 2027 ]] || { echo "  ✗ as regras não viraram para 2027"; exit 1; }
@@ -266,8 +319,10 @@ emitir fiacao confeccao 1000 Padrao
 DEPOIS=$ID
 mostra "$ANTES"
 mostra "$DEPOIS"
-tx fiacao racha.cancelar --id "$ANTES" --quem "${G[fiacao]}"
-tx fiacao racha.cancelar --id "$DEPOIS" --quem "${G[fiacao]}"
+confere_aliquotas "$ANTES" 2026 $((9 * UM))
+confere_aliquotas "$DEPOIS" 2027 $((112 * UM))
+tx fiacao racha.cancelar --id "$ANTES" --quem "$(g fiacao)"
+tx fiacao racha.cancelar --id "$DEPOIS" --quem "$(g fiacao)"
 
 echo
 echo "Créditos finais: confecção $(creditos confeccao); loja $(creditos loja)"

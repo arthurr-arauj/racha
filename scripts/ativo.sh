@@ -13,33 +13,25 @@
 # Pode rodar de novo: cada passo que já foi feito não muda nada (a emissão soma mais TREAL).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# shellcheck source=scripts/env.sh
-source scripts/env.sh
+# shellcheck source=scripts/comum.sh
+source scripts/comum.sh
+precisa stellar
 REDE=testnet
 EMISSOR=$(stellar keys address emissor)
 ATIVO="TREAL:$EMISSOR"
 # 1 TREAL = 10.000.000 (7 casas)
 UM=10000000
 
-# Roda um comando do Stellar CLI em silêncio; se falhar, mostra a saída e para.
-rodar() {
-  local saida
-  if ! saida=$("$@" 2>&1); then
-    echo "$saida" >&2
-    return 1
-  fi
-}
-
 echo "== Emissor $EMISSOR: autorização obrigatória e revogável"
-rodar stellar tx new set-options --source emissor --set-required --set-revocable --network "$REDE"
+quieto stellar tx new set-options --source emissor --set-required --set-revocable --network "$REDE"
 
 echo "== Trustlines e autorizações"
 for conta in rfb cgibs fiacao confeccao loja atacado; do
-  rodar stellar tx new change-trust --source "$conta" --line "$ATIVO" --network "$REDE"
+  quieto stellar tx new change-trust --source "$conta" --line "$ATIVO" --network "$REDE"
   if [[ $conta == atacado ]]; then
     echo "  $conta: trustline aberta, sem autorização"
   else
-    rodar stellar tx new set-trustline-flags --source emissor --trustor "$conta" --asset "$ATIVO" --set-authorize --network "$REDE"
+    quieto stellar tx new set-trustline-flags --source emissor --trustor "$conta" --asset "$ATIVO" --set-authorize --network "$REDE"
     echo "  $conta: trustline aberta e autorizada"
   fi
 done
@@ -48,14 +40,19 @@ echo "== Emissão de TREAL de teste"
 for par in confeccao:5000 loja:5000; do
   conta=${par%%:*}
   quantia=${par##*:}
-  rodar stellar tx new payment --source emissor --destination "$conta" --asset "$ATIVO" --amount $((quantia * UM)) --network "$REDE"
+  quieto stellar tx new payment --source emissor --destination "$conta" --asset "$ATIVO" --amount $((quantia * UM)) --network "$REDE"
   echo "  $conta: +$quantia TREAL"
 done
 
 echo "== Contrato do ativo (SAC)"
-stellar contract asset deploy --asset "$ATIVO" --source emissor --network "$REDE" >/dev/null 2>&1 || true
 SAC=$(stellar contract id asset --asset "$ATIVO" --network "$REDE")
-echo "  TREAL: $SAC"
+# Numa segunda rodada o SAC já existe: só cria se ele ainda não responde.
+if stellar contract invoke --id "$SAC" --source emissor --network "$REDE" --send=no -- name >/dev/null 2>&1; then
+  echo "  TREAL: $SAC (já existia)"
+else
+  quieto stellar contract asset deploy --asset "$ATIVO" --source emissor --network "$REDE"
+  echo "  TREAL: $SAC"
+fi
 cat > racha.testnet.json <<JSON
 {
   "ativo": "$SAC",
