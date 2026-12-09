@@ -19,7 +19,11 @@ export interface Erro {
  */
 export interface Aliquotas {
   cbs_ppm: number;
-  ibs_ppm: number;
+  ibs_mun_ppm: number;
+  /**
+   * IBS dos estados e o dos municípios, separados como na NF-e.
+   */
+  ibs_uf_ppm: number;
 }
 
 /**

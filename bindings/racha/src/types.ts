@@ -5,7 +5,8 @@
  */
 export const Erro = {
   /**
-   * Valor zero, negativo ou acima do que uma conta Stellar guarda (i64), contando o imposto.
+   * Valor ou imposto negativo, zero (o valor), fora dos centavos inteiros ou acima do que uma
+   * conta Stellar guarda (i64), contando o imposto; ou linhas e itens além dos limites.
    */
   1 : { message: "ValorInvalido" },
   /**
@@ -57,8 +58,8 @@ export const Erro = {
    */
   15 : { message: "CobrancaDiferente" },
   /**
-   * O imposto destacado numa linha difere do calculado pela alíquota mais que o arredondamento
-   * da NF-e permite (meio centavo por item, e nunca mais que 10% do imposto da linha).
+   * O imposto destacado num item difere do calculado pela alíquota em mais de meio centavo
+   * (o arredondamento da NF-e).
    */
   16 : { message: "ImpostoDivergente" },
   /**
@@ -74,9 +75,14 @@ export const Erro = {
    */
   19 : { message: "RegrasRecusaram" },
   /**
-   * A nota, já cobrada antes (e cancelada), volta com outra data de emissão.
+   * A nota, já cobrada antes (e cancelada), volta diferente: outra data de emissão, outro
+   * fuso, outro comprador ou outras linhas.
    */
-  20 : { message: "EmissaoDiferente" }
+  20 : { message: "NotaDiferente" },
+  /**
+   * O fuso da nota não é um dos do Brasil (2 a 5 horas atrás do UTC).
+   */
+  21 : { message: "FusoInvalido" }
 }
 
 export interface Erro {
@@ -96,23 +102,25 @@ export interface PagaEvent {
 }
 
 /**
- * Uma linha da nota: os itens de uma categoria.
+ * Uma linha da cobrança: os itens da nota com o mesmo valor e a mesma categoria. A NF-e calcula
+ * e arredonda o imposto de cada item, e o roteador confere cada um.
  */
 export interface Linha {
   categoria: Categoria;
   /**
-   * CBS e IBS destacados na nota para esses itens.
+   * CBS, IBS estadual e IBS municipal destacados em cada item (em centavos inteiros).
    */
-  cbs: bigint;
-  ibs: bigint;
+  cbs_item: bigint;
+  ibs_mun_item: bigint;
+  ibs_uf_item: bigint;
   /**
-   * Quantos itens a nota tem nesta categoria (cada um arredonda o imposto ao centavo).
+   * Quantos itens da nota têm esse valor e essa categoria.
    */
   itens: number;
   /**
-   * Valor dos itens, sem o IBS e a CBS.
+   * Valor de cada item (a base de cálculo dele na NF-e, em centavos inteiros), sem o IBS e a CBS.
    */
-  valor: bigint;
+  valor_item: bigint;
 }
 
 /**
@@ -197,7 +205,8 @@ export interface Tributos {
  */
 export interface Aliquotas {
   cbs_ppm: number;
-  ibs_ppm: number;
+  ibs_mun_ppm: number;
+  ibs_uf_ppm: number;
 }
 
 /**
@@ -236,10 +245,12 @@ export interface LiquidadaEvent {
 
 /**
  * O que o roteador guarda sobre cada nota de cada fornecedor: a última cobrança dela, a data de
- * emissão com que foi cobrada e se ela está livre (a cobrança foi cancelada).
+ * emissão, o hash do conteúdo com que foi cobrada (comprador, fuso e linhas) e se ela está livre
+ * (a cobrança foi cancelada).
  */
 export interface IndiceNota {
   cobranca: bigint;
+  conteudo: Uint8Array;
   emissao: bigint;
   livre: boolean;
 }

@@ -1,80 +1,27 @@
-# Testes de mutação (2026-12-09T16:12Z, commit 20a03d7)
+# Testes de mutação (2026-12-09T17:12Z, commit c91a545)
 pega        racha: emitir sem a assinatura do fornecedor
-pega        racha: aceita linha de valor zero
+pega        racha: aceita mais de 50 linhas
+pega        racha: aceita item de valor zero
 pega        racha: aceita linha sem itens
-pega        racha: aceita imposto destacado negativo
-pega        racha: aceita mais de 10 linhas
-pega        racha: aceita mais de 990 itens
-pega        racha: aceita nota de mais de 90 dias
-pega        racha: recusa a nota no 90º dia
-pega        racha: aceita nota mais de 10 minutos no futuro
-pega        racha: sem folga de relógio
-pega        racha: alíquotas do dia da cobrança, não do ano da nota
-pega        racha: ano da nota em UTC, não em Brasília
-pega        racha: janeiro contado no ano anterior
-pega        racha: valor da cobrança sem somar as linhas
-pega        racha: CBS da cobrança sem somar as linhas
-pega        racha: tolerância sem contar os itens
-pega        racha: tolerância sem o limite de 10% do imposto
-pega        racha: um centavo inteiro por item
-pega        racha: recusa o arredondamento exato de meio centavo
+pega        racha: soma de itens sem limite por linha (estoura em vez de recusar)
+pega        racha: aceita CBS negativa ou fora do centavo
+pega        racha: aceita IBS estadual negativo ou fora do centavo
+pega        racha: aceita IBS municipal negativo ou fora do centavo
+pega        racha: aceita frações de centavo
+pega        racha: aceita imposto negativo
+pega        racha: valor de item sem teto (estoura em vez de recusar)
+pega        racha: recusa o arredondamento de meio centavo exato
+pega        racha: aceita um centavo de diferença por item
 pega        racha: CBS conferida com a alíquota do IBS
-pega        racha: não confere o IBS destacado
-pega        racha: nota cancelada volta com outra data
-pega        racha: janela de 90 dias também na nota cancelada
-pega        racha: recusa das regras com o erro trocado
-pega        racha: emissão sem evento
-pega        racha: evento da liquidação sem o compensado
-pega        racha: aceita fornecedor igual ao comprador
-pega        racha: aceita vencer agora
-pega        racha: recusa o vencimento no teto
-pega        racha: aceita nota repetida
-pega        racha: pagar sem a assinatura do comprador
-pega        racha: pagar sem conferir o fornecedor
-pega        racha: aceita pagamento zero
-pega        racha: recusa pagar no dia do vencimento
-pega        racha: aceita pagar acima do total
-pega        racha: segue quando o ativo recusa o pagamento
-pega        racha: liquida cobrança não quitada
-pega        racha: fornecedor sem o IBS compensado
-pega        racha: Receita recebe sem descontar o crédito
-pega        racha: aceita compensação impossível da apuração
-pega        racha: ignora a falha da última transferência
-pega        racha: cancelar sem assinatura
-pega        racha: comprador desfaz no último segundo do prazo
-pega        racha: comprador cancela no dia do vencimento
-pega        racha: qualquer um cancela
-pega        racha: cancelamento sem devolução
-pega        racha: nota cancelada continua ocupada
-pega        racha: índice da nota sem renovação
-pega        racha: pagamento de cliente volta a renovar o roteador
-pega        racha: renovar não renova o roteador
-pega        racha: ligado sem conferir as regras
-pega        racha: ligado sem conferir a apuração
-pega        racha: ligado sem conferir a Receita
-pega        racha: ligado sem conferir o Comitê Gestor
-pega        apuracao: autorizar PSP sem o fisco
-pega        apuracao: extinguir sem a assinatura do PSP
-pega        apuracao: PSP não autorizado lança crédito
-pega        apuracao: aceita IBS negativo
-pega        apuracao: aceita a mesma empresa nos dois lados
-pega        apuracao: IBS compensado pelo valor da CBS
-pega        apuracao: grava crédito zerado
-pega        apuracao: comprador com metade do crédito
-pega        apuracao: revogar não revoga
-pega        apuracao: autorização do PSP sem renovação
-pega        apuracao: compensação sem evento
-pega        apuracao: troca de admin sem o novo
-pega        apuracao: liquidação volta a renovar a apuração
-pega        apuracao: renovar não renova a apuração
-pega        regras: CBS de 2026 errada
-pega        regras: a v2 esquece 2026
-pega        regras: CBS de 2027 errada
-pega        regras: redução de 40% em vez de 60%
-pega        regras: ano desconhecido com alíquota de 2026
-pega        regras: consulta de alíquota volta a renovar as regras
-pega        regras: cesta básica com alíquota cheia
-pega        regras: upgrade sem renovar o código novo
-pega        regras: troca de admin sem o novo
-pega        regras: renovar não renova as regras
-78 de 78 mutações pegas pelos testes
+pega        racha: não confere o IBS estadual
+pega        racha: não confere o IBS municipal
+pega        racha: alíquotas da primeira categoria para todas as linhas
+pega        racha: guarda as alíquotas na categoria errada
+pega        racha: valor da cobrança sem multiplicar pelos itens
+pega        racha: CBS da cobrança sem multiplicar pelos itens
+pega        racha: IBS da cobrança sem a parte municipal
+pega        racha: aceita fuso fora do Brasil
+pega        racha: recusa o fuso de Fernando de Noronha
+pega        racha: recusa o fuso do Acre
+pega        racha: alíquotas do dia da cobrança, não do ano da nota
+pega        racha: ano da nota sempre em Brasília, ignorando o fuso dela

@@ -1,7 +1,5 @@
 == Compilação (regras com as alíquotas de 2027)
-  regras: mesmo código do grafo implantado (4331c38d)
-  apuracao: mesmo código do grafo implantado (1592c912)
-  ✗ o código de racha (ou o compilador) mudou desde a implantação (485a5591 no artefato, e1aa4785 aqui).
-    O ctg deploy --if-changed criaria um racha novo sem religar quem guarda o endereço antigo.
+  ✗ o código de regras (ou o compilador) mudou desde a implantação (4331c38d no artefato, 46c4cbea aqui).
+    O ctg deploy --if-changed criaria um regras novo sem religar quem guarda o endereço antigo.
     Para implantar o grafo inteiro de novo, com endereços novos: RACHA_GRAFO_NOVO=1 bash scripts/implantar.sh
 saida=1
