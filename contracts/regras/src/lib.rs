@@ -1,23 +1,32 @@
 #![no_std]
-//! Alíquotas da CBS e do IBS vigentes, por categoria de bem ou serviço.
+//! Alíquotas da CBS e do IBS, por ano e por categoria de bem ou serviço.
 //!
-//! Cada versão do contrato traz as alíquotas de um ano. A virada de ano é uma atualização no
-//! lugar (`upgrade`), feita pelo fisco: o endereço não muda, e quem chama passa a receber as
-//! alíquotas novas. Uma cobrança já emitida guarda as alíquotas de quando foi emitida (no
-//! contrato `racha`), então a virada não muda nada do que já foi faturado.
+//! Cada versão do contrato acrescenta as alíquotas de um ano à tabela: a virada é uma atualização
+//! no lugar (`upgrade`) que o fisco faz antes de 1º de janeiro. O endereço não muda, o ano novo
+//! entra e os anteriores continuam. Quem consulta informa o ano da nota fiscal: uma nota de
+//! dezembro cobrada em janeiro usa as alíquotas do ano em que foi emitida. Ano que a tabela não
+//! tem é recusado (`AnoSemAliquota`).
 //!
 //! Valores em partes por milhão (ppm): 0,9% = 9.000 ppm.
-//! - 2026 (esta versão): CBS 0,9% e IBS 0,1%, fixadas na LC 214/2025 (arts. 343 e 346). Em 2026
-//!   o recolhimento é dispensado para quem cumpre as obrigações acessórias e o valor compensa
+//! - 2026 (as duas versões): CBS 0,9% e IBS 0,1%, fixadas na LC 214/2025 (arts. 343 e 346). Em
+//!   2026 o recolhimento é dispensado para quem cumpre as obrigações acessórias e o valor compensa
 //!   PIS/Cofins (art. 348): aqui as alíquotas de 2026 servem para simular o regime definitivo.
-//! - 2027 (feature `v2`): IBS 0,1% (0,05% estadual e 0,05% municipal, art. 344) e CBS igual à
-//!   alíquota de referência menos 0,1 ponto (art. 347). A referência é arredondada ao décimo de
-//!   ponto (art. 349, §14) e depende de resolução do Senado; usamos a calculada pelo TCU em
-//!   28/10/2026 (11,3468%, arredondada para 11,3%), o que dá CBS de 11,2%.
+//! - 2027 (a partir da feature `v2`): IBS 0,1% (0,05% estadual e 0,05% municipal, art. 344) e CBS
+//!   igual à alíquota de referência menos 0,1 ponto (art. 347). A referência é arredondada ao
+//!   décimo de ponto (art. 349, §14) e depende de resolução do Senado; usamos a calculada pelo TCU
+//!   em 28/10/2026 (11,3468%, arredondada para 11,3%), o que dá CBS de 11,2%.
 //! - Reduzida em 60% (art. 128): 40% das alíquotas cheias, arredondado para baixo.
 //! - Zero (Cesta Básica Nacional, art. 125).
 
-use soroban_sdk::{contract, contractimpl, contracttype, Address, BytesN, Env};
+use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, BytesN, Env};
+
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
+#[repr(u32)]
+pub enum Erro {
+    /// A tabela desta versão não tem alíquotas para o ano pedido.
+    AnoSemAliquota = 1,
+}
 
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -34,15 +43,21 @@ pub struct Aliquotas {
     pub ibs_ppm: u32,
 }
 
+/// Ano mais recente da tabela desta versão.
 #[cfg(not(feature = "v2"))]
 const VIGENCIA: u32 = 2026;
-#[cfg(not(feature = "v2"))]
-const CHEIA: Aliquotas = Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 };
-
 #[cfg(feature = "v2")]
 const VIGENCIA: u32 = 2027;
-#[cfg(feature = "v2")]
-const CHEIA: Aliquotas = Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 };
+
+/// Alíquotas cheias (categoria padrão) de cada ano da tabela.
+fn cheia(ano: u32) -> Option<Aliquotas> {
+    match ano {
+        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 }),
+        #[cfg(feature = "v2")]
+        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 }),
+        _ => None,
+    }
+}
 
 // Prazo de vida da instância (e do código) na rede: renovado para uns 60 dias quando cai abaixo
 // de 30, pelo `renovar` (job periódico do fisco), pela troca de admin e pelo `upgrade`; a
@@ -66,12 +81,14 @@ impl Regras {
         env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
     }
 
-    pub fn aliquotas(_env: Env, categoria: Categoria) -> Aliquotas {
-        match categoria {
-            Categoria::Padrao => CHEIA,
-            Categoria::Reduzida60 => Aliquotas { cbs_ppm: CHEIA.cbs_ppm * 40 / 100, ibs_ppm: CHEIA.ibs_ppm * 40 / 100 },
+    /// Alíquotas da `categoria` para uma nota emitida em `ano`.
+    pub fn aliquotas(_env: Env, categoria: Categoria, ano: u32) -> Result<Aliquotas, Erro> {
+        let cheia = cheia(ano).ok_or(Erro::AnoSemAliquota)?;
+        Ok(match categoria {
+            Categoria::Padrao => cheia,
+            Categoria::Reduzida60 => Aliquotas { cbs_ppm: cheia.cbs_ppm * 40 / 100, ibs_ppm: cheia.ibs_ppm * 40 / 100 },
             Categoria::Zero => Aliquotas { cbs_ppm: 0, ibs_ppm: 0 },
-        }
+        })
     }
 
     /// Renova o prazo de vida das regras (a instância e o código). Qualquer um pode chamar; o
@@ -80,7 +97,7 @@ impl Regras {
         env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
     }
 
-    /// Ano das alíquotas desta versão.
+    /// Ano mais recente da tabela desta versão.
     pub fn vigencia(_env: Env) -> u32 {
         VIGENCIA
     }

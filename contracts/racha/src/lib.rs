@@ -1,9 +1,10 @@
 #![no_std]
 //! Roteador de pagamentos de um PSP com o split payment da CBS e do IBS (LC 214/2025, arts. 31 a 35).
 //!
-//! O fornecedor emite a cobrança de uma nota fiscal com a CBS e o IBS destacados nela; o
-//! roteador confere esse imposto com as alíquotas vigentes no contrato `regras` (até 1 centavo de
-//! diferença, o arredondamento da nota) e grava tudo na cobrança. O comprador paga em uma
+//! O fornecedor emite a cobrança de uma nota fiscal: a data de emissão e, por categoria, o valor,
+//! o número de itens e a CBS e o IBS destacados. O roteador confere o destaque com as alíquotas
+//! do ano da nota no contrato `regras` (até 1 centavo de diferença por item, o arredondamento da
+//! NF-e) e grava os totais na cobrança. O comprador paga em uma
 //! ou mais partes, em TREAL, e o dinheiro fica guardado aqui até a cobrança ser quitada. Na
 //! liquidação, que qualquer um pode pedir, o roteador consulta o contrato `apuracao`: o crédito
 //! do fornecedor extingue parte do imposto, e só o que sobra vai à Receita (CBS) e ao Comitê
@@ -14,11 +15,12 @@
 //! dias da emissão, e o comprador paga até ele. O fornecedor pode cancelar antes da liquidação.
 //! O comprador cancela uma cobrança aberta ou parcial depois do vencimento, e uma quitada que
 //! ninguém liquidou em 7 dias (por exemplo, com o fornecedor sem autorização do emissor), seja
-//! qual for o vencimento. O cancelamento devolve o que foi pago. Cada fornecedor tem uma cobrança por nota (hash da chave de acesso); depois
-//! de cancelada, a nota fica livre para uma cobrança nova (com outro vencimento, por exemplo).
+//! qual for o vencimento. O cancelamento devolve o que foi pago. Cada fornecedor tem uma cobrança
+//! por nota (hash da chave de acesso); depois de cancelada, a nota fica livre para uma cobrança
+//! nova (com outro vencimento, por exemplo).
 
 use soroban_sdk::{
-    contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token, Address, BytesN, Env,
+    contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token, Address, BytesN, Env, Vec,
 };
 
 const DIA: u32 = 17_280;
@@ -27,6 +29,13 @@ const RENOVAR_ABAIXO_DE: u32 = RENOVAR_ATE - 30 * DIA;
 const MILHAO: i128 = 1_000_000;
 /// R$ 0,01 em stroops do TREAL (7 casas): a precisão do imposto destacado na NF-e.
 const CENTAVO: i128 = 100_000;
+/// Uma NF-e tem no máximo 990 itens; uma cobrança, no máximo 10 linhas (categorias).
+const MAX_ITENS: u32 = 990;
+const MAX_LINHAS: u32 = 10;
+/// A cobrança tem de ser emitida em até 90 dias depois da nota.
+const PRAZO_EMISSAO: u64 = 90 * 86_400;
+/// Horário de Brasília (UTC-3), o da NF-e, para saber o ano da nota.
+const FUSO_BRASILIA: u64 = 3 * 3_600;
 /// Prazo que o fornecedor (ou qualquer um) tem para liquidar uma cobrança quitada antes que o
 /// comprador possa desfazê-la.
 const PRAZO_LIQUIDACAO: u64 = 7 * 86_400;
@@ -66,8 +75,12 @@ pub enum Erro {
     VencimentoDistante = 14,
     /// O fornecedor ou a nota informados no pagamento não são os da cobrança.
     CobrancaDiferente = 15,
-    /// O imposto destacado na nota difere do calculado pela alíquota em 1 centavo ou mais.
+    /// O imposto destacado numa linha difere do calculado pela alíquota em 1 centavo ou mais por item.
     ImpostoDivergente = 16,
+    /// A nota é do futuro ou de mais de 90 dias atrás.
+    EmissaoForaDoPrazo = 17,
+    /// O contrato de regras não tem alíquotas para o ano da nota.
+    AnoSemAliquota = 18,
 }
 
 // Tipos e interfaces dos outros dois contratos (iguais aos de `regras` e `apuracao`).
@@ -96,8 +109,22 @@ pub struct Tributos {
 #[allow(dead_code)]
 #[contractclient(name = "RegrasClient")]
 trait Regras {
-    fn aliquotas(env: Env, categoria: Categoria) -> Aliquotas;
+    fn aliquotas(env: Env, categoria: Categoria, ano: u32) -> Aliquotas;
     fn vigencia(env: Env) -> u32;
+}
+
+/// Uma linha da nota: os itens de uma categoria.
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Linha {
+    pub categoria: Categoria,
+    /// Valor dos itens, sem o IBS e a CBS.
+    pub valor: i128,
+    /// Quantos itens a nota tem nesta categoria (cada um arredonda o imposto ao centavo).
+    pub itens: u32,
+    /// CBS e IBS destacados na nota para esses itens.
+    pub cbs: i128,
+    pub ibs: i128,
 }
 
 #[allow(dead_code)]
@@ -121,11 +148,12 @@ pub enum Estado {
 pub struct Cobranca {
     pub fornecedor: Address,
     pub comprador: Address,
-    /// Valor da operação, sem o IBS e a CBS (que são cobrados "por fora").
+    /// Valor da operação (soma das linhas), sem o IBS e a CBS (que são cobrados "por fora").
     pub valor: i128,
-    pub categoria: Categoria,
     /// Hash da chave de acesso da NF-e.
     pub nfe: BytesN<32>,
+    /// Emissão da NF-e (segundos Unix).
+    pub emissao: u64,
     /// Segundos do ledger.
     pub vencimento: u64,
     pub cbs: i128,
@@ -133,7 +161,7 @@ pub struct Cobranca {
     pub total: i128,
     pub pago: i128,
     pub estado: Estado,
-    /// Ano das alíquotas usadas na emissão.
+    /// Ano da nota, o das alíquotas usadas na conferência.
     pub vigencia: u32,
     /// Quando a cobrança ficou quitada (segundos do ledger; 0 antes disso).
     pub quitada_em: u64,
@@ -167,6 +195,11 @@ pub struct Emitida {
     pub id: u64,
     pub fornecedor: Address,
     pub comprador: Address,
+    pub nfe: BytesN<32>,
+    pub vigencia: u32,
+    pub valor: i128,
+    pub cbs: i128,
+    pub ibs: i128,
     pub total: i128,
 }
 
@@ -185,6 +218,8 @@ pub struct Liquidada {
     pub fornecedor: i128,
     pub rfb: i128,
     pub cgibs: i128,
+    pub compensado_cbs: i128,
+    pub compensado_ibs: i128,
 }
 
 #[contractevent]
@@ -192,6 +227,19 @@ pub struct Cancelada {
     #[topic]
     pub id: u64,
     pub devolvido: i128,
+}
+
+/// Ano civil de um instante (segundos Unix) no horário de Brasília: o ano da nota fiscal.
+/// Algoritmo "civil from days" de Howard Hinnant, em inteiros.
+fn ano_em_brasilia(instante: u64) -> u32 {
+    let dias = (instante.saturating_sub(FUSO_BRASILIA) / 86_400) as i64 + 719_468;
+    let era = dias.div_euclid(146_097);
+    let dia_da_era = dias.rem_euclid(146_097);
+    let ano_da_era = (dia_da_era - dia_da_era / 1_460 + dia_da_era / 36_524 - dia_da_era / 146_096) / 365;
+    let dia_do_ano = dia_da_era - (365 * ano_da_era + ano_da_era / 4 - ano_da_era / 100);
+    let mes_desde_marco = (5 * dia_do_ano + 2) / 153;
+    let janeiro_ou_fevereiro = mes_desde_marco >= 10;
+    (ano_da_era + era * 400 + janeiro_ou_fevereiro as i64) as u32
 }
 
 fn endereco(env: &Env, chave: &Chave) -> Address {
@@ -246,27 +294,27 @@ impl Racha {
         s.extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
     }
 
-    /// O fornecedor emite a cobrança de uma nota, com a CBS e o IBS destacados nela (o originador
-    /// da transação informa ao PSP os valores dos tributos: LC 214/2025, art. 32, §1º, II). O
-    /// roteador confere o destaque com as alíquotas vigentes: a diferença tem de ficar abaixo de 1
-    /// centavo. Quem paga não escolhe a categoria nem o imposto. Devolve o número da cobrança.
+    /// O fornecedor emite a cobrança de uma nota: o hash da chave de acesso, a data de emissão e
+    /// as linhas (por categoria: valor, número de itens e a CBS e o IBS destacados). Quem origina a
+    /// transação informa ao PSP os valores dos tributos (LC 214/2025, art. 32, §1º, II). O roteador
+    /// confere cada linha com as alíquotas do ano da nota (horário de Brasília): a diferença tem de
+    /// ficar abaixo de 1 centavo por item, o arredondamento da NF-e. A nota tem de ser de até 90
+    /// dias atrás. Quem paga não escolhe a categoria nem o imposto. Devolve o número da cobrança.
     pub fn emitir(
         env: Env,
         fornecedor: Address,
         comprador: Address,
-        valor: i128,
-        categoria: Categoria,
         nfe: BytesN<32>,
+        emissao: u64,
         vencimento: u64,
-        cbs: i128,
-        ibs: i128,
+        linhas: Vec<Linha>,
     ) -> Result<u64, Erro> {
         fornecedor.require_auth();
-        if valor <= 0 || valor > i64::MAX as i128 || cbs < 0 || ibs < 0 {
-            return Err(Erro::ValorInvalido);
-        }
         if fornecedor == comprador {
             return Err(Erro::MesmaEmpresa);
+        }
+        if linhas.is_empty() || linhas.len() > MAX_LINHAS {
+            return Err(Erro::ValorInvalido);
         }
         let agora = env.ledger().timestamp();
         if vencimento <= agora {
@@ -275,19 +323,37 @@ impl Racha {
         if vencimento - agora > PRAZO_MAXIMO {
             return Err(Erro::VencimentoDistante);
         }
+        if emissao > agora || agora - emissao > PRAZO_EMISSAO {
+            return Err(Erro::EmissaoForaDoPrazo);
+        }
         let chave_nfe = Chave::Nfe(fornecedor.clone(), nfe.clone());
         if env.storage().persistent().has(&chave_nfe) {
             return Err(Erro::NfeRepetida);
         }
+        let ano = ano_em_brasilia(emissao);
         let regras = RegrasClient::new(&env, &endereco(&env, &Chave::Regras));
-        let a = regras.aliquotas(&categoria);
-        let cbs_pela_aliquota = valor * a.cbs_ppm as i128 / MILHAO;
-        let ibs_pela_aliquota = valor * a.ibs_ppm as i128 / MILHAO;
-        if (cbs - cbs_pela_aliquota).abs() >= CENTAVO || (ibs - ibs_pela_aliquota).abs() >= CENTAVO {
-            return Err(Erro::ImpostoDivergente);
+        let (mut valor, mut cbs, mut ibs, mut itens) = (0i128, 0i128, 0i128, 0u32);
+        for l in linhas.iter() {
+            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.itens == 0 || l.cbs < 0 || l.ibs < 0 {
+                return Err(Erro::ValorInvalido);
+            }
+            let a = match regras.try_aliquotas(&l.categoria, &ano) {
+                Ok(Ok(a)) => a,
+                _ => return Err(Erro::AnoSemAliquota),
+            };
+            let tolerancia = l.itens as i128 * CENTAVO;
+            if (l.cbs - l.valor * a.cbs_ppm as i128 / MILHAO).abs() >= tolerancia
+                || (l.ibs - l.valor * a.ibs_ppm as i128 / MILHAO).abs() >= tolerancia
+            {
+                return Err(Erro::ImpostoDivergente);
+            }
+            valor += l.valor;
+            cbs += l.cbs;
+            ibs += l.ibs;
+            itens += l.itens;
         }
         let total = valor + cbs + ibs;
-        if total > i64::MAX as i128 {
+        if itens > MAX_ITENS || total > i64::MAX as i128 {
             return Err(Erro::ValorInvalido);
         }
         let id: u64 = env.storage().instance().get::<_, u64>(&Chave::Contador).unwrap_or(0) + 1;
@@ -296,20 +362,20 @@ impl Racha {
             fornecedor: fornecedor.clone(),
             comprador: comprador.clone(),
             valor,
-            categoria,
             nfe: nfe.clone(),
+            emissao,
             vencimento,
             cbs,
             ibs,
             total,
             pago: 0,
             estado: Estado::Aberta,
-            vigencia: regras.vigencia(),
+            vigencia: ano,
             quitada_em: 0,
         };
         env.storage().persistent().set(&chave_nfe, &id);
         guardar(&env, id, &c);
-        Emitida { id, fornecedor, comprador, total }.publish(&env);
+        Emitida { id, fornecedor, comprador, nfe, vigencia: ano, valor, cbs, ibs, total }.publish(&env);
         Ok(id)
     }
 
@@ -383,7 +449,15 @@ impl Racha {
         enviar(&env, &ativo, &c.fornecedor, l.fornecedor)?;
         enviar(&env, &ativo, &endereco(&env, &Chave::Rfb), l.rfb)?;
         enviar(&env, &ativo, &endereco(&env, &Chave::Cgibs), l.cgibs)?;
-        Liquidada { id, fornecedor: l.fornecedor, rfb: l.rfb, cgibs: l.cgibs }.publish(&env);
+        Liquidada {
+            id,
+            fornecedor: l.fornecedor,
+            rfb: l.rfb,
+            cgibs: l.cgibs,
+            compensado_cbs: compensado.cbs,
+            compensado_ibs: compensado.ibs,
+        }
+        .publish(&env);
         Ok(l)
     }
 

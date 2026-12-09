@@ -9,8 +9,8 @@
 #   3. Falhas e estados parciais: um pagamento que falha na rede (assinado e enviado depois que
 #      o emissor suspendeu quem paga), nota cancelada com devolução e cobrada de novo, e
 #      fornecedor ainda não autorizado pelo emissor do TREAL (a liquidação espera e se repete).
-#   4. Virada para 2027: ctg upgrade no contrato de regras; a cobrança emitida antes guarda
-#      as alíquotas de 2026.
+#   4. Virada para 2027: ctg upgrade acrescenta 2027 à tabela das regras; uma nota de 2026
+#      (mista: itens na alíquota padrão e da cesta básica) cobrada depois usa as de 2026.
 # No fim, o script confere os saldos e os créditos e grava as taxas cobradas em
 # docs/evidencias/demo/taxas.tsv. Roda no bash 3.2 (macOS) ou mais novo.
 set -euo pipefail
@@ -157,20 +157,30 @@ mostra() {
 destacado() { echo $((($1 * $2 / 1000000 + 50000) / 100000 * 100000)); }
 # Hash da chave de acesso de uma NF-e de teste (única a cada chamada).
 nfe() { printf 'NFe-%s-%s-%s%s' "$1" "$(date +%s)" "$RANDOM" "$RANDOM" | sha256; }
-# emitir <fornecedor> <comprador> <valor> <categoria> [hash da nota]: deixa o número em ID e a
-# nota em NFE, e guarda o fornecedor e a nota de cada cobrança (FORN_<id>, NFE_<id>) para o pagar.
-emitir() {
-  local forn=$1 comp=$2 valor=$3 cat=$4 aliq
-  NFE=${5:-$(nfe "$forn")}
-  aliq=$(ler regras.aliquotas --categoria "$cat")
-  tx "$forn" racha.emitir --fornecedor "$(g "$forn")" --comprador "$(g "$comp")" --valor $((valor * UM)) \
-    --categoria "$cat" --nfe "$NFE" --vencimento $(($(date +%s) + 86400)) \
-    --cbs "$(destacado $((valor * UM)) "$(jq -r .cbs_ppm <<<"$aliq")")" \
-    --ibs "$(destacado $((valor * UM)) "$(jq -r .ibs_ppm <<<"$aliq")")"
+# Ano da nota emitida agora, no horário de Brasília (o da NF-e).
+ANO=$(TZ=America/Sao_Paulo date +%Y)
+# linha <categoria> <valor em TREAL> [itens]: uma linha da nota, em JSON, com a CBS e o IBS
+# destacados pelas alíquotas do ano da nota.
+linha() {
+  local cat=$1 v=$(($2 * UM)) itens=${3:-1} aliq
+  aliq=$(ler regras.aliquotas --categoria "$cat" --ano "$ANO")
+  printf '{"categoria":"%s","valor":"%s","itens":%s,"cbs":"%s","ibs":"%s"}' "$cat" "$v" "$itens" \
+    "$(destacado "$v" "$(jq -r .cbs_ppm <<<"$aliq")")" "$(destacado "$v" "$(jq -r .ibs_ppm <<<"$aliq")")"
+}
+# emitir_nota <fornecedor> <comprador> <linhas em JSON> [hash da nota]: a nota é emitida agora;
+# deixa o número em ID e a nota em NFE, e guarda o fornecedor e a nota de cada cobrança
+# (FORN_<id>, NFE_<id>) para o pagar.
+emitir_nota() {
+  local forn=$1 comp=$2 linhas=$3
+  NFE=${4:-$(nfe "$forn")}
+  tx "$forn" racha.emitir --fornecedor "$(g "$forn")" --comprador "$(g "$comp")" --nfe "$NFE" \
+    --emissao "$(date +%s)" --vencimento $(($(date +%s) + 86400)) --linhas "$linhas"
   ID=$RET
   printf -v "FORN_$ID" '%s' "$(g "$forn")"
   printf -v "NFE_$ID" '%s' "$NFE"
 }
+# emitir <fornecedor> <comprador> <valor> <categoria> [hash da nota]: nota de um item.
+emitir() { emitir_nota "$1" "$2" "[$(linha "$4" "$3")]" "${5:-}"; }
 # pagar <comprador> <cobrança> <quantia>: o comprador informa também o fornecedor e a nota, e a
 # assinatura dele diz a quem e o que está pagando.
 pagar() {
@@ -190,15 +200,28 @@ confere() { # confere <descrição> <obtido> <esperado>
     exit 1
   fi
 }
-confere_aliquotas() { # confere_aliquotas <cobrança> <vigência> <CBS esperada, em stroops>
-  local c v cbs
-  c=$(cobranca "$1")
-  v=$(jq -r .vigencia <<<"$c")
-  cbs=$(jq -r '.cbs | tonumber' <<<"$c")
-  if [[ $v == "$2" && $cbs == "$3" ]]; then echo "  ✓ cobrança $1: alíquotas de $v, CBS de $(treal "$cbs") TREAL"; else
-    echo "  ✗ cobrança $1: alíquotas de $v e CBS de $(treal "$cbs"), esperado $2 e $(treal "$3")"
-    exit 1
-  fi
+# confere_ctg <descrição> <texto esperado> <alvo> [args]: a conferência fica com o Caatinga
+# (ctg read --expect, com o matcher "contains" sobre a resposta do contrato).
+confere_ctg() {
+  local desc=$1 texto=$2 alvo=$3 esperado out i
+  shift 3
+  # sed, e não ${texto//...}: a barra invertida na troca muda entre o bash 3.2 e o 5.
+  # shellcheck disable=SC2001
+  esperado=$(printf '{"matcher":"contains","value":"%s"}' "$(sed 's/"/\\"/g' <<<"$texto")")
+  for ((i = 0; i < 3; i++)); do
+    if out=$(npx ctg read "$alvo" "${REDE[@]}" --source psp --no-resolve-aliases --expect "$esperado" -- "$@" 2>&1); then
+      echo "  ✓ $desc (ctg read --expect)"
+      return
+    fi
+    grep -q "Expected contains" <<<"$out" && break
+    sleep 3
+  done
+  echo "  ✗ $desc: o Caatinga não achou $texto na resposta de $alvo"
+  exit 1
+}
+confere_aliquotas() { # confere_aliquotas <cobrança> <ano> <CBS esperada, em stroops>
+  confere_ctg "cobrança $1: alíquotas de $2" "\"vigencia\":$2" racha.cobranca --id "$1"
+  confere_ctg "cobrança $1: CBS de $(treal "$3") TREAL" "\"cbs\":\"$3\"" racha.cobranca --id "$1"
 }
 
 echo "Racha na testnet: roteador $RACHA, TREAL $ATIVO (bash $BASH_VERSION, $(date -u +%Y-%m-%dT%H:%MZ))"
@@ -218,7 +241,7 @@ for c in confeccao loja; do
     echo "  (preparando: $(treal "$falta") TREAL de teste para $c)"
   fi
 done
-echo "Alíquotas vigentes: $(ler regras.vigencia); padrão $(ler regras.aliquotas --categoria Padrao)"
+echo "Tabela das regras até $(ler regras.vigencia); notas de $ANO, alíquota padrão $(ler regras.aliquotas --categoria Padrao --ano "$ANO")"
 # Ponto de partida, para conferir no fim (num grafo que já rodou a demonstração, há créditos).
 ROTEADOR0=$(saldo "$RACHA")
 credito() { ler apuracao.creditos --empresa "$(g "$1")" | jq -r ".$2 | tonumber"; }
@@ -237,6 +260,7 @@ pagar confeccao "$FIO" $((600 * UM))
 pagar confeccao "$FIO" $((410 * UM))
 tx psp racha.liquidar --id "$FIO"
 confere "a fiação recebeu" "$(diferenca "$F0" fiacao)" $((1000 * UM))
+confere_ctg "cobrança $FIO liquidada" '"estado":"Liquidada"' racha.cobranca --id "$FIO"
 confere "a Receita recebeu de CBS" "$(diferenca "$F0" rfb)" $((9 * UM))
 confere "o Comitê Gestor recebeu de IBS" "$(diferenca "$F0" cgibs)" $((1 * UM))
 echo "  créditos da confecção: $(creditos confeccao)"
@@ -294,6 +318,7 @@ printf '%s\t%s\t%s\t%s\n' "racha.pagar (falhou na rede)" loja "$H" "$TAXA" >>"$T
 echo "    https://stellar.expert/explorer/testnet/tx/$H" >>"$EVID/links.txt"
 echo "  ✓ falhou na rede com o erro #$COD ($(erro "$COD")), lido do meta da transação, e a taxa cobrada ($TAXA stroops)   tx ${H:0:8}…"
 mostra "$FALHA"
+confere_ctg "cobrança $FALHA continua Aberta, sem nada pago" '"estado":"Aberta"' racha.cobranca --id "$FALHA"
 quieto stellar tx new set-trustline-flags --source emissor --trustor loja --asset "TREAL:$(g emissor)" --set-authorize "${REDE[@]}"
 echo "  … o emissor libera a loja de novo"
 tx fiacao racha.cancelar --id "$FALHA" --quem "$(g fiacao)"
@@ -337,32 +362,32 @@ confere "a Receita recebeu de CBS" "$(diferenca "$F0" rfb)" $((27 * UM / 10))
 confere "o Comitê Gestor recebeu de IBS" "$(diferenca "$F0" cgibs)" $((3 * UM / 10))
 
 echo
-echo "== 4. Virada para 2027: ctg upgrade no contrato de regras, assinado pelo fisco"
-emitir fiacao confeccao 1000 Padrao
-ANTES=$ID
+echo "== 4. Virada para 2027: ctg upgrade acrescenta o ano novo às regras, assinado pelo fisco"
 H=$(sha256 target/versions/v2/regras.wasm)
 RACHA_VIGENCIA=2027 npx ctg upgrade regras "${REDE[@]}" --source fisco --expected-hash "$H" --generate 2>&1 |
   grep -E "Upgrade complete|Error|Hint" | sed 's/^/  /'
 [[ $(ler regras.vigencia) == 2027 ]] || { echo "  ✗ as regras não viraram para 2027"; exit 1; }
-echo "  alíquotas vigentes: $(ler regras.vigencia); padrão $(ler regras.aliquotas --categoria Padrao)"
-emitir fiacao confeccao 1000 Padrao
-DEPOIS=$ID
-mostra "$ANTES"
-mostra "$DEPOIS"
-confere_aliquotas "$ANTES" 2026 $((9 * UM))
-confere_aliquotas "$DEPOIS" 2027 $((112 * UM))
-tx fiacao racha.cancelar --id "$ANTES" --quem "$(g fiacao)"
-tx fiacao racha.cancelar --id "$DEPOIS" --quem "$(g fiacao)"
+echo "  2027 na tabela: padrão $(ler regras.aliquotas --categoria Padrao --ano 2027)"
+echo "  2026 continua: padrão $(ler regras.aliquotas --categoria Padrao --ano 2026)"
+echo "  … uma nota de $ANO, mista (itens na alíquota padrão e da cesta básica), cobrada depois da virada"
+emitir_nota fiacao confeccao "[$(linha Padrao 1000 3),$(linha Zero 500 2)]"
+MISTA=$ID
+mostra "$MISTA"
+confere_aliquotas "$MISTA" "$ANO" $((9 * UM))
+confere_ctg "cobrança $MISTA: valor de 1.500,00 TREAL nas duas linhas" "\"valor\":\"$((1500 * UM))\"" racha.cobranca --id "$MISTA"
+tx fiacao racha.cancelar --id "$MISTA" --quem "$(g fiacao)"
 
 echo
 echo "== Conferência final"
 echo "  créditos: confecção $(creditos confeccao); loja $(creditos loja)"
 # A confecção ganhou 9 + 1 (fio) e 4,5 + 0,5 (nota cobrada de novo) e gastou o que compensou no
 # passo 2; a loja ganhou 18 + 2 (camisetas) e 2,7 + 0,3 (lote do atacado).
-confere "crédito de CBS da confecção" "$(credito confeccao cbs)" $((CONF_CBS0 + 9 * UM + 45 * UM / 10 - COMP_CBS))
-confere "crédito de IBS da confecção" "$(credito confeccao ibs)" $((CONF_IBS0 + UM + 5 * UM / 10 - COMP_IBS))
-confere "crédito de CBS da loja" "$(credito loja cbs)" $((LOJA_CBS0 + 18 * UM + 27 * UM / 10))
-confere "crédito de IBS da loja" "$(credito loja ibs)" $((LOJA_IBS0 + 2 * UM + 3 * UM / 10))
+confere_ctg "créditos da confecção: CBS $(treal $((CONF_CBS0 + 9 * UM + 45 * UM / 10 - COMP_CBS))) e IBS $(treal $((CONF_IBS0 + UM + 5 * UM / 10 - COMP_IBS)))" \
+  "{\"cbs\":\"$((CONF_CBS0 + 9 * UM + 45 * UM / 10 - COMP_CBS))\",\"ibs\":\"$((CONF_IBS0 + UM + 5 * UM / 10 - COMP_IBS))\"}" \
+  apuracao.creditos --empresa "$(g confeccao)"
+confere_ctg "créditos da loja: CBS $(treal $((LOJA_CBS0 + 18 * UM + 27 * UM / 10))) e IBS $(treal $((LOJA_IBS0 + 2 * UM + 3 * UM / 10)))" \
+  "{\"cbs\":\"$((LOJA_CBS0 + 18 * UM + 27 * UM / 10))\",\"ibs\":\"$((LOJA_IBS0 + 2 * UM + 3 * UM / 10))\"}" \
+  apuracao.creditos --empresa "$(g loja)"
 confere "o roteador guarda o mesmo que no começo (nada parado)" "$(saldo "$RACHA")" "$ROTEADOR0"
 echo
 echo "== O grafo depois da demonstração: ctg smoke (as ligações e as regras em 2027)"

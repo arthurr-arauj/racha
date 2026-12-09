@@ -1,11 +1,11 @@
 #![cfg(test)]
 extern crate std;
 
-use crate::{Categoria, Chave, Cobranca, Erro, Estado, Liquidacao, Racha, RachaClient, Tributos};
+use crate::{ano_em_brasilia, Categoria, Chave, Cobranca, Erro, Estado, Linha, Liquidacao, Racha, RachaClient, Tributos};
 use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
 use soroban_sdk::testutils::{Address as _, IssuerFlags, Ledger as _, MockAuth, MockAuthInvoke};
 use soroban_sdk::token::{StellarAssetClient, TokenClient};
-use soroban_sdk::{symbol_short, Address, BytesN, Env, IntoVal};
+use soroban_sdk::{symbol_short, vec, Address, BytesN, Env, IntoVal, Vec};
 
 // Os outros dois contratos entram como na rede: compilados.
 mod regras_v1 {
@@ -41,6 +41,9 @@ const UM: i128 = 10_000_000;
 const CENTAVO: i128 = 100_000;
 const AGORA: u64 = 1_796_800_000;
 const DIA: u64 = 86_400;
+/// 28/12/2026 e 4/1/2027, ao meio-dia em Brasília.
+const DEZ_28_2026: u64 = 1_798_470_000;
+const JAN_04_2027: u64 = 1_799_074_800;
 
 struct Ctx<'a> {
     env: Env,
@@ -108,23 +111,31 @@ impl<'a> Ctx<'a> {
     fn nfe(&self, n: u8) -> BytesN<32> {
         BytesN::from_array(&self.env, &[n; 32])
     }
-    /// CBS e IBS que a NF-e destaca para `valor` na categoria, com as alíquotas vigentes.
-    fn imposto(&self, valor: i128, cat: Categoria) -> (i128, i128) {
+    /// CBS e IBS que a NF-e destaca para `valor` na categoria, com as alíquotas do `ano` da nota.
+    fn imposto(&self, valor: i128, cat: Categoria, ano: u32) -> (i128, i128) {
         let cat = match cat {
             Categoria::Padrao => regras_v1::Categoria::Padrao,
             Categoria::Reduzida60 => regras_v1::Categoria::Reduzida60,
             Categoria::Zero => regras_v1::Categoria::Zero,
         };
-        let a = self.regras.aliquotas(&cat);
+        let a = self.regras.aliquotas(&cat, &ano);
         (valor * a.cbs_ppm as i128 / 1_000_000, valor * a.ibs_ppm as i128 / 1_000_000)
+    }
+    /// Uma linha de um item, com o imposto que a NF-e emitida em `emissao` destacaria.
+    fn linha(&self, valor: i128, cat: Categoria, emissao: u64) -> Linha {
+        let (cbs, ibs) = self.imposto(valor, cat, ano_em_brasilia(emissao));
+        Linha { categoria: cat, valor, itens: 1, cbs, ibs }
     }
     fn emitir(&self, forn: &Address, comp: &Address, valor: i128, cat: Categoria, n: u8) -> u64 {
         self.emitir_com(forn, comp, &valor, &cat, &self.nfe(n), &(AGORA + 30 * DIA))
     }
-    /// Emite com o imposto destacado que a nota teria.
+    /// Emite a cobrança de uma nota emitida agora, de um item, com o imposto destacado que ela teria.
     fn emitir_com(&self, forn: &Address, comp: &Address, valor: &i128, cat: &Categoria, nfe: &BytesN<32>, venc: &u64) -> u64 {
-        let (cbs, ibs) = self.imposto(*valor, *cat);
-        self.racha.emitir(forn, comp, valor, cat, nfe, venc, &cbs, &ibs)
+        self.emitir_nota(forn, comp, *valor, *cat, nfe, self.env.ledger().timestamp(), *venc)
+    }
+    /// Emite a cobrança de uma nota emitida em `emissao`.
+    fn emitir_nota(&self, forn: &Address, comp: &Address, valor: i128, cat: Categoria, nfe: &BytesN<32>, emissao: u64, venc: u64) -> u64 {
+        self.racha.emitir(forn, comp, nfe, &emissao, &venc, &vec![&self.env, self.linha(valor, cat, emissao)])
     }
     fn try_emitir_com(
         &self,
@@ -135,8 +146,9 @@ impl<'a> Ctx<'a> {
         nfe: &BytesN<32>,
         venc: &u64,
     ) -> Result<u64, Erro> {
-        let (cbs, ibs) = self.imposto(*valor, *cat);
-        match self.racha.try_emitir(forn, comp, valor, cat, nfe, venc, &cbs, &ibs) {
+        let agora = self.env.ledger().timestamp();
+        let linhas = vec![&self.env, self.linha(*valor, *cat, agora)];
+        match self.racha.try_emitir(forn, comp, nfe, &agora, venc, &linhas) {
             Ok(Ok(id)) => Ok(id),
             Err(Ok(e)) => Err(e),
             outro => panic!("emitir: resultado inesperado {outro:?}"),
@@ -228,15 +240,17 @@ fn nota_cancelada_pode_ser_cobrada_de_novo() {
     assert_eq!(t.try_pagar(id, 305 * UM), Err(Erro::VencimentoPassado));
     // O fornecedor cancela (os 200 voltam ao comprador) e cobra a mesma nota de novo.
     t.racha.cancelar(&id, &forn);
-    let nova = t.emitir_com(&forn, &comp, &(500 * UM), &Categoria::Padrao, &t.nfe(3), &(AGORA + 60 * DIA));
+    // A nota é a mesma, emitida em dezembro: a cobrança nova, em janeiro, usa as alíquotas de 2026.
+    let nova = t.emitir_nota(&forn, &comp, 500 * UM, Categoria::Padrao, &t.nfe(3), AGORA, AGORA + 60 * DIA);
     assert_ne!(nova, id);
     t.pagar(nova, 505 * UM);
     t.racha.liquidar(&nova);
     assert_eq!(t.real.balance(&forn), 500 * UM);
     assert_eq!(t.real.balance(&comp), 1495 * UM);
     // Liquidada, a nota não é cobrada de novo.
-    let r = t.try_emitir_com(&forn, &comp, &(500 * UM), &Categoria::Padrao, &t.nfe(3), &(AGORA + 60 * DIA));
-    assert_eq!(r, Err(Erro::NfeRepetida));
+    let linhas = vec![&t.env, t.linha(500 * UM, Categoria::Padrao, AGORA)];
+    let r = t.racha.try_emitir(&forn, &comp, &t.nfe(3), &AGORA, &(AGORA + 60 * DIA), &linhas);
+    assert_eq!(r, Err(Ok(Erro::NfeRepetida)));
 }
 
 #[test]
@@ -489,7 +503,7 @@ fn apuracao_que_devolve_compensacao_impossivel_e_recusada() {
     t.emissor.set_authorized(&outro, &true);
     let outro = RachaClient::new(&t.env, &outro);
     let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
-    let id = outro.emitir(&forn, &comp, &(1000 * UM), &Categoria::Padrao, &t.nfe(1), &(AGORA + DIA), &(9 * UM), &UM);
+    let id = outro.emitir(&forn, &comp, &t.nfe(1), &AGORA, &(AGORA + DIA), &vec![&t.env, t.linha(1000 * UM, Categoria::Padrao, AGORA)]);
     outro.pagar(&id, &forn, &t.nfe(1), &(1010 * UM));
     // Compensação fora de 0..=imposto: o roteador recusa em vez de pagar menos ao fornecedor.
     assert_eq!(outro.try_liquidar(&id), Err(Ok(Erro::ApuracaoRecusou)));
@@ -513,18 +527,19 @@ fn valor_acima_do_limite_do_ativo_recusado() {
 fn so_o_fornecedor_emite() {
     let t = setup();
     let (forn, comp) = (t.empresa(0), t.empresa(0));
-    let (valor, nfe, venc) = (10 * UM, t.nfe(1), AGORA + DIA);
+    let (nfe, venc) = (t.nfe(1), AGORA + DIA);
+    let linhas = vec![&t.env, t.linha(10 * UM, Categoria::Padrao, AGORA)];
     // O comprador tenta emitir em nome do fornecedor.
     t.env.mock_auths(&[MockAuth {
         address: &comp,
         invoke: &MockAuthInvoke {
             contract: &t.racha.address,
             fn_name: "emitir",
-            args: (&forn, &comp, valor, Categoria::Padrao, &nfe, venc, 9 * UM / 100, UM / 100).into_val(&t.env),
+            args: (&forn, &comp, &nfe, AGORA, venc, linhas.clone()).into_val(&t.env),
             sub_invokes: &[],
         },
     }]);
-    assert!(t.racha.try_emitir(&forn, &comp, &valor, &Categoria::Padrao, &nfe, &venc, &(9 * UM / 100), &(UM / 100)).is_err());
+    assert!(t.racha.try_emitir(&forn, &comp, &nfe, &AGORA, &venc, &linhas).is_err());
     assert_eq!(t.racha.cobranca(&1), None);
 }
 
@@ -705,7 +720,7 @@ fn psp_nao_autorizado_bloqueia_a_liquidacao() {
     t.emissor.set_authorized(&outro, &true);
     let outro = RachaClient::new(&t.env, &outro);
     let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
-    let id = outro.emitir(&forn, &comp, &(1000 * UM), &Categoria::Padrao, &t.nfe(1), &(AGORA + DIA), &(9 * UM), &UM);
+    let id = outro.emitir(&forn, &comp, &t.nfe(1), &AGORA, &(AGORA + DIA), &vec![&t.env, t.linha(1000 * UM, Categoria::Padrao, AGORA)]);
     outro.pagar(&id, &forn, &t.nfe(1), &(1010 * UM));
     assert_eq!(outro.try_liquidar(&id), Err(Ok(Erro::ApuracaoRecusou)));
     assert_eq!(outro.cobranca(&id).unwrap().estado, Estado::Quitada);
@@ -713,16 +728,110 @@ fn psp_nao_autorizado_bloqueia_a_liquidacao() {
 }
 
 #[test]
-fn aliquota_nova_nao_muda_cobranca_emitida() {
+fn o_ano_da_nota_define_as_aliquotas() {
     let t = setup();
     let (forn, comp) = (t.empresa(0), t.empresa(0));
-    let de_2026 = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
-    // Virada para 2027: o fisco atualiza o contrato de regras no lugar.
+    let de_dezembro = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    // 4/1/2027, antes da virada: uma nota de 2027 ainda não tem alíquotas na tabela.
+    t.env.ledger().set_timestamp(JAN_04_2027);
+    let venc = JAN_04_2027 + 30 * DIA;
+    let em_2027 = Linha { categoria: Categoria::Padrao, valor: 1000 * UM, itens: 1, cbs: 112 * UM, ibs: UM };
+    let r = t.racha.try_emitir(&forn, &comp, &t.nfe(2), &JAN_04_2027, &venc, &vec![&t.env, em_2027]);
+    assert_eq!(r, Err(Ok(Erro::AnoSemAliquota)));
+    // O fisco acrescenta 2027 à tabela, com uma atualização no lugar; 2026 continua nela.
     t.regras.upgrade(&t.env.deployer().upload_contract_wasm(regras_v2::WASM));
-    let de_2027 = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 2);
-    let (a, b) = (t.cobranca(de_2026), t.cobranca(de_2027));
+    let de_janeiro = t.racha.emitir(&forn, &comp, &t.nfe(2), &JAN_04_2027, &venc, &vec![&t.env, em_2027]);
+    // Uma nota de 28/12/2026 cobrada em 4/1/2027 usa as alíquotas de 2026, as do ano dela.
+    let em_2026 = Linha { cbs: 9 * UM, ..em_2027 };
+    let r = t.racha.try_emitir(&forn, &comp, &t.nfe(3), &DEZ_28_2026, &venc, &vec![&t.env, em_2027]);
+    assert_eq!(r, Err(Ok(Erro::ImpostoDivergente)));
+    let atrasada = t.racha.emitir(&forn, &comp, &t.nfe(3), &DEZ_28_2026, &venc, &vec![&t.env, em_2026]);
+    let (a, b, c) = (t.cobranca(de_dezembro), t.cobranca(de_janeiro), t.cobranca(atrasada));
     assert_eq!((a.vigencia, a.cbs, a.ibs), (2026, 9 * UM, UM));
     assert_eq!((b.vigencia, b.cbs, b.ibs), (2027, 112 * UM, UM));
+    assert_eq!((c.vigencia, c.cbs, c.emissao), (2026, 9 * UM, DEZ_28_2026));
+}
+
+#[test]
+fn ano_da_nota_no_horario_de_brasilia() {
+    // 31/12/2026 23:59:59 em Brasília é 1/1/2027 02:59:59 UTC: a nota ainda é de 2026.
+    assert_eq!(ano_em_brasilia(1_798_772_399), 2026);
+    assert_eq!(ano_em_brasilia(1_798_772_400), 2027);
+    assert_eq!(ano_em_brasilia(AGORA), 2026);
+    assert_eq!(ano_em_brasilia(DEZ_28_2026), 2026);
+    assert_eq!(ano_em_brasilia(JAN_04_2027), 2027);
+    // 29/2/2028 ao meio-dia (ano bissexto) e 1/1/2029 à 0h em Brasília.
+    assert_eq!(ano_em_brasilia(1_835_449_200), 2028);
+    assert_eq!(ano_em_brasilia(1_861_930_799), 2028);
+    assert_eq!(ano_em_brasilia(1_861_930_800), 2029);
+}
+
+#[test]
+fn nota_com_varios_itens_aceita_o_arredondamento_por_item() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(0));
+    let venc = AGORA + DIA;
+    // 200 itens de R$ 10,05: a CBS de cada um (0,09045) sai 0,09 na nota, e o IBS (0,01005), 0,01.
+    // Somados, 18,00 e 2,00, contra 18,09 e 2,01 calculados sobre o total.
+    let valor = 2010 * UM;
+    let linha = |itens: u32| vec![&t.env, Linha { categoria: Categoria::Padrao, valor, itens, cbs: 18 * UM, ibs: 2 * UM }];
+    // Como se fosse um item só, a diferença passa de 1 centavo; com 200 itens, é o arredondamento deles.
+    let r = t.racha.try_emitir(&forn, &comp, &t.nfe(1), &AGORA, &venc, &linha(1));
+    assert_eq!(r, Err(Ok(Erro::ImpostoDivergente)));
+    let id = t.racha.emitir(&forn, &comp, &t.nfe(1), &AGORA, &venc, &linha(200));
+    assert_eq!(t.cobranca(id).total, valor + 20 * UM);
+}
+
+#[test]
+fn nota_mista_numa_cobranca_so() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1510 * UM));
+    // Itens na alíquota padrão e itens da cesta básica (alíquota zero) na mesma nota.
+    let linhas = vec![
+        &t.env,
+        Linha { categoria: Categoria::Padrao, valor: 1000 * UM, itens: 3, cbs: 9 * UM, ibs: UM },
+        Linha { categoria: Categoria::Zero, valor: 500 * UM, itens: 2, cbs: 0, ibs: 0 },
+    ];
+    let id = t.racha.emitir(&forn, &comp, &t.nfe(1), &AGORA, &(AGORA + DIA), &linhas);
+    let c = t.cobranca(id);
+    assert_eq!((c.valor, c.cbs, c.ibs, c.total), (1500 * UM, 9 * UM, UM, 1510 * UM));
+    t.pagar(id, 1510 * UM);
+    t.racha.liquidar(&id);
+    assert_eq!(t.real.balance(&forn), 1500 * UM);
+    assert_eq!(t.creditos(&comp), (9 * UM, UM));
+}
+
+#[test]
+fn nota_do_futuro_ou_de_mais_de_90_dias_recusada() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(0));
+    let venc = AGORA + DIA;
+    let emitir = |n: u8, emissao: u64| {
+        t.racha.try_emitir(&forn, &comp, &t.nfe(n), &emissao, &venc, &vec![&t.env, t.linha(10 * UM, Categoria::Padrao, emissao)])
+    };
+    assert_eq!(emitir(1, AGORA + 1), Err(Ok(Erro::EmissaoForaDoPrazo)));
+    assert_eq!(emitir(1, AGORA - 90 * DIA - 1), Err(Ok(Erro::EmissaoForaDoPrazo)));
+    assert!(emitir(1, AGORA - 90 * DIA).is_ok());
+}
+
+#[test]
+fn linhas_invalidas_recusadas() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(0));
+    let venc = AGORA + DIA;
+    let emitir = |linhas: Vec<Linha>| t.racha.try_emitir(&forn, &comp, &t.nfe(1), &AGORA, &venc, &linhas);
+    let boa = t.linha(10 * UM, Categoria::Padrao, AGORA);
+    assert_eq!(emitir(Vec::new(&t.env)), Err(Ok(Erro::ValorInvalido)));
+    let mut onze = Vec::new(&t.env);
+    for _ in 0..11 {
+        onze.push_back(boa);
+    }
+    assert_eq!(emitir(onze), Err(Ok(Erro::ValorInvalido)));
+    assert_eq!(emitir(vec![&t.env, Linha { itens: 0, ..boa }]), Err(Ok(Erro::ValorInvalido)));
+    assert_eq!(emitir(vec![&t.env, Linha { itens: 991, ..boa }]), Err(Ok(Erro::ValorInvalido)));
+    assert_eq!(emitir(vec![&t.env, Linha { cbs: -1, ..boa }]), Err(Ok(Erro::ValorInvalido)));
+    assert_eq!(emitir(vec![&t.env, Linha { valor: 0, ..boa }]), Err(Ok(Erro::ValorInvalido)));
+    assert_eq!(t.racha.cobranca(&1), None);
 }
 
 #[test]
@@ -745,7 +854,8 @@ fn imposto_destacado_na_nota_conferido_com_a_aliquota() {
     let (forn, comp) = (t.empresa(0), t.empresa(0));
     let venc = AGORA + DIA;
     let emitir = |n: u8, cbs: i128, ibs: i128| {
-        t.racha.try_emitir(&forn, &comp, &(1000 * UM), &Categoria::Padrao, &t.nfe(n), &venc, &cbs, &ibs)
+        let linha = Linha { categoria: Categoria::Padrao, valor: 1000 * UM, itens: 1, cbs, ibs };
+        t.racha.try_emitir(&forn, &comp, &t.nfe(n), &AGORA, &venc, &vec![&t.env, linha])
     };
     // Pela alíquota: CBS 9 e IBS 1. A nota pode diferir em menos de 1 centavo (o arredondamento dela).
     assert_eq!(emitir(1, 9 * UM + CENTAVO, UM), Err(Ok(Erro::ImpostoDivergente)));
@@ -764,8 +874,9 @@ fn nota_de_centavos_aceita_o_arredondamento_da_nfe() {
     let venc = AGORA + DIA;
     // R$ 0,55: a CBS pela alíquota é 0,00495; a NF-e destaca 0,00 ou 0,01, e as duas passam.
     let valor = 55 * UM / 100;
-    let zero = t.racha.emitir(&forn, &comp, &valor, &Categoria::Padrao, &t.nfe(1), &venc, &0, &0);
-    let um = t.racha.emitir(&forn, &comp, &valor, &Categoria::Padrao, &t.nfe(2), &venc, &CENTAVO, &0);
+    let linha = |cbs: i128| vec![&t.env, Linha { categoria: Categoria::Padrao, valor, itens: 1, cbs, ibs: 0 }];
+    let zero = t.racha.emitir(&forn, &comp, &t.nfe(1), &AGORA, &venc, &linha(0));
+    let um = t.racha.emitir(&forn, &comp, &t.nfe(2), &AGORA, &venc, &linha(CENTAVO));
     assert_eq!((t.cobranca(zero).total, t.cobranca(um).total), (valor, valor + CENTAVO));
 }
 
@@ -815,10 +926,19 @@ impl Sorteio {
 
 #[test]
 fn saldo_do_roteador_e_sempre_o_que_ele_guarda() {
+    // Três sementes, cada uma uma sequência diferente de 250 operações.
+    for semente in [20_261_209_u64, 7, 1_234_567] {
+        sequencia_sorteada(semente);
+    }
+}
+
+fn sequencia_sorteada(semente: u64) {
     let t = setup();
+    // O tempo passa da virada do ano: a tabela das regras precisa de 2026 e de 2027.
+    t.regras.upgrade(&t.env.deployer().upload_contract_wasm(regras_v2::WASM));
     let empresas: std::vec::Vec<Address> = (0..4).map(|_| t.empresa(100_000 * UM)).collect();
     let mut cobrancas: std::vec::Vec<u64> = std::vec::Vec::new();
-    let mut s = Sorteio(20_261_209);
+    let mut s = Sorteio(semente);
     let mut agora = AGORA;
     let categorias = [Categoria::Padrao, Categoria::Reduzida60, Categoria::Zero];
     // 250 operações sorteadas entre emitir, pagar (tudo ou parte), liquidar, cancelar (pelo
@@ -864,7 +984,7 @@ fn saldo_do_roteador_e_sempre_o_que_ele_guarda() {
             .filter(|c| matches!(c.estado, Estado::Aberta | Estado::Parcial | Estado::Quitada))
             .map(|c| c.pago)
             .sum();
-        assert_eq!(t.real.balance(&t.racha.address), guardado, "passo {passo}");
+        assert_eq!(t.real.balance(&t.racha.address), guardado, "semente {semente}, passo {passo}");
     }
     // Nada some nem aparece: empresas, roteador, Receita e Comitê Gestor têm o que foi emitido.
     let total = empresas.iter().map(|e| t.real.balance(e)).sum::<i128>()

@@ -27,15 +27,26 @@ G=contracts/regras/src/lib.rs
 # arquivo ~ pacote ~ trecho original (único no arquivo; \n é quebra de linha) ~ trecho mutado ~ o que quebra
 LISTA=$(cat <<'FIM'
 R~racha~        fornecedor.require_auth();~~emitir sem a assinatura do fornecedor
-R~racha~        if valor <= 0 || valor > i64::MAX as i128 || cbs < 0 || ibs < 0 {~        if valor < 0 || valor > i64::MAX as i128 || cbs < 0 || ibs < 0 {~aceita valor zero
-R~racha~        if valor <= 0 || valor > i64::MAX as i128 || cbs < 0 || ibs < 0 {~        if valor <= 0 || valor > i64::MAX as i128 {~aceita imposto destacado negativo
-R~racha~        if (cbs - cbs_pela_aliquota).abs() >= CENTAVO || (ibs - ibs_pela_aliquota).abs() >= CENTAVO {~        if (cbs - cbs_pela_aliquota).abs() > CENTAVO || (ibs - ibs_pela_aliquota).abs() > CENTAVO {~aceita 1 centavo inteiro de diferença
-R~racha~        if (cbs - cbs_pela_aliquota).abs() >= CENTAVO || (ibs - ibs_pela_aliquota).abs() >= CENTAVO {~        if (cbs - cbs_pela_aliquota).abs() >= CENTAVO {~não confere o IBS destacado
+R~racha~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.itens == 0 || l.cbs < 0 || l.ibs < 0 {~            if l.valor < 0 || l.valor > i64::MAX as i128 || l.itens == 0 || l.cbs < 0 || l.ibs < 0 {~aceita linha de valor zero
+R~racha~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.itens == 0 || l.cbs < 0 || l.ibs < 0 {~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.cbs < 0 || l.ibs < 0 {~aceita linha sem itens
+R~racha~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.itens == 0 || l.cbs < 0 || l.ibs < 0 {~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.itens == 0 {~aceita imposto destacado negativo
+R~racha~            let tolerancia = l.itens as i128 * CENTAVO;~            let tolerancia = CENTAVO;~tolerância sem contar os itens
+R~racha~            if (l.cbs - l.valor * a.cbs_ppm as i128 / MILHAO).abs() >= tolerancia~            if (l.cbs - l.valor * a.cbs_ppm as i128 / MILHAO).abs() > tolerancia~aceita 1 centavo inteiro de diferença na CBS
+R~racha~            if (l.cbs - l.valor * a.cbs_ppm as i128 / MILHAO).abs() >= tolerancia~            if (l.cbs - l.valor * a.ibs_ppm as i128 / MILHAO).abs() >= tolerancia~CBS conferida com a alíquota do IBS
+R~racha~                || (l.ibs - l.valor * a.ibs_ppm as i128 / MILHAO).abs() >= tolerancia~                || false~não confere o IBS destacado
+R~racha~        if linhas.is_empty() || linhas.len() > MAX_LINHAS {~        if linhas.is_empty() {~aceita mais de 10 linhas
+R~racha~        if itens > MAX_ITENS || total > i64::MAX as i128 {~        if total > i64::MAX as i128 {~aceita mais de 990 itens
+R~racha~        if emissao > agora || agora - emissao > PRAZO_EMISSAO {~        if emissao > agora {~aceita nota de mais de 90 dias
+R~racha~        if emissao > agora || agora - emissao > PRAZO_EMISSAO {~        if emissao > agora || agora - emissao >= PRAZO_EMISSAO {~recusa a nota no 90º dia
+R~racha~        let ano = ano_em_brasilia(emissao);~        let ano = ano_em_brasilia(agora);~alíquotas do dia da cobrança, não do ano da nota
+R~racha~const FUSO_BRASILIA: u64 = 3 * 3_600;~const FUSO_BRASILIA: u64 = 0;~ano da nota em UTC, não em Brasília
+R~racha~    let janeiro_ou_fevereiro = mes_desde_marco >= 10;~    let janeiro_ou_fevereiro = mes_desde_marco > 10;~janeiro contado no ano anterior
+R~racha~            valor += l.valor;~            valor += l.valor / 2;~valor da cobrança sem somar as linhas
+R~racha~            cbs += l.cbs;~            cbs += l.cbs * 2;~CBS da cobrança sem somar as linhas
 R~racha~        if fornecedor == comprador {~        if false {~aceita fornecedor igual ao comprador
 R~racha~        if vencimento <= agora {~        if vencimento < agora {~aceita vencer agora
 R~racha~        if vencimento - agora > PRAZO_MAXIMO {~        if vencimento - agora >= PRAZO_MAXIMO {~recusa o vencimento no teto
 R~racha~        if env.storage().persistent().has(&chave_nfe) {~        if false {~aceita nota repetida
-R~racha~        let cbs_pela_aliquota = valor * a.cbs_ppm as i128 / MILHAO;~        let cbs_pela_aliquota = valor * a.ibs_ppm as i128 / MILHAO;~CBS conferida com a alíquota do IBS
 R~racha~        c.comprador.require_auth();~~pagar sem a assinatura do comprador
 R~racha~        if c.fornecedor != fornecedor || c.nfe != nfe {~        if c.nfe != nfe {~pagar sem conferir o fornecedor
 R~racha~        if quantia <= 0 {~        if quantia < 0 {~aceita pagamento zero
@@ -73,12 +84,15 @@ A~apuracao~        env.storage().persistent().extend_ttl(&Chave::Psp(psp), RENOV
 A~apuracao~        novo.require_auth();~~troca de admin sem o novo
 A~apuracao~        // A autorização do PSP vive enquanto ele opera.~        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~liquidação volta a renovar a apuração
 A~apuracao~    pub fn renovar(env: Env) {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~    pub fn renovar(env: Env) {\n        let _ = env;~renovar não renova a apuração
-G~regras~            Categoria::Reduzida60 => Aliquotas { cbs_ppm: CHEIA.cbs_ppm * 40 / 100, ibs_ppm: CHEIA.ibs_ppm * 40 / 100 },~            Categoria::Reduzida60 => Aliquotas { cbs_ppm: CHEIA.cbs_ppm * 60 / 100, ibs_ppm: CHEIA.ibs_ppm * 40 / 100 },~redução de 40% em vez de 60%
+G~regras~        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 }),~        2026 => Some(Aliquotas { cbs_ppm: 9_100, ibs_ppm: 1_000 }),~CBS de 2026 errada
+G~regras~        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 }),~        #[cfg(not(feature = "v2"))]\n        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 }),~a v2 esquece 2026
+G~regras~        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 }),~        2027 => Some(Aliquotas { cbs_ppm: 113_000, ibs_ppm: 1_000 }),~CBS de 2027 errada
+G~regras~            Categoria::Reduzida60 => Aliquotas { cbs_ppm: cheia.cbs_ppm * 40 / 100, ibs_ppm: cheia.ibs_ppm * 40 / 100 },~            Categoria::Reduzida60 => Aliquotas { cbs_ppm: cheia.cbs_ppm * 60 / 100, ibs_ppm: cheia.ibs_ppm * 40 / 100 },~redução de 40% em vez de 60%
+G~regras~        let cheia = cheia(ano).ok_or(Erro::AnoSemAliquota)?;~        let cheia = cheia(ano).unwrap_or(Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 });~ano desconhecido com alíquota de 2026
+G~regras~    pub fn aliquotas(_env: Env, categoria: Categoria, ano: u32) -> Result<Aliquotas, Erro> {~    pub fn aliquotas(env: Env, categoria: Categoria, ano: u32) -> Result<Aliquotas, Erro> {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~consulta de alíquota volta a renovar as regras
 G~regras~            Categoria::Zero => Aliquotas { cbs_ppm: 0, ibs_ppm: 0 },~            Categoria::Zero => CHEIA,~cesta básica com alíquota cheia
-G~regras~const CHEIA: Aliquotas = Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 };~const CHEIA: Aliquotas = Aliquotas { cbs_ppm: 9_100, ibs_ppm: 1_000 };~CBS de 2026 errada
 G~regras~        env.deployer().extend_ttl_for_code(env.current_contract_address(), RENOVAR_ABAIXO_DE, RENOVAR_ATE);~~upgrade sem renovar o código novo
 G~regras~        novo.require_auth();~~troca de admin sem o novo
-G~regras~    pub fn aliquotas(_env: Env, categoria: Categoria) -> Aliquotas {~    pub fn aliquotas(env: Env, categoria: Categoria) -> Aliquotas {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~consulta de alíquota volta a renovar as regras
 G~regras~    pub fn renovar(env: Env) {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~    pub fn renovar(env: Env) {\n        let _ = env;~renovar não renova as regras
 FIM
 )
@@ -97,6 +111,15 @@ muta() {
   printf '%s%s%s\n' "${texto%%"$de"*}" "$para" "${texto#*"$de"}" >"$arq"
 }
 
+# testa <pacote>: os testes que a mutação tem de quebrar. As regras entram compiladas nos testes da
+# v2 e nos do roteador, então uma mutação nelas roda os três.
+testa() {
+  case $1 in
+    regras) cargo test -q -p regras && cargo test -q -p regras --features v2 && cargo test -q -p racha ;;
+    *) cargo test -q -p "$1" ;;
+  esac
+}
+
 {
   echo "# Testes de mutação ($(date -u +%Y-%m-%dT%H:%MZ), commit $(git log --format=%h -1))"
   pegas=0
@@ -111,7 +134,7 @@ muta() {
     total=$((total + 1))
     # Os testes das regras usam também as versões compiladas (target/versions): recompila.
     if [[ $letra == G ]]; then quieto bash scripts/build-versions.sh; fi
-    if cargo test -q -p "$pacote" >/dev/null 2>&1; then
+    if testa "$pacote" >/dev/null 2>&1; then
       echo "SOBREVIVEU  $pacote: $quebra"
     else
       echo "pega        $pacote: $quebra"

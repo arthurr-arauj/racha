@@ -1,7 +1,7 @@
 #![cfg(test)]
 extern crate std;
 
-use crate::{Aliquotas, Categoria, Regras, RegrasClient};
+use crate::{Aliquotas, Categoria, Erro, Regras, RegrasClient};
 use soroban_sdk::testutils::{Address as _, Deployer as _, Ledger as _, MockAuth, MockAuthInvoke};
 use soroban_sdk::{Address, Env, IntoVal};
 
@@ -25,9 +25,12 @@ fn aliquotas_de_2026_na_v1() {
     let env = Env::default();
     let (regras, _) = nativo(&env);
     assert_eq!(regras.vigencia(), 2026);
-    assert_eq!(regras.aliquotas(&Categoria::Padrao), Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 });
-    assert_eq!(regras.aliquotas(&Categoria::Reduzida60), Aliquotas { cbs_ppm: 3_600, ibs_ppm: 400 });
-    assert_eq!(regras.aliquotas(&Categoria::Zero), Aliquotas { cbs_ppm: 0, ibs_ppm: 0 });
+    assert_eq!(regras.aliquotas(&Categoria::Padrao, &2026), Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 });
+    assert_eq!(regras.aliquotas(&Categoria::Reduzida60, &2026), Aliquotas { cbs_ppm: 3_600, ibs_ppm: 400 });
+    assert_eq!(regras.aliquotas(&Categoria::Zero, &2026), Aliquotas { cbs_ppm: 0, ibs_ppm: 0 });
+    // A tabela da v1 só tem 2026.
+    assert_eq!(regras.try_aliquotas(&Categoria::Padrao, &2027), Err(Ok(Erro::AnoSemAliquota)));
+    assert_eq!(regras.try_aliquotas(&Categoria::Padrao, &2025), Err(Ok(Erro::AnoSemAliquota)));
 }
 
 #[cfg(feature = "v2")]
@@ -36,9 +39,12 @@ fn aliquotas_de_2027_na_v2() {
     let env = Env::default();
     let (regras, _) = nativo(&env);
     assert_eq!(regras.vigencia(), 2027);
-    assert_eq!(regras.aliquotas(&Categoria::Padrao), Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 });
-    assert_eq!(regras.aliquotas(&Categoria::Reduzida60), Aliquotas { cbs_ppm: 44_800, ibs_ppm: 400 });
-    assert_eq!(regras.aliquotas(&Categoria::Zero), Aliquotas { cbs_ppm: 0, ibs_ppm: 0 });
+    assert_eq!(regras.aliquotas(&Categoria::Padrao, &2027), Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 });
+    assert_eq!(regras.aliquotas(&Categoria::Reduzida60, &2027), Aliquotas { cbs_ppm: 44_800, ibs_ppm: 400 });
+    assert_eq!(regras.aliquotas(&Categoria::Zero, &2027), Aliquotas { cbs_ppm: 0, ibs_ppm: 0 });
+    // O ano anterior continua na tabela, para as notas emitidas nele.
+    assert_eq!(regras.aliquotas(&Categoria::Padrao, &2026), Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 });
+    assert_eq!(regras.try_aliquotas(&Categoria::Padrao, &2028), Err(Ok(Erro::AnoSemAliquota)));
 }
 
 #[test]
@@ -76,7 +82,9 @@ fn upgrade_no_lugar_vira_2027_e_mantem_o_admin() {
     let depois = v2::Client::new(&env, &id);
     assert_eq!(depois.vigencia(), 2027);
     assert_eq!(depois.admin(), fisco);
-    assert_eq!(depois.aliquotas(&v2::Categoria::Padrao), v2::Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 });
+    assert_eq!(depois.aliquotas(&v2::Categoria::Padrao, &2027), v2::Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 });
+    // A virada acrescenta o ano novo: as notas de 2026 continuam com as alíquotas de 2026.
+    assert_eq!(depois.aliquotas(&v2::Categoria::Padrao, &2026), v2::Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 });
 }
 
 #[test]
@@ -128,7 +136,7 @@ fn renovar_estende_as_regras_e_o_codigo_e_a_consulta_nao() {
     let instancia = || env.deployer().get_contract_instance_ttl(&id);
     let antes = instancia();
     // A consulta de alíquota, feita a cada emissão, não paga a renovação do contrato.
-    regras.aliquotas(&v1::Categoria::Padrao);
+    regras.aliquotas(&v1::Categoria::Padrao, &2026);
     assert_eq!(instancia(), antes);
     // O fisco renova a instância e o código (o WASM, que é o que pesa) num job.
     regras.renovar();
