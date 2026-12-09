@@ -2,7 +2,8 @@
 extern crate std;
 
 use crate::{Apuracao, ApuracaoClient, Chave, Erro, Tributos};
-use soroban_sdk::testutils::{Address as _, MockAuth, MockAuthInvoke};
+use soroban_sdk::testutils::storage::Persistent as _;
+use soroban_sdk::testutils::{Address as _, Ledger as _, MockAuth, MockAuthInvoke};
 use soroban_sdk::{Address, Env, IntoVal};
 
 fn apuracao(env: &Env) -> (ApuracaoClient<'_>, Address) {
@@ -133,6 +134,13 @@ fn troca_de_admin_exige_o_atual_e_o_novo() {
     }]);
     assert!(ap.try_trocar_admin(&novo).is_err());
     assert_eq!(ap.admin(), fisco);
+    // Só o atual assinando também não basta: o novo prova que controla a conta.
+    env.mock_auths(&[MockAuth {
+        address: &fisco,
+        invoke: &MockAuthInvoke { contract: &ap.address, fn_name: "trocar_admin", args: (&novo,).into_val(&env), sub_invokes: &[] },
+    }]);
+    assert!(ap.try_trocar_admin(&novo).is_err());
+    assert_eq!(ap.admin(), fisco);
     env.mock_all_auths();
     ap.trocar_admin(&novo);
     assert_eq!(ap.admin(), novo);
@@ -176,4 +184,51 @@ fn valores_negativos_e_mesma_empresa_recusados() {
     assert_eq!(ap.try_extinguir(&psp, &forn, &comp, &0, &-1), Err(Ok(Erro::ValorInvalido)));
     assert_eq!(ap.try_extinguir(&psp, &forn, &forn, &1, &1), Err(Ok(Erro::MesmaEmpresa)));
     assert_eq!(ap.creditos(&forn), t(0, 0));
+}
+
+#[test]
+fn imposto_zero_nao_grava_credito() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (ap, _) = apuracao(&env);
+    let (psp, forn, comp) = (Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    ap.autorizar_psp(&psp);
+    // Nota da Cesta Básica (alíquota zero): nada a creditar ao comprador.
+    assert_eq!(ap.extinguir(&psp, &forn, &comp, &0, &0), t(0, 0));
+    let tem = env.as_contract(&ap.address, || env.storage().persistent().has(&Chave::Creditos(comp.clone())));
+    assert!(!tem);
+    assert_eq!(ap.creditos(&comp), t(0, 0));
+}
+
+#[test]
+fn credito_esgotado_sai_da_rede() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (ap, _) = apuracao(&env);
+    let (psp, origem, forn, comp) =
+        (Address::generate(&env), Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    ap.autorizar_psp(&psp);
+    ap.extinguir(&psp, &origem, &forn, &10, &1);
+    // A venda seguinte consome todo o crédito do fornecedor: a entrada dele deixa de existir.
+    assert_eq!(ap.extinguir(&psp, &forn, &comp, &90, &10), t(10, 1));
+    let tem = env.as_contract(&ap.address, || env.storage().persistent().has(&Chave::Creditos(forn.clone())));
+    assert!(!tem);
+    assert_eq!(ap.creditos(&forn), t(0, 0));
+    assert_eq!(ap.creditos(&comp), t(90, 10));
+}
+
+#[test]
+fn extinguir_renova_a_autorizacao_do_psp() {
+    let env = Env::default();
+    // As entradas nascem com 1.100.000 ledgers de vida, acima dos 60 dias que o contrato renova.
+    env.ledger().with_mut(|l| l.min_persistent_entry_ttl = 1_100_000);
+    env.mock_all_auths();
+    let (ap, _) = apuracao(&env);
+    let (psp, forn, comp) = (Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    ap.autorizar_psp(&psp);
+    // 600.000 ledgers depois, sobram 500.000: abaixo do limite de renovação (30 dias).
+    env.ledger().with_mut(|l| l.sequence_number += 600_000);
+    ap.extinguir(&psp, &forn, &comp, &10, &1);
+    let ttl = env.as_contract(&ap.address, || env.storage().persistent().get_ttl(&Chave::Psp(psp.clone())));
+    assert!(ttl >= 1_000_000, "autorização do PSP: {ttl}");
 }

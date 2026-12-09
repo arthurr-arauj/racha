@@ -13,7 +13,8 @@
 //! O fornecedor pode cancelar antes da liquidação; o comprador, depois do vencimento, e, se a
 //! cobrança já está quitada, só depois de 7 dias da quitação sem liquidação (quando ela ficou
 //! impossível, por exemplo com o fornecedor sem autorização do emissor). O cancelamento devolve
-//! o que foi pago. Cada fornecedor tem uma cobrança por nota (hash da chave de acesso).
+//! o que foi pago. Cada fornecedor tem uma cobrança por nota (hash da chave de acesso); depois
+//! de cancelada, a nota fica livre para uma cobrança nova (com outro vencimento, por exemplo).
 
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token, Address, BytesN, Env,
@@ -33,7 +34,7 @@ const PRAZO_LIQUIDACAO: u64 = 7 * 86_400;
 pub enum Erro {
     /// Valor zero, negativo ou acima do que uma conta Stellar guarda (i64), contando o imposto.
     ValorInvalido = 1,
-    /// Já existe cobrança para esta nota fiscal.
+    /// Já existe cobrança em aberto, quitada ou liquidada para esta nota fiscal.
     NfeRepetida = 2,
     CobrancaInexistente = 3,
     /// A operação não vale no estado atual da cobrança.
@@ -189,10 +190,19 @@ fn ler(env: &Env, id: u64) -> Result<Cobranca, Erro> {
     env.storage().persistent().get(&Chave::Cobranca(id)).ok_or(Erro::CobrancaInexistente)
 }
 
+/// Grava a cobrança e renova o prazo de vida dela, o do índice da nota (que a emissão cria e o
+/// cancelamento apaga) e o do contrato.
 fn guardar(env: &Env, id: u64, c: &Cobranca) {
+    let s = env.storage().persistent();
     let chave = Chave::Cobranca(id);
-    env.storage().persistent().set(&chave, c);
-    env.storage().persistent().extend_ttl(&chave, RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+    s.set(&chave, c);
+    s.extend_ttl(&chave, RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+    let nota = Chave::Nfe(c.fornecedor.clone(), c.nfe.clone());
+    if c.estado == Estado::Cancelada {
+        s.remove(&nota);
+    } else {
+        s.extend_ttl(&nota, RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+    }
     env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
 }
 
@@ -275,9 +285,8 @@ impl Racha {
             vigencia: regras.vigencia(),
             quitada_em: 0,
         };
-        guardar(&env, id, &c);
         env.storage().persistent().set(&chave_nfe, &id);
-        env.storage().persistent().extend_ttl(&chave_nfe, RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+        guardar(&env, id, &c);
         Emitida { id, fornecedor, comprador, total }.publish(&env);
         Ok(id)
     }
@@ -349,7 +358,9 @@ impl Racha {
     }
 
     /// Cancela a cobrança e devolve ao comprador o que ele pagou. `quem` é o fornecedor (a
-    /// qualquer momento antes da liquidação) ou o comprador (depois do vencimento).
+    /// qualquer momento antes da liquidação) ou o comprador (depois do vencimento). A nota fica
+    /// livre para uma cobrança nova. Se a devolução falhar (comprador suspenso pelo emissor),
+    /// nada muda.
     pub fn cancelar(env: Env, id: u64, quem: Address) -> Result<i128, Erro> {
         quem.require_auth();
         let mut c = ler(&env, id)?;

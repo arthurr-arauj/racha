@@ -104,6 +104,13 @@ fn troca_de_admin_exige_o_atual_e_o_novo() {
     }]);
     assert!(regras.try_trocar_admin(&novo).is_err());
     assert_eq!(regras.admin(), fisco);
+    // Só o atual assinando também não basta.
+    env.mock_auths(&[MockAuth {
+        address: &fisco,
+        invoke: &MockAuthInvoke { contract: &regras.address, fn_name: "trocar_admin", args: (&novo,).into_val(&env), sub_invokes: &[] },
+    }]);
+    assert!(regras.try_trocar_admin(&novo).is_err());
+    assert_eq!(regras.admin(), fisco);
     env.mock_all_auths();
     regras.trocar_admin(&novo);
     assert_eq!(regras.admin(), novo);

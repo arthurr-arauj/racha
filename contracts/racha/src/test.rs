@@ -1,10 +1,11 @@
 #![cfg(test)]
 extern crate std;
 
-use crate::{Categoria, Cobranca, Erro, Estado, Liquidacao, Racha, RachaClient, Tributos};
+use crate::{Categoria, Chave, Cobranca, Erro, Estado, Liquidacao, Racha, RachaClient, Tributos};
+use soroban_sdk::testutils::storage::Persistent as _;
 use soroban_sdk::testutils::{Address as _, IssuerFlags, Ledger as _, MockAuth, MockAuthInvoke};
 use soroban_sdk::token::{StellarAssetClient, TokenClient};
-use soroban_sdk::{Address, BytesN, Env, IntoVal};
+use soroban_sdk::{symbol_short, Address, BytesN, Env, IntoVal};
 
 // Os outros dois contratos entram como na rede: compilados.
 mod regras_v1 {
@@ -35,7 +36,16 @@ struct Ctx<'a> {
 }
 
 fn setup() -> Ctx<'static> {
+    setup_com_ttl_minimo(None)
+}
+
+/// `ttl_minimo`: prazo de vida com que nasce cada entrada persistente (o da rede), para os
+/// testes de renovação.
+fn setup_com_ttl_minimo(ttl_minimo: Option<u32>) -> Ctx<'static> {
     let env = Env::default();
+    if let Some(ttl) = ttl_minimo {
+        env.ledger().with_mut(|l| l.min_persistent_entry_ttl = ttl);
+    }
     env.mock_all_auths();
     env.ledger().set_timestamp(AGORA);
     // TREAL: ativo clássico com autorização obrigatória (AUTH_REQUIRED) e revogável.
@@ -139,6 +149,109 @@ fn outro_fornecedor_nao_bloqueia_a_nota() {
     // O fornecedor de verdade ainda emite a cobrança da mesma nota.
     let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 9);
     assert_eq!(t.cobranca(id).fornecedor, forn);
+}
+
+#[test]
+fn nota_cancelada_pode_ser_cobrada_de_novo() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(2000 * UM));
+    let id = t.emitir(&forn, &comp, 500 * UM, Categoria::Padrao, 3);
+    t.racha.pagar(&id, &(200 * UM));
+    // O vencimento passa com a cobrança pela metade: o comprador não paga mais.
+    t.env.ledger().set_timestamp(AGORA + 30 * DIA + 1);
+    assert_eq!(t.racha.try_pagar(&id, &(305 * UM)), Err(Ok(Erro::VencimentoPassado)));
+    // O fornecedor cancela (os 200 voltam ao comprador) e cobra a mesma nota de novo.
+    t.racha.cancelar(&id, &forn);
+    let nova = t.racha.emitir(&forn, &comp, &(500 * UM), &Categoria::Padrao, &t.nfe(3), &(AGORA + 60 * DIA));
+    assert_ne!(nova, id);
+    t.racha.pagar(&nova, &(505 * UM));
+    t.racha.liquidar(&nova);
+    assert_eq!(t.real.balance(&forn), 500 * UM);
+    assert_eq!(t.real.balance(&comp), 1495 * UM);
+    // Liquidada, a nota não é cobrada de novo.
+    let r = t.racha.try_emitir(&forn, &comp, &(500 * UM), &Categoria::Padrao, &t.nfe(3), &(AGORA + 60 * DIA));
+    assert_eq!(r, Err(Ok(Erro::NfeRepetida)));
+}
+
+#[test]
+fn devolucao_recusada_nao_muda_nada() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    t.racha.pagar(&id, &(300 * UM));
+    // O emissor suspende o comprador no TREAL: a devolução não tem para onde ir.
+    t.emissor.set_authorized(&comp, &false);
+    assert_eq!(t.racha.try_cancelar(&id, &forn), Err(Ok(Erro::TransferenciaRecusada)));
+    let c = t.cobranca(id);
+    assert_eq!((c.estado, c.pago), (Estado::Parcial, 300 * UM));
+    assert_eq!(t.real.balance(&t.racha.address), 300 * UM);
+    // Nada ficou pela metade: a nota continua com a cobrança dela.
+    let r = t.racha.try_emitir(&forn, &comp, &(10 * UM), &Categoria::Padrao, &t.nfe(1), &(AGORA + DIA));
+    assert_eq!(r, Err(Ok(Erro::NfeRepetida)));
+    // Autorizado de novo, o cancelamento devolve tudo.
+    t.emissor.set_authorized(&comp, &true);
+    assert_eq!(t.racha.cancelar(&id, &forn), 300 * UM);
+    assert_eq!(t.real.balance(&comp), 1010 * UM);
+}
+
+#[test]
+fn fornecedor_cancela_quitada_antes_da_liquidacao() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    t.racha.pagar(&id, &(1010 * UM));
+    assert_eq!(t.racha.cancelar(&id, &forn), 1010 * UM);
+    assert_eq!(t.real.balance(&comp), 1010 * UM);
+    assert_eq!(t.cobranca(id).estado, Estado::Cancelada);
+    assert_eq!(t.creditos(&comp), (0, 0));
+    assert_eq!(t.racha.try_liquidar(&id), Err(Ok(Erro::EstadoInvalido)));
+}
+
+#[test]
+fn prazos_nas_fronteiras() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    let venc = AGORA + 30 * DIA;
+    // No segundo do vencimento ainda se paga, e o comprador ainda não cancela.
+    t.env.ledger().set_timestamp(venc);
+    assert_eq!(t.racha.try_cancelar(&id, &comp), Err(Ok(Erro::AntesDoVencimento)));
+    assert_eq!(t.racha.pagar(&id, &(1010 * UM)), Estado::Quitada);
+    // Até o último segundo dos 7 dias da quitação o comprador não desfaz; um segundo depois, desfaz.
+    t.env.ledger().set_timestamp(venc + 7 * DIA);
+    assert_eq!(t.racha.try_cancelar(&id, &comp), Err(Ok(Erro::LiquidacaoNoPrazo)));
+    t.env.ledger().set_timestamp(venc + 7 * DIA + 1);
+    assert_eq!(t.racha.cancelar(&id, &comp), 1010 * UM);
+}
+
+#[test]
+fn categoria_zero_liquida_sem_gravar_credito() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1000 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Zero, 1);
+    t.racha.pagar(&id, &(1000 * UM));
+    let l = t.racha.liquidar(&id);
+    assert_eq!((l.fornecedor, l.rfb, l.cgibs), (1000 * UM, 0, 0));
+    assert_eq!(t.real.balance(&forn), 1000 * UM);
+    // Sem imposto não há crédito: nenhuma entrada zerada do comprador na apuração (custaria aluguel).
+    let chave = (symbol_short!("Creditos"), comp.clone());
+    let tem = t.env.as_contract(&t.ids.2, || t.env.storage().persistent().has(&chave));
+    assert!(!tem);
+}
+
+#[test]
+fn pagamento_renova_o_prazo_do_indice_da_nota() {
+    // As entradas nascem com 1.100.000 ledgers de vida, acima dos 60 dias que o contrato renova.
+    let t = setup_com_ttl_minimo(Some(1_100_000));
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    // 600.000 ledgers depois, sobram 500.000: abaixo do limite de renovação (30 dias).
+    t.env.ledger().with_mut(|l| l.sequence_number += 600_000);
+    t.racha.pagar(&id, &(100 * UM));
+    let ttl = |chave: &Chave| t.env.as_contract(&t.racha.address, || t.env.storage().persistent().get_ttl(chave));
+    // O pagamento renova a cobrança e o índice da nota juntos, para um não sumir antes do outro.
+    assert!(ttl(&Chave::Cobranca(id)) >= 1_000_000, "cobrança: {}", ttl(&Chave::Cobranca(id)));
+    assert!(ttl(&Chave::Nfe(forn.clone(), t.nfe(1))) >= 1_000_000, "índice: {}", ttl(&Chave::Nfe(forn.clone(), t.nfe(1))));
 }
 
 #[test]

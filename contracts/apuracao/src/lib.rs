@@ -73,8 +73,13 @@ pub struct CreditoApropriado {
 #[contract]
 pub struct Apuracao;
 
+/// Grava o crédito de uma empresa; crédito zerado não fica na rede (só custaria aluguel).
 fn guardar_creditos(env: &Env, empresa: &Address, valor: &Tributos) {
     let chave = Chave::Creditos(empresa.clone());
+    if *valor == Tributos::default() {
+        env.storage().persistent().remove(&chave);
+        return;
+    }
     env.storage().persistent().set(&chave, valor);
     env.storage().persistent().extend_ttl(&chave, RENOVAR_ABAIXO_DE, RENOVAR_ATE);
 }
@@ -137,7 +142,7 @@ impl Apuracao {
         ibs: i128,
     ) -> Result<Tributos, Erro> {
         psp.require_auth();
-        if !Self::e_psp(env.clone(), psp) {
+        if !Self::e_psp(env.clone(), psp.clone()) {
             return Err(Erro::PspNaoAutorizado);
         }
         if cbs < 0 || ibs < 0 {
@@ -147,22 +152,25 @@ impl Apuracao {
             return Err(Erro::MesmaEmpresa);
         }
         env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+        // A autorização do PSP vive enquanto ele opera.
+        env.storage().persistent().extend_ttl(&Chave::Psp(psp), RENOVAR_ABAIXO_DE, RENOVAR_ATE);
         let mut do_fornecedor = Self::creditos(env.clone(), fornecedor.clone());
         let compensado = Tributos { cbs: do_fornecedor.cbs.min(cbs), ibs: do_fornecedor.ibs.min(ibs) };
-        // Só grava o fornecedor se algo foi compensado: uma entrada zerada só custaria aluguel.
-        if compensado.cbs > 0 || compensado.ibs > 0 {
+        // Só mexe no fornecedor se algo foi compensado, e só credita o comprador se a nota tem
+        // imposto: sem isso, nada muda na rede.
+        if compensado != Tributos::default() {
             do_fornecedor.cbs -= compensado.cbs;
             do_fornecedor.ibs -= compensado.ibs;
             guardar_creditos(&env, &fornecedor, &do_fornecedor);
-        }
-        let mut do_comprador = Self::creditos(env.clone(), comprador.clone());
-        do_comprador.cbs += cbs;
-        do_comprador.ibs += ibs;
-        guardar_creditos(&env, &comprador, &do_comprador);
-        if compensado.cbs > 0 || compensado.ibs > 0 {
             Compensado { fornecedor, cbs: compensado.cbs, ibs: compensado.ibs }.publish(&env);
         }
-        CreditoApropriado { empresa: comprador, cbs, ibs }.publish(&env);
+        if cbs > 0 || ibs > 0 {
+            let mut do_comprador = Self::creditos(env.clone(), comprador.clone());
+            do_comprador.cbs += cbs;
+            do_comprador.ibs += ibs;
+            guardar_creditos(&env, &comprador, &do_comprador);
+            CreditoApropriado { empresa: comprador, cbs, ibs }.publish(&env);
+        }
         Ok(compensado)
     }
 }
