@@ -1,9 +1,9 @@
-# Custos do Racha na testnet (2026-12-09T00:41Z)
+# Custos do Racha na testnet (2026-12-09T00:51Z)
 
 ## 1. ctg estimate deploy
-regras 398980
-apuracao 398988
-racha 1074154
+regras 399153
+apuracao 399161
+racha 1074625
 
 ## 2. Implantação, ligação e atualização (taxa cobrada)
 implantador b633a747 4344792 invoke_host_function UploadContractWasm
@@ -33,6 +33,10 @@ implantador 048b4ea6 9468268 invoke_host_function UploadContractWasm
 implantador 91d13a84 71888195 invoke_host_function CreateContractV2
 implantador f3e61091 23001969 invoke_host_function UploadContractWasm
 implantador 15513186 174738427 invoke_host_function CreateContractV2
+implantador b4d401d9 343350 invoke_host_function CreateContractV2
+implantador 6422466d 9372861 invoke_host_function UploadContractWasm
+implantador b21e0433 71166681 invoke_host_function CreateContractV2
+implantador 81c0c824 930838 invoke_host_function CreateContractV2
 fisco 4a1dc626 255932 invoke_host_function InvokeContract
 fisco e9742687 4346636 invoke_host_function UploadContractWasm
 fisco 36c7f091 3822 invoke_host_function InvokeContract
@@ -49,6 +53,9 @@ fisco fb4114e6 3828 invoke_host_function InvokeContract
 fisco bc88aa97 245589 invoke_host_function InvokeContract
 fisco e4b8c60a 3828 invoke_host_function InvokeContract
 fisco 5670c3a6 3786 invoke_host_function InvokeContract
+fisco c80a588f 245696 invoke_host_function InvokeContract
+fisco 62c9d6c3 3828 invoke_host_function InvokeContract
+fisco 06859aae 3786 invoke_host_function InvokeContract
 emissor d4ef1ef1 115821 invoke_host_function CreateContract
 emissor 70d30b45 225560 invoke_host_function InvokeContract
 emissor d7720dcb 224440 invoke_host_function InvokeContract
@@ -57,10 +64,12 @@ emissor 4dde2db1 222853 invoke_host_function InvokeContract
 emissor 1732721b 222293 invoke_host_function InvokeContract
 emissor 7c3d41b6 216507 invoke_host_function InvokeContract
 emissor 23f9c395 3869 invoke_host_function InvokeContract
+emissor 4bc35bba 216600 invoke_host_function InvokeContract
+emissor e4af4bba 3869 invoke_host_function InvokeContract
 
 ## 3. Operações da demonstração (média da taxa cobrada)
-racha.cancelar 4 14398
-racha.emitir 8 1536929
-racha.liquidar 4 314709
+racha.cancelar 4 14401
+racha.emitir 8 1537606
+racha.liquidar 4 218668
 racha.pagar (falhou na rede) 1 8414
 racha.pagar 6 9458
