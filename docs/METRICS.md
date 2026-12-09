@@ -6,7 +6,8 @@
 | Primeiro commit | 8/12/2026 19:25 UTC |
 | Primeiro `ctg deploy` na testnet | 8/12/2026 19:38 UTC (envio do código das `regras`), 13 minutos depois do primeiro commit |
 | Grafo completo, ligado e com smoke verde | 8/12/2026 19:39 UTC |
-| Implantação do zero (clone novo, contas novas) | [verde](evidencias/implantacao-do-zero/implantacao.log), com a demonstração inteira |
+| Grafo atual (com as correções da nota cobrada de novo e do crédito) | 9/12/2026 00:46 UTC, com a [demonstração](evidencias/demo/demo.log) no bash 3.2.57 |
+| Implantação do zero (clone novo, contas novas) | [verde](evidencias/implantacao-do-zero/implantacao.log), com a demonstração inteira e os custos |
 
 ## Comandos
 
@@ -14,7 +15,7 @@
 |---|---|
 | `ctg doctor` | começo ([`doctor-primeiro.txt`](evidencias/doctor-primeiro.txt)) e fim ([`doctor-ultimo.txt`](evidencias/doctor-ultimo.txt)); CI (`ci run`) |
 | `ctg build` | `npm run build`, com a feature `v2` das regras escolhida por `RACHA_VIGENCIA` |
-| `ctg deploy --no-wire --if-changed` (ou `--force` para um grafo novo) | [`scripts/implantar.sh`](../scripts/implantar.sh), assinado pelo implantador |
+| `ctg deploy --no-wire --if-changed` (ou `--force` para um grafo novo) | [`scripts/implantar.sh`](../scripts/implantar.sh), assinado pelo implantador, com o código conferido antes contra o artefato ([FRICTION_LOG.md](FRICTION_LOG.md), item 12) |
 | `ctg wire` | [`scripts/implantar.sh`](../scripts/implantar.sh), assinado pelo fisco |
 | `ctg smoke`, `ctg status --strict` | implantação, demonstração e CI |
 | `ctg invoke`, `ctg read` | toda a [demonstração](../scripts/demo.sh) |
@@ -27,8 +28,8 @@
 | Não usados | Por quê |
 |---|---|
 | `ctg init` | O projeto começou do zero, com a estrutura do desenho; o `ctg deploy` exige o `caatinga.artifacts.json`, criado pelo script ([FRICTION_LOG.md](FRICTION_LOG.md), item 5). |
-| `ctg rollback` | A virada de alíquota é uma atualização no lugar das regras, sem endereço novo; voltar a 2026 também é um `ctg upgrade` (a demonstração faz isso ao rodar de novo). |
-| `ctg deploy --upgrade` | Nenhum contrato precisou de endereço novo. |
+| `ctg rollback` | A virada de alíquota é uma atualização no lugar das regras, sem endereço novo; voltar a 2026 também é um `ctg upgrade` (a demonstração faz isso ao rodar de novo num grafo que já virou). |
+| `ctg deploy --upgrade` | É o `--force` com o motivo "upgrade" no histórico. As correções do `racha` e da `apuracao` foram para um grafo novo inteiro (`RACHA_GRAFO_NOVO=1`, que usa `--force`), porque o `racha` recebe os endereços no construtor e a `apuracao` nova precisa autorizar o `racha` novo; o histórico de cada contrato fica no [`caatinga.artifacts.json`](../caatinga.artifacts.json). |
 | `ctg zk`, `ctg dev`, `ctg sync-env`, `ctg identity`, `ctg migrate` | Sem circuito ZK, sem frontend e sem CI com identidade exportada (o CI usa uma conta descartável do friendbot). |
 
 ## Versões

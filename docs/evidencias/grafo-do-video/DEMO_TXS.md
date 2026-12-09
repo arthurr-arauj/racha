@@ -8,7 +8,7 @@ O vídeo foi gravado neste grafo, o anterior ao do README. Ele continua na testn
 | `apuracao` | [`CBVGXXDV4PGGKPIXCA34BCW7LVHG5BUD2E2WJMZI4DEFWEA2DHQ25JWC`](https://stellar.expert/explorer/testnet/contract/CBVGXXDV4PGGKPIXCA34BCW7LVHG5BUD2E2WJMZI4DEFWEA2DHQ25JWC) |
 | `racha` | [`CBYDIYBIZYO4VE7V7SYTT7NRBQAPX4P3ITCQZ4EFODF5TUEYKSGOMBNV`](https://stellar.expert/explorer/testnet/contract/CBYDIYBIZYO4VE7V7SYTT7NRBQAPX4P3ITCQZ4EFODF5TUEYKSGOMBNV) |
 
-Ele foi implantado no commit ef54331. O grafo do README traz o código seguinte, com quatro mudanças: uma nota cancelada pode ser cobrada de novo; crédito zerado não fica gravado (nota com alíquota zero ou crédito esgotado); o prazo de vida do índice da nota e o da autorização do PSP são renovados no uso; e o `implantar.sh` pode rodar de novo sem reimplantar nada. Registros deste grafo: [implantação](grafo/implantar.log), [demonstração](demo/demo.log) e [custos](custos/custos.txt).
+Ele foi implantado no commit ef54331. O grafo do README traz o código seguinte, com quatro mudanças: uma nota cancelada pode ser cobrada de novo; nota com alíquota zero não cria entrada de crédito zerada; o prazo de vida do índice da nota e o da autorização do PSP são renovados no uso; e o `implantar.sh` pode rodar de novo sem reimplantar nada. Registros deste grafo: [implantação](grafo/implantar.log), [demonstração](demo/demo.log) e [custos](custos/custos.txt).
 
 A transação 9 é o pagamento que **falhou na rede** (passo 3a). A taxa é a cobrada de verdade (`fee_charged`), lida do Horizon.
 
