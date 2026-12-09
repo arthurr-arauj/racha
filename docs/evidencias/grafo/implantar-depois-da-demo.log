@@ -1,16 +1,16 @@
 == Compilação (regras com as alíquotas de 2027)
-  regras: mesmo código do grafo implantado (c73b4e77)
-  apuracao: mesmo código do grafo implantado (d88dddb3)
-  racha: mesmo código do grafo implantado (f692957a)
+  regras: mesmo código do grafo implantado (d2b99e16)
+  apuracao: mesmo código do grafo implantado (1592c912)
+  racha: mesmo código do grafo implantado (d0616b21)
 ℹ Network: testnet (flag)
 ✔ Deploy complete
 
 ℹ [skipped] regras — already deployed on testnet
-ℹ   Contract ID: CB3MM4ZZ4JZ3KFFTOMRNVHPG3Z7RVDL5FXCJTSFVANUOPDHXTTV4J6U6
+ℹ   Contract ID: CCEXKWOTHJ7AIHMCKSGZF2GNLX3KV3RTKNFWPG7JFBBNXEIQMA7YTTJC
 ℹ [skipped] apuracao — already deployed on testnet
-ℹ   Contract ID: CDLFE25UPJWP3ILEORGP7JRPIZ4SEHYTI65RCOACPGLWVI24SPLQE54M
+ℹ   Contract ID: CA7GTE25XRQJ22XCWGV7KYJTGOVO426FYCURSQ6H57AWSFJQ6OTPDI6E
 ℹ [skipped] racha — already deployed on testnet
-ℹ   Contract ID: CBPQCWSB6S7RW2DXG3DPZQC4TOIUIHOSB2NIA2YC224A6QRKDYZUSMC7
+ℹ   Contract ID: CB6JHHWNHBTTYKDIGDGULFEB6APWFZOK6FLCI5JF3HQGA6FBPH3IU2XY
 ℹ Artifacts updated: caatinga.artifacts.json
 ℹ Network: testnet (flag)
 ✔ Wire complete
@@ -19,7 +19,7 @@
 ℹ   racha.ligado
 ℹ   regras.admin
 ℹ   apuracao.admin
-== O emissor autoriza o roteador CBPQCWSB6S7RW2DXG3DPZQC4TOIUIHOSB2NIA2YC224A6QRKDYZUSMC7 a guardar TREAL
+== O emissor autoriza o roteador CB6JHHWNHBTTYKDIGDGULFEB6APWFZOK6FLCI5JF3HQGA6FBPH3IU2XY a guardar TREAL
   autorizado: true
 ℹ Network: testnet (flag)
 ✔ apuracao.e_psp
@@ -33,21 +33,21 @@
 ℹ Network: testnet (flag)
 ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
 ℹ ────────  ───────────  ─────────  ────────  ────────  ────────────────
-ℹ regras    CB3MM…J6U6   c73b4e77   ✓         fresh     —
-ℹ apuracao  CDLFE…E54M   d88dddb3   ✓         fresh     —
-ℹ racha     CBPQC…SMC7   f692957a   ✓         fresh     regras, apuracao
+ℹ regras    CCEXK…TTJC   d2b99e16   ✓         fresh     —
+ℹ apuracao  CA7GT…DI6E   1592c912   ✓         fresh     —
+ℹ racha     CB6JH…U2XY   d0616b21   ✓         fresh     regras, apuracao
 ℹ Network: testnet (flag)
 ℹ Inspect: racha
-ℹ Contract ID: CBPQCWSB6S7RW2DXG3DPZQC4TOIUIHOSB2NIA2YC224A6QRKDYZUSMC7
-ℹ Artifact WASM hash: f692957a327c64ccc88e7ba349744eaa024dff7ab581424243b63bbefbaa2c45
-ℹ Deployed at: 2026-12-09T02:16:22.768Z
-ℹ History entries: 7
+ℹ Contract ID: CB6JHHWNHBTTYKDIGDGULFEB6APWFZOK6FLCI5JF3HQGA6FBPH3IU2XY
+ℹ Artifact WASM hash: d0616b21358b56766bcd6bf8d56166b3177afcbae939bad2180379b3a37c5686
+ℹ Deployed at: 2026-12-09T03:04:27.103Z
+ℹ History entries: 8
 ℹ On-chain: reachable — Contract interface reachable on network.
 ℹ Local WASM: matches artifact
-ℹ   Local hash: f692957a327c64ccc88e7ba349744eaa024dff7ab581424243b63bbefbaa2c45
+ℹ   Local hash: d0616b21358b56766bcd6bf8d56166b3177afcbae939bad2180379b3a37c5686
 ℹ Dependencies: regras, apuracao
 == Código na rede (stellar contract fetch) contra o artefato
-  regras: c73b4e77 na rede, igual ao artefato
-  apuracao: d88dddb3 na rede, igual ao artefato
-  racha: f692957a na rede, igual ao artefato
+  regras: d2b99e16 na rede, igual ao artefato
+  apuracao: 1592c912 na rede, igual ao artefato
+  racha: d0616b21 na rede, igual ao artefato
 saida=0

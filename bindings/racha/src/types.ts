@@ -55,7 +55,11 @@ export const Erro = {
   /**
    * O fornecedor ou a nota informados no pagamento não são os da cobrança.
    */
-  15 : { message: "CobrancaDiferente" }
+  15 : { message: "CobrancaDiferente" },
+  /**
+   * O imposto destacado na nota difere do calculado pela alíquota em 1 centavo ou mais.
+   */
+  16 : { message: "ImpostoDivergente" }
 }
 
 export interface Erro {
