@@ -1,0 +1,78 @@
+Racha na testnet: roteador CDRNABGF5JBHT5U2EWRZ4PWV5GHPCUXCZDNEZQJZR2AGSBAZNJG7BJWQ, TREAL CBCDGYWF2PPEQNH2ZY4Z564O4ONHBU34QW2TXCJRDYYFJMXK4ZPYBCTW (bash 3.2.57(2)-release, 2026-12-09T00:37Z)
+  (preparando: 2323.00 TREAL de teste para loja)
+Alíquotas vigentes: 2026; padrão {"cbs_ppm":9000,"ibs_ppm":1000}
+
+== 1. A fiação vende 1.000 TREAL de fio à confecção
+  ✓ fiacao: racha.emitir → 1   tx d2a6306b…
+    cobrança 1: Aberta, valor 1000, CBS 9, IBS 1, total 1010, pago 0, alíquotas de 2026
+  ✓ confeccao: racha.pagar → Parcial   tx 19162024…
+  ✓ confeccao: racha.pagar → Quitada   tx 308ddc88…
+  ✓ psp: racha.liquidar → {cgibs:10000000,compensado:{cbs:0,ibs:0},fornecedor:10000000000,rfb:90000000}   tx 6c3c289b…
+  ✓ a fiação recebeu: 1000.00 TREAL
+  ✓ a Receita recebeu de CBS: 9.00 TREAL
+  ✓ o Comitê Gestor recebeu de IBS: 1.00 TREAL
+  créditos da confecção: CBS 9 e IBS 1
+
+== 2. A confecção vende 2.000 TREAL de camisetas à loja; o crédito dela abate o imposto
+  ✓ confeccao: racha.emitir → 2   tx 3d82a63b…
+    cobrança 2: Aberta, valor 2000, CBS 18, IBS 2, total 2020, pago 0, alíquotas de 2026
+  ✓ loja: racha.pagar → Quitada   tx b868f72b…
+  ✓ psp: racha.liquidar → {cgibs:10000000,compensado:{cbs:90000000,ibs:10000000},fornecedor:20100000000,rfb:90000000}   tx 93495cfd…
+  ✓ a confecção recebeu (2.000 + 10.00 compensados): 2010.00 TREAL
+  ✓ a Receita recebeu de CBS (18 - 9.00 de crédito): 9.00 TREAL
+  ✓ o Comitê Gestor recebeu de IBS (2 - 1.00 de crédito): 1.00 TREAL
+  créditos da confecção: CBS 0 e IBS 0; da loja: CBS 18 e IBS 2
+
+== 3a. Pagamento que falha na rede: a loja assina, e o emissor a suspende antes do envio
+  ✓ fiacao: racha.emitir → 3   tx 3dbe4142…
+  ✓ loja assinou o pagamento de 303 TREAL (ainda não enviado)
+  … o emissor suspende a loja no TREAL
+  ✓ falhou na rede (PagamentoRecusado), com a taxa cobrada (8414 stroops)   tx 964537d5…
+    cobrança 3: Aberta, valor 300, CBS 2.7, IBS 0.3, total 303, pago 0, alíquotas de 2026
+  … o emissor libera a loja de novo
+  ✓ fiacao: racha.cancelar → 0   tx 189dd6e5…
+
+== 3b. Nota cancelada com pagamento parcial: o comprador recebe de volta, e a nota é cobrada de novo
+  ✓ fiacao: racha.emitir → 4   tx 0e602b6d…
+  ✓ confeccao: racha.pagar → Parcial   tx 8449c3b0…
+    cobrança 4: Parcial, valor 500, CBS 4.5, IBS 0.5, total 505, pago 200, alíquotas de 2026
+  ✓ fiacao: racha.cancelar → 2000000000   tx 0cf68293…
+    cobrança 4: Cancelada, valor 500, CBS 4.5, IBS 0.5, total 505, pago 0, alíquotas de 2026
+  ✓ a confecção terminou com o mesmo saldo: 0.00 TREAL
+  … a fiação cobra a mesma nota outra vez (cobrança nova), e a confecção paga tudo
+  ✓ fiacao: racha.emitir → 5   tx f0692bcb…
+    cobrança 5: Aberta, valor 500, CBS 4.5, IBS 0.5, total 505, pago 0, alíquotas de 2026
+  ✓ confeccao: racha.pagar → Quitada   tx 26bc332a…
+  ✓ psp: racha.liquidar → {cgibs:5000000,compensado:{cbs:0,ibs:0},fornecedor:5000000000,rfb:45000000}   tx c9427fb9…
+  ✓ a fiação recebeu: 500.00 TREAL
+  ✓ a Receita recebeu de CBS: 4.50 TREAL
+  ✓ o Comitê Gestor recebeu de IBS: 0.50 TREAL
+
+== 3c. Fornecedor ainda não autorizado pelo emissor: a liquidação espera
+  ✓ atacado: racha.emitir → 6   tx 5a710d59…
+  ✓ loja: racha.pagar → Quitada   tx 5d7613d8…
+  ✓ recusado: psp: racha.liquidar → Error(Contract, #11) TransferenciaRecusada
+    cobrança 6: Quitada, valor 300, CBS 2.7, IBS 0.3, total 303, pago 303, alíquotas de 2026
+    o roteador guarda 303.00 TREAL
+  … o emissor autoriza o atacado no TREAL
+  ✓ psp: racha.liquidar → {cgibs:3000000,compensado:{cbs:0,ibs:0},fornecedor:3000000000,rfb:27000000}   tx baab2ea6…
+  ✓ o atacado recebeu: 300.00 TREAL
+  ✓ a Receita recebeu de CBS: 2.70 TREAL
+  ✓ o Comitê Gestor recebeu de IBS: 0.30 TREAL
+
+== 4. Virada para 2027: ctg upgrade no contrato de regras, assinado pelo fisco
+  ✓ fiacao: racha.emitir → 7   tx 20f1add8…
+  ✔ Upgrade complete
+  alíquotas vigentes: 2027; padrão {"cbs_ppm":112000,"ibs_ppm":1000}
+  ✓ fiacao: racha.emitir → 8   tx c58204c9…
+    cobrança 7: Aberta, valor 1000, CBS 9, IBS 1, total 1010, pago 0, alíquotas de 2026
+    cobrança 8: Aberta, valor 1000, CBS 112, IBS 1, total 1113, pago 0, alíquotas de 2027
+  ✓ cobrança 7: alíquotas de 2026, CBS de 9.00 TREAL
+  ✓ cobrança 8: alíquotas de 2027, CBS de 112.00 TREAL
+  ✓ fiacao: racha.cancelar → 0   tx 1f6751c9…
+  ✓ fiacao: racha.cancelar → 0   tx 5cf05364…
+
+Créditos finais: confecção CBS 4.5 e IBS 0.5; loja CBS 20.7 e IBS 2.3
+Roteador sem dinheiro parado: 0.00 TREAL
+DEMO_OK
+saida=0

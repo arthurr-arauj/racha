@@ -1,0 +1,66 @@
+# Custos do Racha na testnet (2026-12-09T00:41Z)
+
+## 1. ctg estimate deploy
+regras 398980
+apuracao 398988
+racha 1074154
+
+## 2. Implantação, ligação e atualização (taxa cobrada)
+implantador b633a747 4344792 invoke_host_function UploadContractWasm
+implantador 38eb9528 33181701 invoke_host_function CreateContractV2
+implantador 8066088c 9144781 invoke_host_function UploadContractWasm
+implantador bcb0a232 69465342 invoke_host_function CreateContractV2
+implantador 7b2a7557 23278081 invoke_host_function UploadContractWasm
+implantador 71cc105e 176885128 invoke_host_function CreateContractV2
+implantador 86957785 4579693 invoke_host_function UploadContractWasm
+implantador 7592f926 34952552 invoke_host_function CreateContractV2
+implantador d7b29aa7 9697223 invoke_host_function UploadContractWasm
+implantador 746c1c4a 73635409 invoke_host_function CreateContractV2
+implantador 76e7869d 23667825 invoke_host_function UploadContractWasm
+implantador 72d2d004 179819278 invoke_host_function CreateContractV2
+implantador 70124dfd 4713960 invoke_host_function UploadContractWasm
+implantador a77d1302 35967622 invoke_host_function CreateContractV2
+implantador 3f60254f 355208 invoke_host_function CreateContractV2
+implantador d5652c46 963224 invoke_host_function CreateContractV2
+implantador 2cd7820d 353400 invoke_host_function CreateContractV2
+implantador cdc169f6 353408 invoke_host_function CreateContractV2
+implantador 0eba7267 958304 invoke_host_function CreateContractV2
+implantador 83593c43 352500 invoke_host_function CreateContractV2
+implantador 1e4cefa5 352508 invoke_host_function CreateContractV2
+implantador 9fa0e39b 955844 invoke_host_function CreateContractV2
+implantador d675c6f0 343200 invoke_host_function CreateContractV2
+implantador 048b4ea6 9468268 invoke_host_function UploadContractWasm
+implantador 91d13a84 71888195 invoke_host_function CreateContractV2
+implantador f3e61091 23001969 invoke_host_function UploadContractWasm
+implantador 15513186 174738427 invoke_host_function CreateContractV2
+fisco 4a1dc626 255932 invoke_host_function InvokeContract
+fisco e9742687 4346636 invoke_host_function UploadContractWasm
+fisco 36c7f091 3822 invoke_host_function InvokeContract
+fisco 80aab8ee 254656 invoke_host_function InvokeContract
+fisco 1087d2d4 4575788 invoke_host_function UploadContractWasm
+fisco 3318d68a 3822 invoke_host_function InvokeContract
+fisco 948a4921 254122 invoke_host_function InvokeContract
+fisco a49bdeb6 4713960 invoke_host_function UploadContractWasm
+fisco 48a91a91 35616252 invoke_host_function InvokeContract
+fisco d9e8ec06 3828 invoke_host_function InvokeContract
+fisco 3112f15e 252842 invoke_host_function InvokeContract
+fisco a95832f3 252202 invoke_host_function InvokeContract
+fisco fb4114e6 3828 invoke_host_function InvokeContract
+fisco bc88aa97 245589 invoke_host_function InvokeContract
+fisco e4b8c60a 3828 invoke_host_function InvokeContract
+fisco 5670c3a6 3786 invoke_host_function InvokeContract
+emissor d4ef1ef1 115821 invoke_host_function CreateContract
+emissor 70d30b45 225560 invoke_host_function InvokeContract
+emissor d7720dcb 224440 invoke_host_function InvokeContract
+emissor 73da1c71 223973 invoke_host_function InvokeContract
+emissor 4dde2db1 222853 invoke_host_function InvokeContract
+emissor 1732721b 222293 invoke_host_function InvokeContract
+emissor 7c3d41b6 216507 invoke_host_function InvokeContract
+emissor 23f9c395 3869 invoke_host_function InvokeContract
+
+## 3. Operações da demonstração (média da taxa cobrada)
+racha.cancelar 4 14398
+racha.emitir 8 1536929
+racha.liquidar 4 314709
+racha.pagar (falhou na rede) 1 8414
+racha.pagar 6 9458

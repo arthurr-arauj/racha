@@ -1,0 +1,49 @@
+== Compilação (regras com as alíquotas de 2027)
+  regras: mesmo código do grafo implantado (c73b4e77)
+  apuracao: mesmo código do grafo implantado (df7d68ac)
+  racha: mesmo código do grafo implantado (e9872551)
+ℹ Network: testnet (flag)
+✔ Deploy complete
+
+ℹ [skipped] regras — already deployed on testnet
+ℹ   Contract ID: CASUHMLRREM5EWOMD3P444QEOEACNWIYA6JOJ5M3XMSBIW6WOIQ66ACV
+ℹ [skipped] apuracao — already deployed on testnet
+ℹ   Contract ID: CDULGDHKKX66PJPNMXGWZUBYXQSGARL27ZZZL5BIJEKW6CVGTRRJWE6R
+ℹ [skipped] racha — already deployed on testnet
+ℹ   Contract ID: CDRNABGF5JBHT5U2EWRZ4PWV5GHPCUXCZDNEZQJZR2AGSBAZNJG7BJWQ
+ℹ Artifacts updated: caatinga.artifacts.json
+ℹ Network: testnet (flag)
+✔ Wire complete
+ℹ   apuracao.autorizar_psp
+ℹ   apuracao.e_psp
+ℹ   racha.ligado
+ℹ   regras.admin
+ℹ   apuracao.admin
+== O emissor autoriza o roteador CDRNABGF5JBHT5U2EWRZ4PWV5GHPCUXCZDNEZQJZR2AGSBAZNJG7BJWQ a guardar TREAL
+  autorizado: true
+ℹ Network: testnet (flag)
+✔ apuracao.e_psp
+✔ racha.ligado
+✔ regras.admin
+✔ apuracao.admin
+✔ regras.vigencia
+✔ Smoke passed (5 reads)
+✔ Project: racha
+
+ℹ Network: testnet (flag)
+ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+ℹ ────────  ───────────  ─────────  ────────  ────────  ────────────────
+ℹ regras    CASUH…6ACV   c73b4e77   ✓         fresh     —
+ℹ apuracao  CDULG…WE6R   df7d68ac   ✓         fresh     —
+ℹ racha     CDRNA…BJWQ   e9872551   ✓         fresh     regras, apuracao
+ℹ Network: testnet (flag)
+ℹ Inspect: racha
+ℹ Contract ID: CDRNABGF5JBHT5U2EWRZ4PWV5GHPCUXCZDNEZQJZR2AGSBAZNJG7BJWQ
+ℹ Artifact WASM hash: e9872551a1b595f86a82db404d8eeee24a231e0d6173f336a944974ab6c9bc7e
+ℹ Deployed at: 2026-12-09T00:36:22.253Z
+ℹ History entries: 4
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: e9872551a1b595f86a82db404d8eeee24a231e0d6173f336a944974ab6c9bc7e
+ℹ Dependencies: regras, apuracao
+saida=0

@@ -1,0 +1,5 @@
+# Prazos de vida das entradas (stellar network settings, 2026-12-09T00:43Z)
+testnet:
+{"min_persistent_ttl":120960,"min_temporary_ttl":720,"max_entry_ttl":3110400}
+rede principal:
+{"min_persistent_ttl":2073600,"min_temporary_ttl":17280,"max_entry_ttl":3110400}

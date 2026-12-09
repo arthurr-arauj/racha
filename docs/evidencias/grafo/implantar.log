@@ -1,0 +1,60 @@
+== Compilação (regras com as alíquotas de 2026)
+ℹ Network: testnet (flag)
+✔ Deploy complete
+
+ℹ [deployed] regras
+ℹ   Contract ID: CASUHMLRREM5EWOMD3P444QEOEACNWIYA6JOJ5M3XMSBIW6WOIQ66ACV
+ℹ [deployed] apuracao
+ℹ   Contract ID: CDULGDHKKX66PJPNMXGWZUBYXQSGARL27ZZZL5BIJEKW6CVGTRRJWE6R
+ℹ [deployed] racha
+ℹ   Contract ID: CDRNABGF5JBHT5U2EWRZ4PWV5GHPCUXCZDNEZQJZR2AGSBAZNJG7BJWQ
+ℹ Artifacts updated: caatinga.artifacts.json
+Warning: @stellar/stellar-sdk 17.5.0 is newer than the last-tested 16.0.1; binding output may differ.
+  Pin @stellar/stellar-sdk to the last-tested version in package.json, or update Caatinga fixtures after validating generate output.
+Warning: @stellar/stellar-sdk 17.5.0 is newer than the last-tested 16.0.1; binding output may differ.
+  Pin @stellar/stellar-sdk to the last-tested version in package.json, or update Caatinga fixtures after validating generate output.
+Warning: @stellar/stellar-sdk 17.5.0 is newer than the last-tested 16.0.1; binding output may differ.
+  Pin @stellar/stellar-sdk to the last-tested version in package.json, or update Caatinga fixtures after validating generate output.
+
+✔ Bindings generated
+ℹ   regras → ./bindings/regras
+ℹ   apuracao → ./bindings/apuracao
+ℹ   racha → ./bindings/racha
+
+ℹ Next:
+ℹ   npm run dev
+ℹ Network: testnet (flag)
+✔ Wire complete
+ℹ   apuracao.autorizar_psp
+ℹ   apuracao.e_psp
+ℹ   racha.ligado
+ℹ   regras.admin
+ℹ   apuracao.admin
+== O emissor autoriza o roteador CDRNABGF5JBHT5U2EWRZ4PWV5GHPCUXCZDNEZQJZR2AGSBAZNJG7BJWQ a guardar TREAL
+  autorizado: true
+ℹ Network: testnet (flag)
+✔ apuracao.e_psp
+✔ racha.ligado
+✔ regras.admin
+✔ apuracao.admin
+✔ regras.vigencia
+✔ Smoke passed (5 reads)
+✔ Project: racha
+
+ℹ Network: testnet (flag)
+ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+ℹ ────────  ───────────  ─────────  ────────  ────────  ────────────────
+ℹ regras    CASUH…6ACV   adeacab9   ✓         fresh     —
+ℹ apuracao  CDULG…WE6R   df7d68ac   ✓         fresh     —
+ℹ racha     CDRNA…BJWQ   e9872551   ✓         fresh     regras, apuracao
+ℹ Network: testnet (flag)
+ℹ Inspect: racha
+ℹ Contract ID: CDRNABGF5JBHT5U2EWRZ4PWV5GHPCUXCZDNEZQJZR2AGSBAZNJG7BJWQ
+ℹ Artifact WASM hash: e9872551a1b595f86a82db404d8eeee24a231e0d6173f336a944974ab6c9bc7e
+ℹ Deployed at: 2026-12-09T00:36:22.253Z
+ℹ History entries: 4
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: e9872551a1b595f86a82db404d8eeee24a231e0d6173f336a944974ab6c9bc7e
+ℹ Dependencies: regras, apuracao
+saida=0

@@ -9,7 +9,7 @@ export const Erro = {
    */
   1 : { message: "ValorInvalido" },
   /**
-   * Já existe cobrança para esta nota fiscal.
+   * Já existe cobrança em aberto, quitada ou liquidada para esta nota fiscal.
    */
   2 : { message: "NfeRepetida" },
   3 : { message: "CobrancaInexistente" },

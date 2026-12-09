@@ -1,8 +1,16 @@
-# Transações da demonstração
+# Grafo do vídeo: transações da demonstração
 
-As transações de [`scripts/demo.sh`](../scripts/demo.sh) no grafo do README, na ordem em que foram enviadas ([registro completo](evidencias/demo/demo.log)). A taxa é a cobrada de verdade (`fee_charged`), lida do Horizon.
+O vídeo foi gravado neste grafo, o anterior ao do README. Ele continua na testnet, com o mesmo TREAL:
 
-A transação 9 é o pagamento que **falhou na rede** (passo 3a): a loja assinou, o emissor a suspendeu no TREAL antes do envio, e o contrato recusou (`PagamentoRecusado`); ela fica registrada como falha, com a taxa cobrada, e a cobrança não mudou. A outra recusa da demonstração (a liquidação antes da autorização do fornecedor, passo 3c) não aparece aqui: a simulação já devolve o erro do contrato e nada é enviado.
+| | Endereço |
+|---|---|
+| `regras` (vigência 2027, depois do `ctg upgrade`) | [`CBJXHJT5BHUJDXNK5L5LSLAW7WK6TGEYHOAR4FTRUPBUXNIPNEP7VDRK`](https://stellar.expert/explorer/testnet/contract/CBJXHJT5BHUJDXNK5L5LSLAW7WK6TGEYHOAR4FTRUPBUXNIPNEP7VDRK) |
+| `apuracao` | [`CBVGXXDV4PGGKPIXCA34BCW7LVHG5BUD2E2WJMZI4DEFWEA2DHQ25JWC`](https://stellar.expert/explorer/testnet/contract/CBVGXXDV4PGGKPIXCA34BCW7LVHG5BUD2E2WJMZI4DEFWEA2DHQ25JWC) |
+| `racha` | [`CBYDIYBIZYO4VE7V7SYTT7NRBQAPX4P3ITCQZ4EFODF5TUEYKSGOMBNV`](https://stellar.expert/explorer/testnet/contract/CBYDIYBIZYO4VE7V7SYTT7NRBQAPX4P3ITCQZ4EFODF5TUEYKSGOMBNV) |
+
+Ele foi implantado no commit ef54331. O grafo do README traz o código seguinte, com quatro mudanças: uma nota cancelada pode ser cobrada de novo; crédito zerado não fica gravado (nota com alíquota zero ou crédito esgotado); o prazo de vida do índice da nota e o da autorização do PSP são renovados no uso; e o `implantar.sh` pode rodar de novo sem reimplantar nada. Registros deste grafo: [implantação](grafo/implantar.log), [demonstração](demo/demo.log) e [custos](custos/custos.txt).
+
+A transação 9 é o pagamento que **falhou na rede** (passo 3a). A taxa é a cobrada de verdade (`fee_charged`), lida do Horizon.
 
 | # | Operação | Conta | Transação | Taxa (XLM) |
 |---|---|---|---|---|
@@ -27,4 +35,4 @@ A transação 9 é o pagamento que **falhou na rede** (passo 3a): a loja assinou
 | 19 | `racha.cancelar` | fiacao | [f97524f6ca12…](https://stellar.expert/explorer/testnet/tx/f97524f6ca1246d158256bbcb4b74cc0a12b9a9870511449b0819344d77df351) | 0.0011835 |
 | 20 | `racha.cancelar` | fiacao | [e2b295a154c1…](https://stellar.expert/explorer/testnet/tx/e2b295a154c117a8093fa2676a6fc573b7a0dbb2ed619bdc5afdc08b8260d83a) | 0.0011835 |
 
-Antes da demonstração: [implantação, ligação e autorização do roteador](evidencias/grafo/implantar.log). Durante, a virada para 2027 (`ctg upgrade regras`) foi assinada pelo fisco; as taxas dela estão em [`CUSTOS.md`](CUSTOS.md).
+Antes da demonstração: [implantação, ligação e autorização do roteador](grafo/implantar.log). Durante, a virada para 2027 (`ctg upgrade regras`) foi assinada pelo fisco; as taxas dela estão em [`CUSTOS.md`](../../CUSTOS.md).

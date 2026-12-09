@@ -1,0 +1,6 @@
+== Compilação (regras com as alíquotas de 2027)
+  regras: mesmo código do grafo implantado (c73b4e77)
+  ✗ o código de apuracao mudou desde a implantação (228780cf na rede, df7d68ac aqui).
+    O ctg deploy --if-changed criaria um apuracao novo sem religar quem guarda o endereço antigo.
+    Para implantar o grafo inteiro de novo, com endereços novos: RACHA_GRAFO_NOVO=1 bash scripts/implantar.sh
+saida=1
