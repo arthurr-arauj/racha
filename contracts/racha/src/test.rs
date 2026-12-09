@@ -18,6 +18,23 @@ mod apuracao {
     soroban_sdk::contractimport!(file = "../../target/wasm32v1-none/release/apuracao.wasm");
 }
 
+// Uma apuração defeituosa, para conferir que o roteador não confia às cegas no que ela devolve.
+mod apuracao_falsa {
+    use crate::Tributos;
+    use soroban_sdk::{contract, contractimpl, Address, Env};
+
+    #[contract]
+    pub struct ApuracaoFalsa;
+
+    #[contractimpl]
+    impl ApuracaoFalsa {
+        /// Devolve uma compensação negativa: o fornecedor receberia menos que o valor da nota.
+        pub fn extinguir(_env: Env, _psp: Address, _f: Address, _c: Address, cbs: i128, _ibs: i128) -> Tributos {
+            Tributos { cbs: -cbs, ibs: 0 }
+        }
+    }
+}
+
 /// 1 TREAL, com as 7 casas do ativo.
 const UM: i128 = 10_000_000;
 const AGORA: u64 = 1_796_800_000;
@@ -289,7 +306,89 @@ fn emissao_invalida_recusada() {
     assert_eq!(emitir(&forn, &comp, -5, venc), Err(Ok(Erro::ValorInvalido)));
     assert_eq!(emitir(&forn, &forn, UM, venc), Err(Ok(Erro::MesmaEmpresa)));
     assert_eq!(emitir(&forn, &comp, UM, AGORA), Err(Ok(Erro::VencimentoPassado)));
+    assert_eq!(emitir(&forn, &comp, UM, AGORA + 180 * DIA + 1), Err(Ok(Erro::VencimentoDistante)));
     assert_eq!(t.racha.cobranca(&1), None);
+}
+
+#[test]
+fn vencimento_no_teto_aceito() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(0));
+    let id = t.racha.emitir(&forn, &comp, &UM, &Categoria::Padrao, &t.nfe(1), &(AGORA + 180 * DIA));
+    assert_eq!(t.cobranca(id).vencimento, AGORA + 180 * DIA);
+}
+
+#[test]
+fn quitada_parada_volta_em_7_dias_mesmo_com_vencimento_longe() {
+    let t = setup();
+    let forn = Address::generate(&t.env); // nunca autorizado: a liquidação não acontece
+    let comp = t.empresa(1010 * UM);
+    let id = t.racha.emitir(&forn, &comp, &(1000 * UM), &Categoria::Padrao, &t.nfe(1), &(AGORA + 90 * DIA));
+    t.racha.pagar(&id, &(1010 * UM));
+    // O dinheiro não fica preso até o vencimento escolhido pelo fornecedor: 7 dias sem liquidação bastam.
+    t.env.ledger().set_timestamp(AGORA + 7 * DIA);
+    assert_eq!(t.racha.try_cancelar(&id, &comp), Err(Ok(Erro::LiquidacaoNoPrazo)));
+    t.env.ledger().set_timestamp(AGORA + 7 * DIA + 1);
+    assert_eq!(t.racha.cancelar(&id, &comp), 1010 * UM);
+    assert_eq!(t.real.balance(&comp), 1010 * UM);
+}
+
+#[test]
+fn cancelar_exige_a_assinatura_de_quem_cancela() {
+    let t = setup();
+    let (forn, comp, estranho) = (t.empresa(0), t.empresa(1010 * UM), t.empresa(0));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    t.racha.pagar(&id, &(300 * UM));
+    // Um estranho tenta cancelar em nome do fornecedor, com a assinatura dele mesmo.
+    t.env.mock_auths(&[MockAuth {
+        address: &estranho,
+        invoke: &MockAuthInvoke { contract: &t.racha.address, fn_name: "cancelar", args: (id, &forn).into_val(&t.env), sub_invokes: &[] },
+    }]);
+    assert!(t.racha.try_cancelar(&id, &forn).is_err());
+    t.env.mock_all_auths();
+    let c = t.cobranca(id);
+    assert_eq!((c.estado, c.pago), (Estado::Parcial, 300 * UM));
+    assert_eq!(t.real.balance(&t.racha.address), 300 * UM);
+}
+
+#[test]
+fn liquidar_dispensa_assinatura() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    t.racha.pagar(&id, &(1010 * UM));
+    // Ninguém assina: o roteador move o próprio saldo e se apresenta à apuração como PSP.
+    t.env.mock_auths(&[]);
+    t.racha.liquidar(&id);
+    assert_eq!(t.real.balance(&forn), 1000 * UM);
+    assert_eq!(t.creditos(&comp), (9 * UM, UM));
+}
+
+#[test]
+fn quantia_enorme_da_acima_do_total() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    t.racha.pagar(&id, &UM);
+    // A soma passaria do limite do i128: o erro é o de sempre, não uma pane.
+    assert_eq!(t.racha.try_pagar(&id, &i128::MAX), Err(Ok(Erro::AcimaDoTotal)));
+}
+
+#[test]
+fn apuracao_que_devolve_compensacao_impossivel_e_recusada() {
+    let t = setup();
+    let falsa = t.env.register(apuracao_falsa::ApuracaoFalsa, ());
+    let (ativo, regras, _) = t.ids.clone();
+    let outro = t.env.register(Racha, (&ativo, &regras, &falsa, &t.rfb, &t.cgibs));
+    t.emissor.set_authorized(&outro, &true);
+    let outro = RachaClient::new(&t.env, &outro);
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = outro.emitir(&forn, &comp, &(1000 * UM), &Categoria::Padrao, &t.nfe(1), &(AGORA + DIA));
+    outro.pagar(&id, &(1010 * UM));
+    // Compensação fora de 0..=imposto: o roteador recusa em vez de pagar menos ao fornecedor.
+    assert_eq!(outro.try_liquidar(&id), Err(Ok(Erro::ApuracaoRecusou)));
+    assert_eq!(outro.cobranca(&id).unwrap().estado, Estado::Quitada);
+    assert_eq!(t.real.balance(&forn), 0);
 }
 
 #[test]

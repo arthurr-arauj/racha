@@ -3,8 +3,10 @@
 //!
 //! Guarda o crédito de cada empresa e é consultado pelo PSP na liquidação de cada pagamento
 //! (procedimento padrão do split payment, LC 214/2025, art. 32). Na consulta, o crédito que o
-//! fornecedor já tem extingue parte do imposto da nota (art. 32, §3º), e o comprador ganha como
-//! crédito o imposto inteiro da nota, porque o débito foi extinto (art. 47). O crédito de CBS só
+//! fornecedor já tem extingue parte do imposto da nota, e o PSP retém só a diferença entre o
+//! imposto destacado e o que foi extinto (art. 32, §3º). Usar na hora todo o crédito disponível
+//! é uma premissa deste protótipo, não uma regra da lei (docs/CONFORMIDADE.md). O comprador ganha
+//! como crédito o imposto inteiro da nota, porque o débito foi extinto (art. 47). O crédito de CBS só
 //! abate CBS e o de IBS só abate IBS. Só PSPs autorizados pelo fisco lançam operações aqui.
 
 use soroban_sdk::{contract, contracterror, contractevent, contractimpl, contracttype, Address, Env};

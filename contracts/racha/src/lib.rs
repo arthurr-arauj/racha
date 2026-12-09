@@ -9,11 +9,11 @@
 //! Gestor (IBS); o fornecedor recebe o valor da nota mais o que foi compensado. Tudo numa
 //! transação só: se qualquer transferência falhar, nada acontece e a cobrança continua quitada.
 //!
-//! Estados: Aberta, Parcial, Quitada, Liquidada, Cancelada. O comprador paga até o vencimento.
-//! O fornecedor pode cancelar antes da liquidação; o comprador, depois do vencimento, e, se a
-//! cobrança já está quitada, só depois de 7 dias da quitação sem liquidação (quando ela ficou
-//! impossível, por exemplo com o fornecedor sem autorização do emissor). O cancelamento devolve
-//! o que foi pago. Cada fornecedor tem uma cobrança por nota (hash da chave de acesso); depois
+//! Estados: Aberta, Parcial, Quitada, Liquidada, Cancelada. O vencimento fica a no máximo 180
+//! dias da emissão, e o comprador paga até ele. O fornecedor pode cancelar antes da liquidação.
+//! O comprador cancela uma cobrança aberta ou parcial depois do vencimento, e uma quitada que
+//! ninguém liquidou em 7 dias (por exemplo, com o fornecedor sem autorização do emissor), seja
+//! qual for o vencimento. O cancelamento devolve o que foi pago. Cada fornecedor tem uma cobrança por nota (hash da chave de acesso); depois
 //! de cancelada, a nota fica livre para uma cobrança nova (com outro vencimento, por exemplo).
 
 use soroban_sdk::{
@@ -27,6 +27,9 @@ const MILHAO: i128 = 1_000_000;
 /// Prazo que o fornecedor (ou qualquer um) tem para liquidar uma cobrança quitada antes que o
 /// comprador possa desfazê-la.
 const PRAZO_LIQUIDACAO: u64 = 7 * 86_400;
+/// Vencimento mais distante aceito na emissão: o dinheiro de um pagamento parcial não fica
+/// preso por mais que isso.
+const PRAZO_MAXIMO: u64 = 180 * 86_400;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -43,7 +46,7 @@ pub enum Erro {
     AcimaDoTotal = 5,
     /// Quem pediu o cancelamento não é o fornecedor nem o comprador.
     NaoAutorizado = 6,
-    /// O comprador só cancela depois do vencimento.
+    /// O comprador só cancela uma cobrança aberta ou parcial depois do vencimento.
     AntesDoVencimento = 7,
     MesmaEmpresa = 8,
     VencimentoPassado = 9,
@@ -56,6 +59,8 @@ pub enum Erro {
     ApuracaoRecusou = 12,
     /// A cobrança quitada ainda está no prazo de liquidação (7 dias depois da quitação).
     LiquidacaoNoPrazo = 13,
+    /// Vencimento a mais de 180 dias da emissão.
+    VencimentoDistante = 14,
 }
 
 // Tipos e interfaces dos outros dois contratos (iguais aos de `regras` e `apuracao`).
@@ -253,8 +258,12 @@ impl Racha {
         if fornecedor == comprador {
             return Err(Erro::MesmaEmpresa);
         }
-        if vencimento <= env.ledger().timestamp() {
+        let agora = env.ledger().timestamp();
+        if vencimento <= agora {
             return Err(Erro::VencimentoPassado);
+        }
+        if vencimento - agora > PRAZO_MAXIMO {
+            return Err(Erro::VencimentoDistante);
         }
         let chave_nfe = Chave::Nfe(fornecedor.clone(), nfe.clone());
         if env.storage().persistent().has(&chave_nfe) {
@@ -304,14 +313,12 @@ impl Racha {
         if env.ledger().timestamp() > c.vencimento {
             return Err(Erro::VencimentoPassado);
         }
-        if c.pago + quantia > c.total {
-            return Err(Erro::AcimaDoTotal);
-        }
+        let pago = c.pago.checked_add(quantia).filter(|p| *p <= c.total).ok_or(Erro::AcimaDoTotal)?;
         let ativo = token::Client::new(&env, &endereco(&env, &Chave::Ativo));
         if !matches!(ativo.try_transfer(&c.comprador, &env.current_contract_address(), &quantia), Ok(Ok(()))) {
             return Err(Erro::PagamentoRecusado);
         }
-        c.pago += quantia;
+        c.pago = pago;
         if c.pago == c.total {
             c.estado = Estado::Quitada;
             c.quitada_em = env.ledger().timestamp();
@@ -341,6 +348,11 @@ impl Racha {
             Ok(Ok(t)) => t,
             _ => return Err(Erro::ApuracaoRecusou),
         };
+        // A compensação vai de zero ao imposto da nota; fora disso, a apuração está errada e
+        // nada é pago.
+        if !(0..=c.cbs).contains(&compensado.cbs) || !(0..=c.ibs).contains(&compensado.ibs) {
+            return Err(Erro::ApuracaoRecusou);
+        }
         let l = Liquidacao {
             fornecedor: c.valor + compensado.cbs + compensado.ibs,
             rfb: c.cbs - compensado.cbs,
@@ -358,9 +370,9 @@ impl Racha {
     }
 
     /// Cancela a cobrança e devolve ao comprador o que ele pagou. `quem` é o fornecedor (a
-    /// qualquer momento antes da liquidação) ou o comprador (depois do vencimento). A nota fica
-    /// livre para uma cobrança nova. Se a devolução falhar (comprador suspenso pelo emissor),
-    /// nada muda.
+    /// qualquer momento antes da liquidação) ou o comprador (aberta ou parcial: depois do
+    /// vencimento; quitada: 7 dias depois da quitação). A nota fica livre para uma cobrança nova.
+    /// Se a devolução falhar (comprador suspenso pelo emissor), nada muda.
     pub fn cancelar(env: Env, id: u64, quem: Address) -> Result<i128, Erro> {
         quem.require_auth();
         let mut c = ler(&env, id)?;
@@ -369,11 +381,12 @@ impl Racha {
         }
         if quem == c.comprador {
             let agora = env.ledger().timestamp();
-            if agora <= c.vencimento {
+            if c.estado == Estado::Quitada {
+                if agora <= c.quitada_em + PRAZO_LIQUIDACAO {
+                    return Err(Erro::LiquidacaoNoPrazo);
+                }
+            } else if agora <= c.vencimento {
                 return Err(Erro::AntesDoVencimento);
-            }
-            if c.estado == Estado::Quitada && agora <= c.quitada_em + PRAZO_LIQUIDACAO {
-                return Err(Erro::LiquidacaoNoPrazo);
             }
         } else if quem != c.fornecedor {
             return Err(Erro::NaoAutorizado);

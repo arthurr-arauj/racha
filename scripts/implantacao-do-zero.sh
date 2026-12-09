@@ -11,8 +11,8 @@ git clone -q "$ORIGEM" "$DESTINO/racha"
 cd "$DESTINO/racha"
 echo "clone em $DESTINO/racha, commit $(git log --format=%h -1)"
 export RACHA_CONFIG_HOME="$DESTINO/config"
-# Grafo e ativo novos: sem os artefatos e as contas do grafo do README.
-rm -rf caatinga.artifacts.json racha.testnet.json bindings
+# Os passos do README, como estão: o clone traz o caatinga.artifacts.json do grafo do README, e o
+# implantar.sh percebe que as contas novas não são as dele e implanta um grafo novo.
 npm ci --no-fund --no-audit >/dev/null 2>&1
 bash scripts/identidades.sh | sed -E "s/ G[A-Z0-9]{55}$/ (conta nova)/"
 bash scripts/ativo.sh

@@ -105,7 +105,7 @@ erro() {
     1) echo ValorInvalido ;; 2) echo NfeRepetida ;; 3) echo CobrancaInexistente ;; 4) echo EstadoInvalido ;;
     5) echo AcimaDoTotal ;; 6) echo NaoAutorizado ;; 7) echo AntesDoVencimento ;; 8) echo MesmaEmpresa ;;
     9) echo VencimentoPassado ;; 10) echo PagamentoRecusado ;; 11) echo TransferenciaRecusada ;;
-    12) echo ApuracaoRecusou ;; 13) echo LiquidacaoNoPrazo ;;
+    12) echo ApuracaoRecusou ;; 13) echo LiquidacaoNoPrazo ;; 14) echo VencimentoDistante ;;
   esac
 }
 
@@ -187,12 +187,14 @@ confere_aliquotas() { # confere_aliquotas <cobrança> <vigência> <CBS esperada,
 }
 
 echo "Racha na testnet: roteador $RACHA, TREAL $ATIVO (bash $BASH_VERSION, $(date -u +%Y-%m-%dT%H:%MZ))"
-# Para rodar de novo: as regras voltam a 2026 e o atacado volta a ficar sem autorização.
+# Para rodar de novo: as regras voltam a 2026, o atacado volta a ficar sem autorização e a loja
+# volta a ter (se uma execução anterior parou com ela suspensa, no passo 3a).
 if [[ $(ler regras.vigencia) == 2027 ]]; then
   echo "  (preparando: regras de volta a 2026, por ctg upgrade)"
   quieto env RACHA_VIGENCIA=2026 npx ctg upgrade regras "${REDE[@]}" --source fisco
 fi
 quieto stellar tx new set-trustline-flags --source emissor --trustor atacado --asset "TREAL:$(g emissor)" --clear-authorize "${REDE[@]}"
+quieto stellar tx new set-trustline-flags --source emissor --trustor loja --asset "TREAL:$(g emissor)" --set-authorize "${REDE[@]}"
 # As empresas que compram começam com pelo menos 5.000 TREAL de teste.
 for c in confeccao loja; do
   falta=$((5000 * UM - $(saldo "$(g "$c")")))
@@ -328,4 +330,7 @@ tx fiacao racha.cancelar --id "$DEPOIS" --quem "$(g fiacao)"
 echo
 echo "Créditos finais: confecção $(creditos confeccao); loja $(creditos loja)"
 echo "Roteador sem dinheiro parado: $(treal "$(saldo "$RACHA")") TREAL"
+echo
+echo "== O grafo depois da demonstração: ctg smoke (as ligações e as regras em 2027)"
+npx ctg smoke "${REDE[@]}" --source psp 2>&1 | grep -E "✔|✖|✗|Error"
 echo "DEMO_OK"
