@@ -1,9 +1,9 @@
-# Custos do Racha na testnet (2026-12-09T01:39Z)
+# Custos do Racha na testnet (2026-12-09T02:25Z)
 
 ## 1. ctg estimate deploy
-regras 400015
-apuracao 400023
-racha 1076983
+regras 402258
+apuracao 402266
+racha 1083112
 
 ## 2. Implantação, ligação e atualização (taxa cobrada)
 implantador b633a747 4344792 invoke_host_function UploadContractWasm
@@ -41,6 +41,10 @@ implantador 9cce5ebc 344100 invoke_host_function CreateContractV2
 implantador 724ebc4c 344108 invoke_host_function CreateContractV2
 implantador e89abb94 23569921 invoke_host_function UploadContractWasm
 implantador 81280864 179032460 invoke_host_function CreateContractV2
+implantador 41fd0de6 345450 invoke_host_function CreateContractV2
+implantador d1f5b26c 345458 invoke_host_function CreateContractV2
+implantador 535a5e2c 23907364 invoke_host_function UploadContractWasm
+implantador 8fe63e0c 181582594 invoke_host_function CreateContractV2
 fisco 4a1dc626 255932 invoke_host_function InvokeContract
 fisco e9742687 4346636 invoke_host_function UploadContractWasm
 fisco 36c7f091 3822 invoke_host_function InvokeContract
@@ -63,6 +67,11 @@ fisco 06859aae 3786 invoke_host_function InvokeContract
 fisco fcd2a7a9 246229 invoke_host_function InvokeContract
 fisco ed6982ea 3828 invoke_host_function InvokeContract
 fisco 1fa85de1 3786 invoke_host_function InvokeContract
+fisco 706f7492 247189 invoke_host_function InvokeContract
+fisco 5faeaeaf 3828 invoke_host_function InvokeContract
+fisco ba08201d 3828 invoke_host_function InvokeContract
+fisco 133d2191 3828 invoke_host_function InvokeContract
+fisco b8bff140 3786 invoke_host_function InvokeContract
 emissor d4ef1ef1 115821 invoke_host_function CreateContract
 emissor 70d30b45 225560 invoke_host_function InvokeContract
 emissor d7720dcb 224440 invoke_host_function InvokeContract
@@ -75,10 +84,39 @@ emissor 4bc35bba 216600 invoke_host_function InvokeContract
 emissor e4af4bba 3869 invoke_host_function InvokeContract
 emissor c0574d79 217067 invoke_host_function InvokeContract
 emissor 9b9072a1 3869 invoke_host_function InvokeContract
+emissor 69f832b6 217907 invoke_host_function InvokeContract
+emissor 1283277c 3869 invoke_host_function InvokeContract
 
 ## 3. Operações da demonstração (média da taxa cobrada)
-racha.cancelar 4 14418
-racha.emitir 8 1540990
-racha.liquidar 4 219110
-racha.pagar (falhou na rede) 1 8414
-racha.pagar 6 9458
+racha.cancelar 4 14455
+racha.emitir 8 1547925
+racha.liquidar 4 219909
+racha.pagar (falhou na rede) 1 8784
+racha.pagar 6 9828
+
+## 4. Aluguel na testnet e na rede principal
+testnet: 2273 stroops por KB, prazo mínimo 120960 ledgers, estado vivo médio 4996822816 de 7000000000 bytes
+rede principal: 1000 stroops por KB, prazo mínimo 2073600 ledgers, estado vivo médio 1609884634 de 3000000000 bytes
+operacao taxa aluguel estimativa_na_rede_principal
+racha.emitir 1547080 1538577 1362288
+racha.pagar 9828 0 9828
+racha.pagar 9829 0 9829
+racha.liquidar 413029 394739 365618
+racha.emitir 1547080 1538577 1362288
+racha.pagar 9829 0 9829
+racha.liquidar 414864 394739 367453
+racha.emitir 1547080 1538577 1362288
+racha.cancelar 13288 7574 9046
+racha.emitir 1548433 1539930 1363478
+racha.pagar 9828 0 9828
+racha.cancelar 17959 7574 13717
+racha.emitir 1548433 1539930 1363478
+racha.pagar 9829 0 9829
+racha.liquidar 25872 7574 21630
+racha.emitir 1548433 1539930 1363478
+racha.pagar 9829 0 9829
+racha.liquidar 25872 7574 21630
+racha.emitir 1548433 1539930 1363478
+racha.emitir 1548433 1539930 1363478
+racha.cancelar 13288 7574 9046
+racha.cancelar 13288 7574 9046

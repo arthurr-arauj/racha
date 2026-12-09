@@ -1,16 +1,16 @@
 == Compilação (regras com as alíquotas de 2027)
   regras: mesmo código do grafo implantado (c73b4e77)
   apuracao: mesmo código do grafo implantado (d88dddb3)
-  racha: mesmo código do grafo implantado (25a38879)
+  racha: mesmo código do grafo implantado (f692957a)
 ℹ Network: testnet (flag)
 ✔ Deploy complete
 
 ℹ [skipped] regras — already deployed on testnet
-ℹ   Contract ID: CDD36PCU3RAI56TO7OEMLIMS5HDFJMZAMHBY3XCPVFHB4EJLHBAZ5S5S
+ℹ   Contract ID: CB3MM4ZZ4JZ3KFFTOMRNVHPG3Z7RVDL5FXCJTSFVANUOPDHXTTV4J6U6
 ℹ [skipped] apuracao — already deployed on testnet
-ℹ   Contract ID: CDW2DMJ4C6KS7HE637QBVA2NSW2KKLB4G5U4L67A62CZYIEKQ4RTTJFI
+ℹ   Contract ID: CDLFE25UPJWP3ILEORGP7JRPIZ4SEHYTI65RCOACPGLWVI24SPLQE54M
 ℹ [skipped] racha — already deployed on testnet
-ℹ   Contract ID: CDCNXLJ4A5XXY6BZIODSXJQFOLGM72W6VIYJKDMLGLHD4HVPQBBWMQEB
+ℹ   Contract ID: CBPQCWSB6S7RW2DXG3DPZQC4TOIUIHOSB2NIA2YC224A6QRKDYZUSMC7
 ℹ Artifacts updated: caatinga.artifacts.json
 ℹ Network: testnet (flag)
 ✔ Wire complete
@@ -19,7 +19,7 @@
 ℹ   racha.ligado
 ℹ   regras.admin
 ℹ   apuracao.admin
-== O emissor autoriza o roteador CDCNXLJ4A5XXY6BZIODSXJQFOLGM72W6VIYJKDMLGLHD4HVPQBBWMQEB a guardar TREAL
+== O emissor autoriza o roteador CBPQCWSB6S7RW2DXG3DPZQC4TOIUIHOSB2NIA2YC224A6QRKDYZUSMC7 a guardar TREAL
   autorizado: true
 ℹ Network: testnet (flag)
 ✔ apuracao.e_psp
@@ -33,21 +33,21 @@
 ℹ Network: testnet (flag)
 ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
 ℹ ────────  ───────────  ─────────  ────────  ────────  ────────────────
-ℹ regras    CDD36…5S5S   c73b4e77   ✓         fresh     —
-ℹ apuracao  CDW2D…TJFI   d88dddb3   ✓         fresh     —
-ℹ racha     CDCNX…MQEB   25a38879   ✓         fresh     regras, apuracao
+ℹ regras    CB3MM…J6U6   c73b4e77   ✓         fresh     —
+ℹ apuracao  CDLFE…E54M   d88dddb3   ✓         fresh     —
+ℹ racha     CBPQC…SMC7   f692957a   ✓         fresh     regras, apuracao
 ℹ Network: testnet (flag)
 ℹ Inspect: racha
-ℹ Contract ID: CDCNXLJ4A5XXY6BZIODSXJQFOLGM72W6VIYJKDMLGLHD4HVPQBBWMQEB
-ℹ Artifact WASM hash: 25a3887941c2660a4369d29160e7c5231c1615d0b8ae6e2c44f9582891f6c6a0
-ℹ Deployed at: 2026-12-09T01:34:07.500Z
-ℹ History entries: 6
+ℹ Contract ID: CBPQCWSB6S7RW2DXG3DPZQC4TOIUIHOSB2NIA2YC224A6QRKDYZUSMC7
+ℹ Artifact WASM hash: f692957a327c64ccc88e7ba349744eaa024dff7ab581424243b63bbefbaa2c45
+ℹ Deployed at: 2026-12-09T02:16:22.768Z
+ℹ History entries: 7
 ℹ On-chain: reachable — Contract interface reachable on network.
 ℹ Local WASM: matches artifact
-ℹ   Local hash: 25a3887941c2660a4369d29160e7c5231c1615d0b8ae6e2c44f9582891f6c6a0
+ℹ   Local hash: f692957a327c64ccc88e7ba349744eaa024dff7ab581424243b63bbefbaa2c45
 ℹ Dependencies: regras, apuracao
 == Código na rede (stellar contract fetch) contra o artefato
   regras: c73b4e77 na rede, igual ao artefato
   apuracao: d88dddb3 na rede, igual ao artefato
-  racha: 25a38879 na rede, igual ao artefato
+  racha: f692957a na rede, igual ao artefato
 saida=0

@@ -51,7 +51,11 @@ export const Erro = {
   /**
    * Vencimento a mais de 180 dias da emissão.
    */
-  14 : { message: "VencimentoDistante" }
+  14 : { message: "VencimentoDistante" },
+  /**
+   * O fornecedor ou a nota informados no pagamento não são os da cobrança.
+   */
+  15 : { message: "CobrancaDiferente" }
 }
 
 export interface Erro {
