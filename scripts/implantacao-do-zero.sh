@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Implantação do zero: clona este repositório numa pasta temporária, cria contas novas numa
 # configuração do Stellar CLI só dela e roda, em ordem, o que o README manda: identidades,
-# ativo, implantar e demo. Prova que o repositório basta para refazer tudo, com outro TREAL e
+# ativo, implantar, demo e o painel do PSP. Prova que o repositório basta para refazer tudo, com outro TREAL e
 # outro grafo, e mede os custos dele. O registro vai para docs/evidencias/implantacao-do-zero/implantacao.log.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,6 +18,8 @@ bash scripts/identidades.sh | sed -E "s/ G[A-Z0-9]{55}$/ (conta nova)/"
 bash scripts/ativo.sh
 bash scripts/implantar.sh 2>&1 | grep -vE "stellar-sdk|Pin @stellar|^$"
 bash scripts/demo.sh
+# O painel do PSP, pelos bindings que o ctg generate criou neste clone.
+npx tsx scripts/painel.ts
 # Custos deste grafo (com o código já na rede, só a criação de cada contrato), lidos das contas novas.
 bash scripts/custos.sh 2>&1 | grep -vE "stellar-sdk|Pin @stellar"
 # shellcheck source=scripts/env.sh
