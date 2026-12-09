@@ -129,6 +129,8 @@ G~regras~        let cheia = cheia(ano).ok_or(Erro::AnoSemAliquota)?;~        le
 G~regras~    pub fn aliquotas(_env: Env, categoria: Categoria, ano: u32) -> Result<Aliquotas, Erro> {~    pub fn aliquotas(env: Env, categoria: Categoria, ano: u32) -> Result<Aliquotas, Erro> {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~consulta de alíquota volta a renovar as regras
 G~regras~            Categoria::Zero => Aliquotas { cbs_ppm: 0, ibs_uf_ppm: 0, ibs_mun_ppm: 0 },~            Categoria::Zero => cheia,~cesta básica com alíquota cheia
 G~regras~        env.deployer().extend_ttl_for_code(env.current_contract_address(), RENOVAR_ABAIXO_DE, RENOVAR_ATE);~~upgrade sem renovar o código novo
+G~regras~        env.deployer().update_current_contract_wasm(new_wasm_hash);~        let _ = new_wasm_hash;~upgrade que não troca o código
+G~regras~        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),~        2027 => None,~a v2 sem a tabela de 2027
 G~regras~        novo.require_auth();~~troca de admin sem o novo
 G~regras~    pub fn renovar(env: Env) {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~    pub fn renovar(env: Env) {\n        let _ = env;~renovar não renova as regras
 FIM

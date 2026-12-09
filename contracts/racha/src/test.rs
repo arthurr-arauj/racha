@@ -838,6 +838,26 @@ fn o_ano_da_nota_define_as_aliquotas() {
 }
 
 #[test]
+fn ano_da_nota_confere_com_o_calendario_de_2020_a_2400() {
+    // Cada dia de 2020 a 2400, no primeiro e no último segundo, nos quatro fusos do Brasil: o ano
+    // é o do calendário, com os bissextos, os anos de século que não são (2100, 2200, 2300) e o
+    // último dia do ciclo de 400 anos do algoritmo (29/2/2400).
+    let mut dia: u64 = 18_262; // 1/1/2020, em dias desde 1/1/1970
+    for ano in 2020u32..=2400 {
+        let bissexto = (ano % 4 == 0 && ano % 100 != 0) || ano % 400 == 0;
+        for _ in 0..365 + bissexto as u32 {
+            for fuso in 2u32..=5 {
+                let meia_noite = dia * 86_400 + fuso as u64 * 3_600;
+                assert_eq!(ano_da_nota(meia_noite, fuso), ano, "dia {dia}, fuso {fuso}");
+                assert_eq!(ano_da_nota(meia_noite + 86_399, fuso), ano, "dia {dia}, fuso {fuso}");
+            }
+            dia += 1;
+        }
+    }
+    assert_eq!(dia, 157_420); // 1/1/2401
+}
+
+#[test]
 fn ano_da_nota_no_fuso_dela() {
     // 31/12/2026 23:59:59 em Brasília é 1/1/2027 02:59:59 UTC: a nota ainda é de 2026.
     assert_eq!(ano_da_nota(1_798_772_399, BRASILIA), 2026);
@@ -1091,9 +1111,15 @@ fn renovar_estende_o_roteador_e_as_operacoes_de_cliente_nao() {
     let t = setup_com_ttl_minimo(Some(1_100_000));
     let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
     let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
-    // 600.000 ledgers depois, sobram 500.000: abaixo do limite de renovação (30 dias).
-    t.env.ledger().with_mut(|l| l.sequence_number += 600_000);
     let ttl = || t.env.as_contract(&t.racha.address, || t.env.storage().instance().get_ttl());
+    // 500.000 ledgers depois, sobram 600.000: acima do limite de renovação (30 dias, 518.400
+    // ledgers), e o renovar não mexe.
+    t.env.ledger().with_mut(|l| l.sequence_number += 500_000);
+    let antes = ttl();
+    t.racha.renovar();
+    assert_eq!(ttl(), antes);
+    // 100.000 depois, sobram 500.000: abaixo do limite.
+    t.env.ledger().with_mut(|l| l.sequence_number += 100_000);
     let antes = ttl();
     // O pagamento de um cliente não paga a renovação do roteador (que leva junto a do código).
     t.pagar(id, 100 * UM);

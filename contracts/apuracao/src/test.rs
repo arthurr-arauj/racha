@@ -250,6 +250,21 @@ fn compensacao_de_cada_tributo_limitada_ao_da_nota() {
 }
 
 #[test]
+fn nota_so_com_cbs_ou_so_com_ibs_gera_credito() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (ap, _) = apuracao(&env);
+    let (psp, forn, comp, outro) = (Address::generate(&env), Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    ap.autorizar_psp(&psp);
+    // Itens de R$ 1,00 em 2026: CBS de um centavo e IBS de 0,1 centavo, que a NF-e arredonda a zero.
+    ap.extinguir(&psp, &forn, &comp, &100_000, &0);
+    assert_eq!(ap.creditos(&comp), t(100_000, 0));
+    // E o contrário, só IBS.
+    ap.extinguir(&psp, &forn, &outro, &0, &100_000);
+    assert_eq!(ap.creditos(&outro), t(0, 100_000));
+}
+
+#[test]
 fn renovar_estende_a_apuracao_e_a_extincao_nao() {
     let env = Env::default();
     env.ledger().with_mut(|l| l.min_persistent_entry_ttl = 1_100_000);
@@ -257,8 +272,14 @@ fn renovar_estende_a_apuracao_e_a_extincao_nao() {
     let (ap, _) = apuracao(&env);
     let (psp, forn, comp) = (Address::generate(&env), Address::generate(&env), Address::generate(&env));
     ap.autorizar_psp(&psp);
-    env.ledger().with_mut(|l| l.sequence_number += 600_000);
     let ttl = || env.as_contract(&ap.address, || env.storage().instance().get_ttl());
+    // Com 600.000 ledgers de vida, acima do limite de renovação (30 dias), o renovar não mexe.
+    env.ledger().with_mut(|l| l.sequence_number += 500_000);
+    let antes = ttl();
+    ap.renovar();
+    assert_eq!(ttl(), antes);
+    // Com 500.000, abaixo do limite.
+    env.ledger().with_mut(|l| l.sequence_number += 100_000);
     let antes = ttl();
     // A liquidação de uma nota não paga a renovação da apuração; o fisco renova num job.
     ap.extinguir(&psp, &forn, &comp, &10, &1);
