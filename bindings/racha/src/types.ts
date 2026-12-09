@@ -26,7 +26,7 @@ export const Erro = {
    */
   6 : { message: "NaoAutorizado" },
   /**
-   * O comprador só cancela depois do vencimento.
+   * O comprador só cancela uma cobrança aberta ou parcial depois do vencimento.
    */
   7 : { message: "AntesDoVencimento" },
   8 : { message: "MesmaEmpresa" },
@@ -47,7 +47,11 @@ export const Erro = {
   /**
    * A cobrança quitada ainda está no prazo de liquidação (7 dias depois da quitação).
    */
-  13 : { message: "LiquidacaoNoPrazo" }
+  13 : { message: "LiquidacaoNoPrazo" },
+  /**
+   * Vencimento a mais de 180 dias da emissão.
+   */
+  14 : { message: "VencimentoDistante" }
 }
 
 export interface Erro {

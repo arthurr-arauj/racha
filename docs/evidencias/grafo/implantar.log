@@ -3,11 +3,11 @@
 ✔ Deploy complete
 
 ℹ [deployed] regras
-ℹ   Contract ID: CAGVM4NFQNA2UFOKLBTG54OEH2YBBQ3X655ADWYRWYTJWDEFA42CPQRA
+ℹ   Contract ID: CDD36PCU3RAI56TO7OEMLIMS5HDFJMZAMHBY3XCPVFHB4EJLHBAZ5S5S
 ℹ [deployed] apuracao
-ℹ   Contract ID: CBZLQIZW4LU4GMNYZAKHX3KCMP4D2OSP6VROWAAQXNPMBUQGZJL7Z7OI
+ℹ   Contract ID: CDW2DMJ4C6KS7HE637QBVA2NSW2KKLB4G5U4L67A62CZYIEKQ4RTTJFI
 ℹ [deployed] racha
-ℹ   Contract ID: CBI4P2B2SPAQH3DLV6RQJZDWXO64MR3X7PPB3J4NVCTPNXU3WGZVUGVR
+ℹ   Contract ID: CDCNXLJ4A5XXY6BZIODSXJQFOLGM72W6VIYJKDMLGLHD4HVPQBBWMQEB
 ℹ Artifacts updated: caatinga.artifacts.json
 Warning: @stellar/stellar-sdk 17.5.0 is newer than the last-tested 16.0.1; binding output may differ.
   Pin @stellar/stellar-sdk to the last-tested version in package.json, or update Caatinga fixtures after validating generate output.
@@ -30,7 +30,7 @@ Warning: @stellar/stellar-sdk 17.5.0 is newer than the last-tested 16.0.1; bindi
 ℹ   racha.ligado
 ℹ   regras.admin
 ℹ   apuracao.admin
-== O emissor autoriza o roteador CBI4P2B2SPAQH3DLV6RQJZDWXO64MR3X7PPB3J4NVCTPNXU3WGZVUGVR a guardar TREAL
+== O emissor autoriza o roteador CDCNXLJ4A5XXY6BZIODSXJQFOLGM72W6VIYJKDMLGLHD4HVPQBBWMQEB a guardar TREAL
   autorizado: true
 ℹ Network: testnet (flag)
 ✔ apuracao.e_psp
@@ -44,17 +44,21 @@ Warning: @stellar/stellar-sdk 17.5.0 is newer than the last-tested 16.0.1; bindi
 ℹ Network: testnet (flag)
 ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
 ℹ ────────  ───────────  ─────────  ────────  ────────  ────────────────
-ℹ regras    CAGVM…PQRA   adeacab9   ✓         fresh     —
-ℹ apuracao  CBZLQ…Z7OI   d88dddb3   ✓         fresh     —
-ℹ racha     CBI4P…UGVR   e9872551   ✓         fresh     regras, apuracao
+ℹ regras    CDD36…5S5S   adeacab9   ✓         fresh     —
+ℹ apuracao  CDW2D…TJFI   d88dddb3   ✓         fresh     —
+ℹ racha     CDCNX…MQEB   25a38879   ✓         fresh     regras, apuracao
 ℹ Network: testnet (flag)
 ℹ Inspect: racha
-ℹ Contract ID: CBI4P2B2SPAQH3DLV6RQJZDWXO64MR3X7PPB3J4NVCTPNXU3WGZVUGVR
-ℹ Artifact WASM hash: e9872551a1b595f86a82db404d8eeee24a231e0d6173f336a944974ab6c9bc7e
-ℹ Deployed at: 2026-12-09T00:47:06.782Z
-ℹ History entries: 5
+ℹ Contract ID: CDCNXLJ4A5XXY6BZIODSXJQFOLGM72W6VIYJKDMLGLHD4HVPQBBWMQEB
+ℹ Artifact WASM hash: 25a3887941c2660a4369d29160e7c5231c1615d0b8ae6e2c44f9582891f6c6a0
+ℹ Deployed at: 2026-12-09T01:34:07.500Z
+ℹ History entries: 6
 ℹ On-chain: reachable — Contract interface reachable on network.
 ℹ Local WASM: matches artifact
-ℹ   Local hash: e9872551a1b595f86a82db404d8eeee24a231e0d6173f336a944974ab6c9bc7e
+ℹ   Local hash: 25a3887941c2660a4369d29160e7c5231c1615d0b8ae6e2c44f9582891f6c6a0
 ℹ Dependencies: regras, apuracao
+== Código na rede (stellar contract fetch) contra o artefato
+  regras: adeacab9 na rede, igual ao artefato
+  apuracao: d88dddb3 na rede, igual ao artefato
+  racha: 25a38879 na rede, igual ao artefato
 saida=0
