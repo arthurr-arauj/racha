@@ -502,6 +502,7 @@ fn paga_em_partes_e_recusa_acima_do_total() {
     let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
     assert_eq!(t.pagar(id, 500 * UM), Estado::Parcial);
     assert_eq!(t.try_pagar(id, 600 * UM), Err(Erro::AcimaDoTotal));
+    assert_eq!(t.try_pagar(id, 510 * UM + 1), Err(Erro::AcimaDoTotal));
     assert_eq!(t.try_pagar(id, 0), Err(Erro::ValorInvalido));
     assert_eq!(t.try_pagar(id, -UM), Err(Erro::ValorInvalido));
     assert_eq!(t.pagar(id, 510 * UM), Estado::Quitada);
@@ -698,4 +699,9 @@ fn ligado_confere_os_enderecos() {
     assert!(t.racha.ligado(&ativo, &regras, &apuracao_id, &t.rfb, &t.cgibs));
     assert!(!t.racha.ligado(&ativo, &regras, &apuracao_id, &t.cgibs, &t.rfb));
     assert!(!t.racha.ligado(&regras, &regras, &apuracao_id, &t.rfb, &t.cgibs));
+    // Cada endereço é conferido: um só errado já basta para o smoke ficar vermelho.
+    assert!(!t.racha.ligado(&ativo, &apuracao_id, &apuracao_id, &t.rfb, &t.cgibs));
+    assert!(!t.racha.ligado(&ativo, &regras, &regras, &t.rfb, &t.cgibs));
+    assert!(!t.racha.ligado(&ativo, &regras, &apuracao_id, &t.cgibs, &t.cgibs));
+    assert!(!t.racha.ligado(&ativo, &regras, &apuracao_id, &t.rfb, &t.rfb));
 }

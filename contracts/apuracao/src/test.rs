@@ -233,3 +233,18 @@ fn extinguir_renova_a_autorizacao_do_psp() {
     let ttl = env.as_contract(&ap.address, || env.storage().persistent().get_ttl(&Chave::Psp(psp.clone())));
     assert!(ttl >= 1_000_000, "autorização do PSP: {ttl}");
 }
+
+#[test]
+fn compensacao_de_cada_tributo_limitada_ao_da_nota() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (ap, _) = apuracao(&env);
+    let (psp, origem, forn, comp) =
+        (Address::generate(&env), Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    ap.autorizar_psp(&psp);
+    // O fornecedor tem crédito de sobra nos dois tributos: 100 de CBS e 20 de IBS.
+    ap.extinguir(&psp, &origem, &forn, &100, &20);
+    // A nota tem 90 de CBS e 10 de IBS: cada tributo compensa até o próprio valor na nota.
+    assert_eq!(ap.extinguir(&psp, &forn, &comp, &90, &10), t(90, 10));
+    assert_eq!(ap.creditos(&forn), t(10, 10));
+}
