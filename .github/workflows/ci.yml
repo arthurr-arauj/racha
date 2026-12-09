@@ -71,3 +71,8 @@ jobs:
 
       - name: ctg status --strict
         run: npx ctg status --network testnet --strict
+
+      # O painel do PSP lê o grafo pelos bindings gerados pelo ctg generate (TypeScript).
+      - name: Painel do PSP pelos bindings
+        timeout-minutes: 5
+        run: npx tsx scripts/painel.ts

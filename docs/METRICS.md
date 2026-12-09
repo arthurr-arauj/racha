@@ -21,7 +21,7 @@
 | `ctg invoke`, `ctg read` | toda a [demonstração](../scripts/demo.sh) (a renovação dos contratos, em [`scripts/renovar.sh`](../scripts/renovar.sh), vai pelo Stellar CLI: [FRICTION_LOG.md](FRICTION_LOG.md), item 14) |
 | `ctg estimate deploy` | [`scripts/custos.sh`](../scripts/custos.sh), [`CUSTOS.md`](CUSTOS.md) |
 | `ctg upgrade --expected-hash --generate` | virada das regras para 2027, assinada pelo fisco |
-| `ctg generate` | a cada deploy (bindings em [`bindings/`](../bindings/)) e no upgrade |
+| `ctg generate` | a cada deploy (bindings em [`bindings/`](../bindings/)) e no upgrade; os bindings são usados pelo [painel do PSP](../scripts/painel.ts) |
 | `ctg inspect` | conferência do roteador implantado contra o artefato local, a cada implantação ([`implantar.log`](evidencias/grafo/implantar.log)) |
 | `ctg regression --skip-deploy`, `ctg ci run` | [CI](../.github/workflows/ci.yml) |
 

@@ -12,9 +12,11 @@
   },
   "devDependencies": {
     "@caatinga/cli": "3.14.1",
-    "@caatinga/core": "3.14.1"
+    "@caatinga/core": "3.14.1",
+    "tsx": "^4.23.15"
   },
   "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
     "buffer": "^6.0.3"
   }
 }
