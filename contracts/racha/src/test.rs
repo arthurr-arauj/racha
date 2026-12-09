@@ -3,9 +3,11 @@ extern crate std;
 
 use crate::{ano_da_nota, Cancelada, Categoria, Chave, Cobranca, Emitida, Erro, Estado, Linha, Liquidacao, Liquidada, Paga, Racha, RachaClient, Tributos};
 use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
-use soroban_sdk::testutils::{Address as _, Events as _, IssuerFlags, Ledger as _, MockAuth, MockAuthInvoke};
+use soroban_sdk::testutils::{
+    Address as _, AuthorizedFunction, AuthorizedInvocation, Events as _, IssuerFlags, Ledger as _, MockAuth, MockAuthInvoke,
+};
 use soroban_sdk::token::{StellarAssetClient, TokenClient};
-use soroban_sdk::{symbol_short, vec, Address, BytesN, Env, Event as _, IntoVal, Vec};
+use soroban_sdk::{symbol_short, vec, Address, BytesN, Env, Event as _, IntoVal, Symbol, Val, Vec};
 
 // Os outros dois contratos entram como na rede: compilados.
 mod regras_v1 {
@@ -679,6 +681,58 @@ fn estranho_nao_paga_nem_cancela() {
     assert_eq!(t.cobranca(id).estado, Estado::Aberta);
 }
 
+/// A chamada `funcao(args)` do roteador, como aparece na árvore de autorizações.
+fn chamada(t: &Ctx, contrato: &Address, funcao: &str, args: Vec<Val>, dentro: std::vec::Vec<AuthorizedInvocation>) -> AuthorizedInvocation {
+    AuthorizedInvocation {
+        function: AuthorizedFunction::Contract((contrato.clone(), Symbol::new(&t.env, funcao), args)),
+        sub_invocations: dentro,
+    }
+}
+
+#[test]
+fn cada_assinatura_cobre_todos_os_argumentos() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let (ativo, racha) = (t.ids.0.clone(), t.racha.address.clone());
+    // Emitir: o fornecedor assina a chamada inteira (comprador, nota, data, fuso, vencimento e
+    // linhas), e só ele assina.
+    let linhas = vec![&t.env, t.linha(1000 * UM, Categoria::Padrao, AGORA)];
+    let venc = AGORA + 30 * DIA;
+    let id = t.racha.emitir(&forn, &comp, &t.nfe(1), &AGORA, &BRASILIA, &venc, &linhas);
+    let args = (&forn, &comp, t.nfe(1), AGORA, BRASILIA, venc, linhas.clone()).into_val(&t.env);
+    assert_eq!(t.env.auths(), std::vec![(forn.clone(), chamada(&t, &racha, "emitir", args, std::vec![]))]);
+    // Pagar: o comprador assina a cobrança, o fornecedor, a nota e a quantia, e dentro dela a
+    // transferência dessa quantia para o roteador.
+    t.racha.pagar(&id, &forn, &t.nfe(1), &(400 * UM));
+    let transfer = chamada(&t, &ativo, "transfer", (&comp, &racha, 400 * UM).into_val(&t.env), std::vec![]);
+    let args = (id, &forn, t.nfe(1), 400 * UM).into_val(&t.env);
+    assert_eq!(t.env.auths(), std::vec![(comp.clone(), chamada(&t, &racha, "pagar", args, std::vec![transfer]))]);
+    // A assinatura de um pagamento não serve para outro: a mesma assinatura do comprador, com a
+    // transferência, não paga outra cobrança dele.
+    let outra = t.emitir(&forn, &comp, 100 * UM, Categoria::Padrao, 2);
+    t.env.mock_auths(&[MockAuth {
+        address: &comp,
+        invoke: &MockAuthInvoke {
+            contract: &racha,
+            fn_name: "pagar",
+            args: (id, &forn, t.nfe(1), 10 * UM).into_val(&t.env),
+            sub_invokes: &[MockAuthInvoke {
+                contract: &ativo,
+                fn_name: "transfer",
+                args: (&comp, &racha, 10 * UM).into_val(&t.env),
+                sub_invokes: &[],
+            }],
+        },
+    }]);
+    assert!(t.racha.try_pagar(&outra, &forn, &t.nfe(2), &(10 * UM)).is_err());
+    assert_eq!(t.cobranca(outra).pago, 0);
+    // Cancelar: quem cancela assina a cobrança e o próprio endereço.
+    t.env.mock_all_auths();
+    t.racha.cancelar(&id, &forn);
+    let args = (id, &forn).into_val(&t.env);
+    assert_eq!(t.env.auths(), std::vec![(forn.clone(), chamada(&t, &racha, "cancelar", args, std::vec![]))]);
+}
+
 #[test]
 fn liquida_em_tres_partes() {
     let t = setup();
@@ -1170,6 +1224,8 @@ fn sequencia_sorteada(semente: u64) {
     t.regras.upgrade(&t.env.deployer().upload_contract_wasm(regras_v2::WASM));
     let empresas: std::vec::Vec<Address> = (0..4).map(|_| t.empresa(100_000 * UM)).collect();
     let mut cobrancas: std::vec::Vec<u64> = std::vec::Vec::new();
+    // O crédito (CBS, IBS) que cada empresa deve ter na apuração, calculado pelo teste.
+    let mut credito = [(0i128, 0i128); 4];
     let mut s = Sorteio(semente);
     let mut agora = AGORA;
     let categorias = [Categoria::Padrao, Categoria::Reduzida60, Categoria::Zero];
@@ -1198,7 +1254,16 @@ fn sequencia_sorteada(semente: u64) {
                     let _ = t.try_pagar(id, quantia);
                 }
                 3 => {
-                    let _ = t.racha.try_liquidar(&id);
+                    if let Ok(Ok(l)) = t.racha.try_liquidar(&id) {
+                        // O livro de créditos, à parte: o fornecedor usa o crédito que tem, até o
+                        // imposto da nota, tributo por tributo, e o comprador ganha o imposto inteiro.
+                        let f = empresas.iter().position(|e| *e == c.fornecedor).unwrap();
+                        let b = empresas.iter().position(|e| *e == c.comprador).unwrap();
+                        let usado = (credito[f].0.min(c.cbs), credito[f].1.min(c.ibs));
+                        assert_eq!((l.compensado.cbs, l.compensado.ibs), usado, "semente {semente}, passo {passo}");
+                        credito[f] = (credito[f].0 - usado.0, credito[f].1 - usado.1);
+                        credito[b] = (credito[b].0 + c.cbs, credito[b].1 + c.ibs);
+                    }
                 }
                 4 => {
                     let quem = if s.ate(2) == 0 { c.fornecedor } else { c.comprador };
@@ -1217,6 +1282,14 @@ fn sequencia_sorteada(semente: u64) {
             .map(|c| c.pago)
             .sum();
         assert_eq!(t.real.balance(&t.racha.address), guardado, "semente {semente}, passo {passo}");
+        // A apuração tem, para cada empresa, o crédito calculado à parte; e o crédito de todas é o
+        // imposto que chegou à Receita (CBS) e ao Comitê Gestor (IBS): cada crédito lançado ao
+        // comprador saiu de um imposto recolhido ou compensado do fornecedor.
+        for (e, esperado) in empresas.iter().zip(credito.iter()) {
+            assert_eq!(t.creditos(e), *esperado, "semente {semente}, passo {passo}");
+        }
+        let soma = credito.iter().fold((0, 0), |a, c| (a.0 + c.0, a.1 + c.1));
+        assert_eq!(soma, (t.real.balance(&t.rfb), t.real.balance(&t.cgibs)), "semente {semente}, passo {passo}");
     }
     // Nada some nem aparece: empresas, roteador, Receita e Comitê Gestor têm o que foi emitido.
     let total = empresas.iter().map(|e| t.real.balance(e)).sum::<i128>()

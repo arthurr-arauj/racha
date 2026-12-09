@@ -28,6 +28,7 @@ G=contracts/regras/src/lib.rs
 # arquivo ~ pacote ~ trecho original (único no arquivo; \n é quebra de linha) ~ trecho mutado ~ o que quebra
 LISTA=$(cat <<'FIM'
 R~racha~        fornecedor.require_auth();~~emitir sem a assinatura do fornecedor
+R~racha~        fornecedor.require_auth();~        fornecedor.require_auth_for_args(soroban_sdk::vec![&env]);~emitir com uma assinatura do fornecedor que não cobre os argumentos
 R~racha~        if linhas.is_empty() || linhas.len() > MAX_LINHAS {~        if linhas.is_empty() {~aceita mais de 50 linhas
 R~racha~            if l.valor_item == 0\n~            if false\n~aceita item de valor zero
 R~racha~                || l.itens == 0\n~~aceita linha sem itens
@@ -77,6 +78,7 @@ R~racha~        if vencimento <= agora {~        if vencimento < agora {~aceita 
 R~racha~        if vencimento - agora > PRAZO_MAXIMO {~        if vencimento - agora >= PRAZO_MAXIMO {~recusa o vencimento no teto
 R~racha~            Some(i) if !i.livre => return Err(Erro::NfeRepetida),~            Some(i) if false && !i.livre => return Err(Erro::NfeRepetida),~aceita nota repetida
 R~racha~        c.comprador.require_auth();~~pagar sem a assinatura do comprador
+R~racha~        c.comprador.require_auth();~        c.comprador.require_auth_for_args(soroban_sdk::vec![&env]);~pagar com uma assinatura do comprador que não cobre a cobrança, o fornecedor e a nota
 R~racha~        if c.fornecedor != fornecedor || c.nfe != nfe {~        if c.nfe != nfe {~pagar sem conferir o fornecedor
 R~racha~        if quantia <= 0 {~        if quantia < 0 {~aceita pagamento zero
 R~racha~        if env.ledger().timestamp() > c.vencimento {~        if env.ledger().timestamp() >= c.vencimento {~recusa pagar no dia do vencimento
@@ -95,6 +97,7 @@ R~racha~Emitida { id, fornecedor, comprador, nfe, emissao, fuso, vencimento,~Emi
 R~racha~            emissao,\n            fuso,\n~            emissao,\n            fuso: 3,\n~cobrança sem o fuso da nota
 R~racha~        enviar(&env, &ativo, &endereco(&env, &Chave::Cgibs), l.cgibs)?;~        let _ = enviar(&env, &ativo, &endereco(&env, &Chave::Cgibs), l.cgibs);~ignora a falha da última transferência
 R~racha~        quem.require_auth();~~cancelar sem assinatura
+R~racha~        quem.require_auth();~        quem.require_auth_for_args(soroban_sdk::vec![&env]);~cancelar com uma assinatura que não cobre a cobrança
 R~racha~                if agora <= c.quitada_em + PRAZO_LIQUIDACAO {~                if agora < c.quitada_em + PRAZO_LIQUIDACAO {~comprador desfaz no último segundo do prazo
 R~racha~            } else if agora <= c.vencimento {~            } else if agora < c.vencimento {~comprador cancela no dia do vencimento
 R~racha~        } else if quem != c.fornecedor {~        } else if false {~qualquer um cancela
