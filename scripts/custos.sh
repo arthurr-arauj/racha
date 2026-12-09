@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Junta os números da análise de custos (docs/CUSTOS.md) em docs/evidencias/custos/custos.txt:
-#   1. ctg estimate deploy de cada contrato, com o estado atual da rede;
+#   1. ctg estimate deploy de cada contrato, com o estado atual da rede (só a criação do contrato,
+#      com o código que já está lá);
+#   1b. a primeira implantação de um código novo, simulada sem enviar nada: o envio do WASM e a
+#      renovação do código novo até os 60 dias que o construtor pede, que o ctg estimate não cobre;
 #   2. a taxa cobrada de verdade em cada transação de implantação, ligação e atualização
 #      (lida do Horizon, nas contas implantador, fisco e emissor);
 #   3. a taxa média de cada operação da demonstração (docs/evidencias/demo/taxas.tsv);
@@ -30,17 +33,57 @@ tarifa() {
     | (if $tam > $alvo then $t + ($alto - $baixo) * $cresce * ($tam - $alvo) / $alvo else $t end) as $t
     | "\([$t, 1000] | max | floor) \(campo("min_persistent_ttl")) \($tam | floor) \($alvo)"'
 }
+# simulada <xdr>: a taxa que a simulação põe na transação (inclusão + recursos), sem enviar.
+simulada() {
+  stellar tx simulate --source implantador --network testnet "$1" 2>/dev/null |
+    stellar tx decode --output json | jq -r '.tx.tx.fee'
+}
+# variante <wasm> <saída>: o mesmo WASM com uma seção custom a mais (um nome com o momento), para
+# ter um hash que a rede ainda não conhece. Acrescenta uns 30 bytes ao código.
+variante() {
+  local nome
+  nome="estimativa-$(date +%s)-$RANDOM"
+  { cat "$1"; printf "\\000\\$(printf %03o $((${#nome} + 1)))\\$(printf %03o ${#nome})%s" "$nome"; } >"$2"
+}
 SAIDA=docs/evidencias/custos/custos.txt
 mkdir -p "$(dirname "$SAIDA")"
 {
   echo "# Custos do Racha na testnet ($(date -u +%Y-%m-%dT%H:%MZ))"
   echo
   echo "## 1. ctg estimate deploy"
+  ESTIMADO=""
   for c in regras apuracao racha; do
     total=$(npx ctg estimate deploy "$c" --network testnet --source implantador 2>&1 | grep -oE 'Total \(estimate\): [0-9]+' | grep -oE '[0-9]+$' || true)
     [[ -n $total ]] || { echo "  ✗ ctg estimate deploy $c não devolveu o total" >&2; exit 1; }
     echo "$c $total"
+    ESTIMADO="$ESTIMADO $c=$total"
   done
+  echo
+  echo "## 1b. Primeira implantação de um código novo (simulada)"
+  # O código de cada contrato é o da rede (o wasmHash do artefato, baixado com stellar contract
+  # fetch). Envio: esse WASM com um hash novo (variante), em contract upload --build-only. Renovação:
+  # o código novo nasce com o prazo mínimo da rede e o construtor o leva a 60 dias (1.036.800
+  # ledgers, o RENOVAR_ATE dos contratos); simulada estendendo o código atual em (60 dias - prazo
+  # mínimo) ledgers além do prazo que ele tem agora, que é o mesmo aluguel. Criação: a do item 1.
+  minimo=$(stellar network settings --internal --network testnet 2>/dev/null |
+    jq '[.. | objects | select(has("min_persistent_ttl")) | .min_persistent_ttl][0] | tonumber')
+  [[ $minimo -gt 0 ]] || { echo "  ✗ não consegui ler o prazo mínimo da testnet" >&2; exit 1; }
+  echo "prazo mínimo de uma entrada nova na testnet: $minimo ledgers"
+  echo "contrato envio criacao renovacao_do_codigo total"
+  tmp=$(mktemp -d)
+  for c in regras apuracao racha; do
+    h=$(jq -r ".networks.testnet.contracts.$c.wasmHash" caatinga.artifacts.json)
+    stellar contract fetch --wasm-hash "$h" --network testnet --out-file "$tmp/$c.wasm" 2>/dev/null
+    variante "$tmp/$c.wasm" "$tmp/$c-novo.wasm"
+    envio=$(simulada "$(stellar contract upload --wasm "$tmp/$c-novo.wasm" --source implantador --network testnet --build-only 2>/dev/null)")
+    entrada=$(stellar ledger entry fetch contract-code --wasm-hash "$h" --network testnet --output json)
+    resta=$(jq '.entries[0].liveUntilLedgerSeq - .latestLedger' <<<"$entrada")
+    renovacao=$(simulada "$(stellar contract extend --wasm-hash "$h" --ledgers-to-extend $((resta + 1036800 - minimo)) --durability persistent --source implantador --network testnet --build-only 2>/dev/null)")
+    criacao=$(tr ' ' '\n' <<<"$ESTIMADO" | sed -n "s/^$c=//p")
+    [[ $envio -gt 0 && $renovacao -gt 0 && $criacao -gt 0 ]] || { echo "  ✗ a simulação da primeira implantação de $c falhou" >&2; exit 1; }
+    echo "$c $envio $criacao $renovacao $((envio + criacao + renovacao))"
+  done
+  rm -rf "$tmp"
   echo
   echo "## 2. Implantação, ligação e atualização (taxa cobrada)"
   for conta in implantador fisco emissor; do

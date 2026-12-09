@@ -1,0 +1,15 @@
+# ctg estimate deploy com um código que a rede ainda não tem (9/12/2026)
+#
+# O racha.wasm deste commit com uma seção custom a mais (hash novo, nunca enviado), no lugar de
+# target/wasm32v1-none/release/racha.wasm, e depois restaurado:
+#   npx ctg estimate deploy racha --network testnet --source implantador   (saiu com código 0)
+
+ℹ Network: testnet (flag)
+ℹ Deploy estimate: racha
+ℹ WASM: target/wasm32v1-none/release/racha.wasm
+⚠ Fee estimate unavailable: Command failed: stellar tx simulate --source-account implantador --network testnet AAAAAgAAAACKwAVY1ajrgR6eSd8A5mvqew4iGzBCVqGNYYU9cl2CXwAAAGQAXcsPAAAARwAAAAAAAAAAAAAAAQAAAAAAAAAYAAAAAwAAAAAAAAAAAAAAAIrABVjVqOuBHp5J3wDma+p7DiIbMEJWoY1hhT1yXYJfhe95LS7IjdDNqmr87gmwDXqgJ4U7PIU3c+E5sRvZA4gAAAAAh2+3lOqci6W4Pdiy8wTR6uBpueoeE2CQhy0lBLXcFiIAAAAFAAAAEgAAAAFEM2LF095INPrOOZ77juOacNN8hbU7iTEeMFSy6uZfgAAAABIAAAAB7WUvJ4jrzur84Zp6ukghpszddLUmWtB4dYa2nFhi5TQAAAASAAAAAXV3HZjlpVqoA6Q9Pi8ZIyy3KqiPXwzR2htHsMx0d0TjAAAAEgAAAAAAAAAAv6X8Emi2rUOIzGWZ+VaBpTBtFB/dPQKmZeM2o6XnUxIAAAASAAAAAAAAAABTeAV1gyAL5MLNDbAk7BiCXkuIFa9Ze/nv9M3+IFErxQAAAAAAAAAAAAAAAA==
+⚠ Fee estimate unavailable — simulation did not produce a parseable transaction fee.
+
+# A mesma transação, simulada direto pelo Stellar CLI:
+#   stellar tx simulate --source-account implantador --network testnet <o XDR acima>
+❌ error: transaction simulation failed: HostError: Error(Storage, MissingValue)
