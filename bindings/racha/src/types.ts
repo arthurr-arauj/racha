@@ -50,7 +50,7 @@ export const Erro = {
    */
   13 : { message: "LiquidacaoNoPrazo" },
   /**
-   * Vencimento a mais de 180 dias da emissão.
+   * Vencimento a mais de 180 dias da emissão da cobrança.
    */
   14 : { message: "VencimentoDistante" },
   /**
@@ -143,6 +143,13 @@ export interface EmitidaEvent {
     fornecedor?: string;
     comprador?: string;
     nfe?: Uint8Array;
+    /**
+     * A data e o fuso da emissão da NF-e, como o fornecedor os informou: escolhem o ano das
+     * alíquotas (`vigencia`), e o fisco os confere com o dhEmi da nota autorizada.
+     */
+    emissao?: bigint;
+    fuso?: number;
+    vencimento?: bigint;
     vigencia?: number;
     valor?: bigint;
     cbs?: bigint;
@@ -167,6 +174,10 @@ export interface Cobranca {
   emissao: bigint;
   estado: Estado;
   fornecedor: string;
+  /**
+   * Fuso da emissão, em horas atrás do UTC (o do campo dhEmi da NF-e).
+   */
+  fuso: number;
   ibs: bigint;
   /**
    * Hash da chave de acesso da NF-e.

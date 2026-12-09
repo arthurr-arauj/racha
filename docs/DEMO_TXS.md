@@ -8,27 +8,27 @@ As transações 11 a 16 são o passo 3b: a nota paga em parte e cancelada (com a
 
 | # | Operação | Conta | Transação | Taxa (XLM) |
 |---|---|---|---|---|
-| 1 | `racha.emitir` | fiacao | [32be66e8b1c2…](https://stellar.expert/explorer/testnet/tx/32be66e8b1c23413c5ef76b379883fc47a84dcd3f7e072836bb4ef267625a067) | 0.1869868 |
-| 2 | `racha.pagar` | confeccao | [c4a55d084af0…](https://stellar.expert/explorer/testnet/tx/c4a55d084af0caa5c6602369417538926bd6900499fe604cff3d27c38b0cb0dc) | 0.0009813 |
-| 3 | `racha.pagar` | confeccao | [9909b305520d…](https://stellar.expert/explorer/testnet/tx/9909b305520dac1a5c825b2aa13339ef1ac37928447e24fc0187e3284ca55838) | 0.0009813 |
-| 4 | `racha.liquidar` | psp | [fb5231c9425c…](https://stellar.expert/explorer/testnet/tx/fb5231c9425c5552dbdddf01cb71d50425b469743eaec784f7ec4cdfb1725b52) | 0.0435935 |
-| 5 | `racha.emitir` | confeccao | [8aa0418a293e…](https://stellar.expert/explorer/testnet/tx/8aa0418a293eefb4ada436d7acdd71271316762e08f647f626eb27d3ab3209a5) | 0.1869868 |
-| 6 | `racha.pagar` | loja | [66a81d59b88f…](https://stellar.expert/explorer/testnet/tx/66a81d59b88feb0534d92079f3aa9b23c235c698e3e62a0e456349098140d014) | 0.0009813 |
-| 7 | `racha.liquidar` | psp | [8a412982efbc…](https://stellar.expert/explorer/testnet/tx/8a412982efbc760ada890c00f8d9c94a5f474e4e09e690829592338304dd19d6) | 0.0437771 |
-| 8 | `racha.emitir` | fiacao | [ba23e2518af9…](https://stellar.expert/explorer/testnet/tx/ba23e2518af9df2fddb08387430df6d7a1f0793ceaa77c7896d3e1624e561fa8) | 0.1869868 |
-| 9 | `racha.pagar (falhou na rede)` | loja | [97e42d99a0ce…](https://stellar.expert/explorer/testnet/tx/97e42d99a0ce58f1bf2a6b92e2819d3370e6f8abd9963bc77b3f3276b74925a0) | 0.0008768 |
-| 10 | `racha.cancelar` | fiacao | [b5e48616b3e0…](https://stellar.expert/explorer/testnet/tx/b5e48616b3e09d035d074ff4ef9725b55482518bedafd50f1c2517b8299a10c1) | 0.0013860 |
-| 11 | `racha.emitir` | fiacao | [e2b429f8354f…](https://stellar.expert/explorer/testnet/tx/e2b429f8354fb81414e27bb68edc961301414e219ba59eda6dc9e76e0867ec63) | 0.1869868 |
-| 12 | `racha.pagar` | confeccao | [891405197261…](https://stellar.expert/explorer/testnet/tx/891405197261c3257db54467b2d2c416f3e5070bdb8eea798563ff5ae434b007) | 0.0009813 |
-| 13 | `racha.cancelar` | fiacao | [f96323172d40…](https://stellar.expert/explorer/testnet/tx/f96323172d40a80bd03eca6db433080a2faa19519d6edb8cb9d2dda9b98e66c2) | 0.0018531 |
-| 14 | `racha.emitir` | fiacao | [ad514a18547e…](https://stellar.expert/explorer/testnet/tx/ad514a18547e6e268d33dabc5cc56977bcbd7214cdb785f2483468ea7cf0bc3b) | 0.1244347 |
-| 15 | `racha.pagar` | confeccao | [ea620a7545b8…](https://stellar.expert/explorer/testnet/tx/ea620a7545b89c462047872d53da24bdd3af09ea477fa8b32d84deae8aaf0b79) | 0.0009813 |
-| 16 | `racha.liquidar` | psp | [2f35fff61274…](https://stellar.expert/explorer/testnet/tx/2f35fff61274d4cbfcd069490c522f495c551681ea1f96348c7ca4c0bb087588) | 0.0026514 |
-| 17 | `racha.emitir` | atacado | [74c1c4e9ceda…](https://stellar.expert/explorer/testnet/tx/74c1c4e9cedaeabbde6242cc77111dd775cf67bfc1b0e5674fb79f8f270af0fc) | 0.1872961 |
-| 18 | `racha.pagar` | loja | [c48e4abbf33a…](https://stellar.expert/explorer/testnet/tx/c48e4abbf33ab4ba46d80a197b7f90e5e6c37cefae68f74c28fddffdc1086519) | 0.0009813 |
-| 19 | `racha.liquidar` | psp | [b6e006ef7f18…](https://stellar.expert/explorer/testnet/tx/b6e006ef7f18f3f28ee19d0d3219c1190d2de2ca2088735dc187955b3b8564f5) | 0.0026514 |
-| 20 | `racha.emitir` | fiacao | [05fa2ea810eb…](https://stellar.expert/explorer/testnet/tx/05fa2ea810eb20ac58f66ddc5eab42b404b1b5113faf4b991e11584e5aba3f9c) | 0.1874702 |
-| 21 | `racha.cancelar` | fiacao | [49e2c0aecbd7…](https://stellar.expert/explorer/testnet/tx/49e2c0aecbd7280dea2e5655dd1f1cf85b1400843e58a2381183654c2c25665b) | 0.0013873 |
+| 1 | `racha.emitir` | fiacao | [a1c5d936f4ff…](https://stellar.expert/explorer/testnet/tx/a1c5d936f4ff0791a3f7831cb7d3a77d3a48383772407cacaa3a924e98c498f1) | 0.1965392 |
+| 2 | `racha.pagar` | confeccao | [90654aefaf2c…](https://stellar.expert/explorer/testnet/tx/90654aefaf2c58276626c61dedc6a2eccad80fa946386537c01316df57aa1207) | 0.0009821 |
+| 3 | `racha.pagar` | confeccao | [a94fb06422dc…](https://stellar.expert/explorer/testnet/tx/a94fb06422dcdfc9bda09637c3ee6e1675f1a87e8e880d21e717b6cdcb5493a9) | 0.0009822 |
+| 4 | `racha.liquidar` | psp | [7c6f48447435…](https://stellar.expert/explorer/testnet/tx/7c6f48447435b36518db51759a80eb6ce8035bde468f61702e8c61f9acda7141) | 0.0448249 |
+| 5 | `racha.emitir` | confeccao | [d7da539aa554…](https://stellar.expert/explorer/testnet/tx/d7da539aa5543dc0db3be58f3a957c775c840ca4e64665ca28573b7ee8c557b6) | 0.1966182 |
+| 6 | `racha.pagar` | loja | [f112aba75c46…](https://stellar.expert/explorer/testnet/tx/f112aba75c4650047a2793b2fb0e608bfe034570a4e1ec5f4c36238a8679860b) | 0.0009822 |
+| 7 | `racha.liquidar` | psp | [c7552a6000f8…](https://stellar.expert/explorer/testnet/tx/c7552a6000f85700a2227df365b0b328cc7c511bd4215a0fd2ddd7bc432315f5) | 0.0450084 |
+| 8 | `racha.emitir` | fiacao | [2bd46ecde0a1…](https://stellar.expert/explorer/testnet/tx/2bd46ecde0a154ae7ce4bc9b6a37786ddb881a30eeb693f75bf9d4adcb103786) | 0.1966182 |
+| 9 | `racha.pagar (falhou na rede)` | loja | [f37eac670ef1…](https://stellar.expert/explorer/testnet/tx/f37eac670ef1440b41de33cf672a5ace860c81aea7684f886ca000bf0642241f) | 0.0008777 |
+| 10 | `racha.cancelar` | fiacao | [072fae622518…](https://stellar.expert/explorer/testnet/tx/072fae622518d2f5af2a9b5a4d522bd1ad0676bf11bea8944b7b5ed96007ae41) | 0.0014105 |
+| 11 | `racha.emitir` | fiacao | [ee405450ce05…](https://stellar.expert/explorer/testnet/tx/ee405450ce058c6f7a22b8641dd84783edaf536fba6d049ca3390e0f992d931e) | 0.1966182 |
+| 12 | `racha.pagar` | confeccao | [66ae26d82ca2…](https://stellar.expert/explorer/testnet/tx/66ae26d82ca256856104a5b1774e3dfd1e334a3b3243324d517164ba8da12ac7) | 0.0009821 |
+| 13 | `racha.cancelar` | fiacao | [db5095d828a0…](https://stellar.expert/explorer/testnet/tx/db5095d828a090d550b7380c091d00d53bdbfccfb30305a6d68c06e418ee0cee) | 0.0018776 |
+| 14 | `racha.emitir` | fiacao | [6e2e77390453…](https://stellar.expert/explorer/testnet/tx/6e2e7739045325b4acdfe62197299db2366c5e111514cfb97f51d8269bb21592) | 0.1322201 |
+| 15 | `racha.pagar` | confeccao | [e9e2083778a1…](https://stellar.expert/explorer/testnet/tx/e9e2083778a1b0a862afcd97c451304c73cad215073145ecff09e5c12f7e10e3) | 0.0009822 |
+| 16 | `racha.liquidar` | psp | [0bf8a5a53b50…](https://stellar.expert/explorer/testnet/tx/0bf8a5a53b509083c3d2f3de1b3f2702b74775bc0b7dde9a3d43a6a0ffb33bf6) | 0.0026744 |
+| 17 | `racha.emitir` | atacado | [8ed859758625…](https://stellar.expert/explorer/testnet/tx/8ed8597586255b2dc34414d8bc71832d806e73e0ca107756e895a0345ea38556) | 0.1966182 |
+| 18 | `racha.pagar` | loja | [ba9ed940d0f1…](https://stellar.expert/explorer/testnet/tx/ba9ed940d0f1475bbb4f1a9872a83c6c8779aa075b9d24069c8d0d35986fc3a8) | 0.0009822 |
+| 19 | `racha.liquidar` | psp | [6b654bb1b65e…](https://stellar.expert/explorer/testnet/tx/6b654bb1b65e0b0db449958176210bcc9590be0d34c6c5d20e777d816ee87607) | 0.0026744 |
+| 20 | `racha.emitir` | fiacao | [5c2a933edd9e…](https://stellar.expert/explorer/testnet/tx/5c2a933edd9e3bf9c56e97d4cda1abd6b61e3e2ae5feee15a31ff677b4ccb538) | 0.1967923 |
+| 21 | `racha.cancelar` | fiacao | [a011138fc1e9…](https://stellar.expert/explorer/testnet/tx/a011138fc1e97744faf8fac303775ff9886d2ba48edeb8a65cc672ccf8610dfa) | 0.0014105 |
 
 Antes da demonstração: [implantação, ligação e autorização do roteador](evidencias/grafo/implantar.log). Durante, a virada para 2027 (`ctg upgrade regras`) foi assinada pelo fisco; as taxas dela estão em [`CUSTOS.md`](CUSTOS.md). Depois, a demonstração rodou de novo no mesmo grafo, voltando as regras a 2026 antes de virar outra vez ([registro](evidencias/demo/demo-de-novo.log)), e o `implantar.sh` rodou de novo sobre o grafo e não reimplantou nada ([registro](evidencias/grafo/implantar-depois-da-demo.log)).
 
