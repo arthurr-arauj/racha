@@ -14,8 +14,9 @@ const rede = JSON.parse(readFileSync(new URL("./racha.testnet.json", import.meta
 };
 
 // Ano das alíquotas do contrato de regras: a v2 (2027) é a feature "v2" do mesmo crate. O
-// grafo na testnet já virou para 2027 (`ctg upgrade regras`); a implantação do zero começa
-// em 2026 (RACHA_VIGENCIA=2026 em scripts/implantar.sh) e vira na demonstração.
+// grafo na testnet já virou para 2027 (`ctg upgrade regras`). O scripts/implantar.sh escolhe:
+// num grafo novo, 2026 (a demonstração vira para 2027); sobre um grafo existente, a vigência
+// lida na rede, para comparar o mesmo código.
 const VIGENCIA = process.env.RACHA_VIGENCIA ?? "2027";
 
 const wasm = (nome: string) => `./target/wasm32v1-none/release/${nome}.wasm`;
