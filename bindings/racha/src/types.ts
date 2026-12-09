@@ -57,7 +57,8 @@ export const Erro = {
    */
   15 : { message: "CobrancaDiferente" },
   /**
-   * O imposto destacado numa linha difere do calculado pela alíquota em 1 centavo ou mais por item.
+   * O imposto destacado numa linha difere do calculado pela alíquota mais que o arredondamento
+   * da NF-e permite (meio centavo por item, e nunca mais que 10% do imposto da linha).
    */
   16 : { message: "ImpostoDivergente" },
   /**
@@ -67,7 +68,15 @@ export const Erro = {
   /**
    * O contrato de regras não tem alíquotas para o ano da nota.
    */
-  18 : { message: "AnoSemAliquota" }
+  18 : { message: "AnoSemAliquota" },
+  /**
+   * O contrato de regras recusou a consulta por outro motivo.
+   */
+  19 : { message: "RegrasRecusaram" },
+  /**
+   * A nota, já cobrada antes (e cancelada), volta com outra data de emissão.
+   */
+  20 : { message: "EmissaoDiferente" }
 }
 
 export interface Erro {
@@ -131,6 +140,10 @@ export interface EmitidaEvent {
     cbs?: bigint;
     ibs?: bigint;
     total?: bigint;
+    /**
+     * As linhas da nota, como o fornecedor as informou (para a auditoria do fisco).
+     */
+    linhas?: Array<Linha>;
   };
 }
 
@@ -219,6 +232,16 @@ export interface LiquidadaEvent {
     compensado_cbs?: bigint;
     compensado_ibs?: bigint;
   };
+}
+
+/**
+ * O que o roteador guarda sobre cada nota de cada fornecedor: a última cobrança dela, a data de
+ * emissão com que foi cobrada e se ela está livre (a cobrança foi cancelada).
+ */
+export interface IndiceNota {
+  cobranca: bigint;
+  emissao: bigint;
+  livre: boolean;
 }
 
 /**

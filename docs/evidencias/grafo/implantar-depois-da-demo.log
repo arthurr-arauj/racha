@@ -1,16 +1,16 @@
 == Compilação (regras com as alíquotas de 2027)
   regras: mesmo código do grafo implantado (4331c38d)
   apuracao: mesmo código do grafo implantado (1592c912)
-  racha: mesmo código do grafo implantado (485a5591)
+  racha: mesmo código do grafo implantado (e1aa4785)
 ℹ Network: testnet (flag)
 ✔ Deploy complete
 
 ℹ [skipped] regras — already deployed on testnet
-ℹ   Contract ID: CDNKG7Y2AA2T2DZIVWLMHZZWZ3L2ZR3NMHZRDP424UXJUWFQB57VH527
+ℹ   Contract ID: CDFMFS6B2XP67GU3WS3E57VLVYNGLXI67H2WONEOYTOX7TSFTPVOYPNE
 ℹ [skipped] apuracao — already deployed on testnet
-ℹ   Contract ID: CC55LOGXQ5WCK4MVOBZJUDPKQZAIUASUMNMT4E2YJXPT2G2OM62UMR52
+ℹ   Contract ID: CB647FNVNNEYKUMX2GSZXPRXV5BWP55TTU6LRH3HAGV4SYENWBSF55ZR
 ℹ [skipped] racha — already deployed on testnet
-ℹ   Contract ID: CDVRLKDHJ4JV3UFLRTJL7RJ3SIWVYW746RWCH4M42FOKDNIN6QPWJY4L
+ℹ   Contract ID: CDAFUGURKILATFJXQ3DEEJHBNUHXBCP7ZILQP2YQ32JUP7Y6PUXGTWGR
 ℹ Artifacts updated: caatinga.artifacts.json
 ℹ Network: testnet (flag)
 ✔ Wire complete
@@ -19,7 +19,7 @@
 ℹ   racha.ligado
 ℹ   regras.admin
 ℹ   apuracao.admin
-== O emissor autoriza o roteador CDVRLKDHJ4JV3UFLRTJL7RJ3SIWVYW746RWCH4M42FOKDNIN6QPWJY4L a guardar TREAL
+== O emissor autoriza o roteador CDAFUGURKILATFJXQ3DEEJHBNUHXBCP7ZILQP2YQ32JUP7Y6PUXGTWGR a guardar TREAL
   autorizado: true
 ℹ Network: testnet (flag)
 ✔ apuracao.e_psp
@@ -33,21 +33,21 @@
 ℹ Network: testnet (flag)
 ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
 ℹ ────────  ───────────  ─────────  ────────  ────────  ────────────────
-ℹ regras    CDNKG…H527   4331c38d   ✓         fresh     —
-ℹ apuracao  CC55L…MR52   1592c912   ✓         fresh     —
-ℹ racha     CDVRL…JY4L   485a5591   ✓         fresh     regras, apuracao
+ℹ regras    CDFMF…YPNE   4331c38d   ✓         fresh     —
+ℹ apuracao  CB647…55ZR   1592c912   ✓         fresh     —
+ℹ racha     CDAFU…TWGR   e1aa4785   ✓         fresh     regras, apuracao
 ℹ Network: testnet (flag)
 ℹ Inspect: racha
-ℹ Contract ID: CDVRLKDHJ4JV3UFLRTJL7RJ3SIWVYW746RWCH4M42FOKDNIN6QPWJY4L
-ℹ Artifact WASM hash: 485a55913d3165e51b3754754fffbafb670e996eb3956f69c77d101d26a0a7e8
-ℹ Deployed at: 2026-12-09T05:18:52.946Z
-ℹ History entries: 9
+ℹ Contract ID: CDAFUGURKILATFJXQ3DEEJHBNUHXBCP7ZILQP2YQ32JUP7Y6PUXGTWGR
+ℹ Artifact WASM hash: e1aa478560ed0f1aa8afbf52b8bbbd336c7826ea4b6db7c8a6a374b8d6f877b5
+ℹ Deployed at: 2026-12-09T16:11:08.293Z
+ℹ History entries: 10
 ℹ On-chain: reachable — Contract interface reachable on network.
 ℹ Local WASM: matches artifact
-ℹ   Local hash: 485a55913d3165e51b3754754fffbafb670e996eb3956f69c77d101d26a0a7e8
+ℹ   Local hash: e1aa478560ed0f1aa8afbf52b8bbbd336c7826ea4b6db7c8a6a374b8d6f877b5
 ℹ Dependencies: regras, apuracao
 == Código na rede (stellar contract fetch) contra o artefato
   regras: 4331c38d na rede, igual ao artefato
   apuracao: 1592c912 na rede, igual ao artefato
-  racha: 485a5591 na rede, igual ao artefato
+  racha: e1aa4785 na rede, igual ao artefato
 saida=0

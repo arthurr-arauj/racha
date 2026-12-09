@@ -1,9 +1,9 @@
-# Custos do Racha na testnet (2026-12-09T05:27Z)
+# Custos do Racha na testnet (2026-12-09T16:21Z)
 
 ## 1. ctg estimate deploy
-regras 403121
-apuracao 403130
-racha 1085464
+regras 416749
+apuracao 416758
+racha 1122708
 
 ## 2. Implantação, ligação e atualização (taxa cobrada)
 implantador b633a747 4344792 invoke_host_function UploadContractWasm
@@ -63,6 +63,10 @@ implantador e063bc5a 346801 invoke_host_function CreateContractV2
 implantador 62038591 346810 invoke_host_function CreateContractV2
 implantador 87ab163e 25873534 invoke_host_function UploadContractWasm
 implantador ed7b293e 196417265 invoke_host_function CreateContractV2
+implantador e6f9e676 357151 invoke_host_function CreateContractV2
+implantador df99bc65 357160 invoke_host_function CreateContractV2
+implantador 9ae00273 29778933 invoke_host_function UploadContractWasm
+implantador ab36d21d 225969095 invoke_host_function CreateContractV2
 fisco 4a1dc626 255932 invoke_host_function InvokeContract
 fisco e9742687 4346636 invoke_host_function UploadContractWasm
 fisco 36c7f091 3822 invoke_host_function InvokeContract
@@ -108,6 +112,13 @@ fisco f392b5a4 3829 invoke_host_function InvokeContract
 fisco 00b82f8c 3787 invoke_host_function InvokeContract
 fisco defb64c0 1553 invoke_host_function InvokeContract
 fisco 0da9561e 1549 invoke_host_function InvokeContract
+fisco 02828458 255509 invoke_host_function InvokeContract
+fisco a51f4215 3829 invoke_host_function InvokeContract
+fisco 64a30847 3829 invoke_host_function InvokeContract
+fisco 07b65fa6 3829 invoke_host_function InvokeContract
+fisco 52302588 3787 invoke_host_function InvokeContract
+fisco 0b470425 1553 invoke_host_function InvokeContract
+fisco 0e228cea 1549 invoke_host_function InvokeContract
 emissor d4ef1ef1 115821 invoke_host_function CreateContract
 emissor 70d30b45 225560 invoke_host_function InvokeContract
 emissor d7720dcb 224440 invoke_host_function InvokeContract
@@ -128,35 +139,37 @@ emissor a35b3ea6 3869 invoke_host_function InvokeContract
 emissor 21c0ef0a 218747 invoke_host_function InvokeContract
 emissor 56420d8e 218747 invoke_host_function InvokeContract
 emissor 0a45277f 3869 invoke_host_function InvokeContract
+emissor 33ee668d 225187 invoke_host_function InvokeContract
+emissor 63f8f07a 3869 invoke_host_function InvokeContract
 
 ## 3. Operações da demonstração (média da taxa cobrada)
-racha.cancelar 3 14849
-racha.emitir 7 1516336
-racha.liquidar 4 220894
-racha.pagar (falhou na rede) 1 8765
-racha.pagar 6 9809
+racha.cancelar 3 15207
+racha.emitir 7 1647816
+racha.liquidar 4 226987
+racha.pagar (falhou na rede) 1 8763
+racha.pagar 6 9808
 
 ## 4. Aluguel na testnet e na rede principal
-testnet: 2278 stroops por KB, prazo mínimo 120960 ledgers, estado vivo médio 4998212541 de 7000000000 bytes
-rede principal: 1000 stroops por KB, prazo mínimo 2073600 ledgers, estado vivo médio 1620901490 de 3000000000 bytes
+testnet: 2357 stroops por KB, prazo mínimo 120960 ledgers, estado vivo médio 5018516251 de 7000000000 bytes
+rede principal: 1000 stroops por KB, prazo mínimo 2073600 ledgers, estado vivo médio 1547455754 de 3000000000 bytes
 operacao taxa aluguel estimativa_na_rede_principal
-racha.emitir 1516208 1506683 1332337
-racha.pagar 9809 0 9809
-racha.pagar 9810 0 9810
-racha.liquidar 414783 396299 366419
-racha.emitir 1516208 1506683 1332337
-racha.pagar 9810 0 9810
-racha.liquidar 416619 396299 368255
-racha.emitir 1516208 1506683 1332337
-racha.cancelar 13292 7597 9029
-racha.emitir 1516208 1506683 1332337
-racha.pagar 9809 0 9809
-racha.cancelar 17963 7597 13700
-racha.emitir 1516208 1506683 1332337
-racha.pagar 9810 0 9810
-racha.liquidar 26088 7597 21825
-racha.emitir 1516208 1506683 1332337
-racha.pagar 9810 0 9810
-racha.liquidar 26088 7597 21825
-racha.emitir 1517107 1506683 1333236
-racha.cancelar 13292 7597 9029
+racha.emitir 1718844 1708757 1460029
+racha.pagar 9808 0 9808
+racha.pagar 9808 0 9808
+racha.liquidar 426741 408259 364904
+racha.emitir 1718844 1708757 1460029
+racha.pagar 9808 0 9808
+racha.liquidar 428577 408259 366740
+racha.emitir 1718844 1708757 1460029
+racha.cancelar 13644 7827 9137
+racha.emitir 1718844 1708757 1460029
+racha.pagar 9808 0 9808
+racha.cancelar 18316 7827 13809
+racha.emitir 1216674 1206579 1033921
+racha.pagar 9808 0 9808
+racha.liquidar 26316 7827 21809
+racha.emitir 1718844 1708757 1460029
+racha.pagar 9808 0 9808
+racha.liquidar 26316 7827 21809
+racha.emitir 1723822 1712390 1464457
+racha.cancelar 13661 7844 9144
