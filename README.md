@@ -64,7 +64,7 @@ O TREAL é um ativo clássico da Stellar cujo emissor exige autorização para c
 | `racha` | [`CB6JHHWNHBTTYKDIGDGULFEB6APWFZOK6FLCI5JF3HQGA6FBPH3IU2XY`](https://stellar.expert/explorer/testnet/contract/CB6JHHWNHBTTYKDIGDGULFEB6APWFZOK6FLCI5JF3HQGA6FBPH3IU2XY) |
 | TREAL (SAC) | [`CBCDGYWF2PPEQNH2ZY4Z564O4ONHBU34QW2TXCJRDYYFJMXK4ZPYBCTW`](https://stellar.expert/explorer/testnet/contract/CBCDGYWF2PPEQNH2ZY4Z564O4ONHBU34QW2TXCJRDYYFJMXK4ZPYBCTW) |
 
-Estado completo em [`caatinga.artifacts.json`](caatinga.artifacts.json) (com o histórico das `regras`, de 2026 para 2027) e as contas públicas em [`racha.testnet.json`](racha.testnet.json). Transações da demonstração em [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md). O vídeo foi gravado no grafo anterior, que continua na testnet com o mesmo TREAL: endereços, transações e registros em [`docs/evidencias/grafo-do-video`](docs/evidencias/grafo-do-video/DEMO_TXS.md).
+Estado completo em [`caatinga.artifacts.json`](caatinga.artifacts.json) (com o histórico das `regras`, de 2026 para 2027) e as contas públicas em [`racha.testnet.json`](racha.testnet.json). Transações da demonstração em [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md). O vídeo mostra a demonstração registrada deste grafo, com as mesmas transações do `DEMO_TXS.md`. A primeira versão do vídeo foi gravada num grafo anterior (commit ef54331), que continua na testnet; os endereços, as transações e os registros dele ficam em [`docs/evidencias/grafo-anterior`](docs/evidencias/grafo-anterior/DEMO_TXS.md).
 
 ## Como o Caatinga foi usado
 

@@ -1,6 +1,6 @@
-# Grafo do vídeo: transações da demonstração
+# Grafo anterior: transações da demonstração
 
-O vídeo foi gravado neste grafo, o anterior ao do README. Ele continua na testnet, com o mesmo TREAL:
+A primeira versão do vídeo foi gravada neste grafo, anterior ao do README (o vídeo atual mostra a demonstração do grafo do README). Ele continua na testnet, com o mesmo TREAL:
 
 | | Endereço |
 |---|---|
