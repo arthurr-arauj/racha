@@ -2,6 +2,7 @@
 extern crate std;
 
 use crate::{Aliquotas, Categoria, Erro, Regras, RegrasClient};
+use soroban_sdk::testutils::storage::Instance as _;
 use soroban_sdk::testutils::{Address as _, Deployer as _, Ledger as _, MockAuth, MockAuthInvoke};
 use soroban_sdk::{Address, Env, IntoVal};
 
@@ -45,6 +46,31 @@ fn aliquotas_de_2027_na_v2() {
     // O ano anterior continua na tabela, para as notas emitidas nele.
     assert_eq!(regras.aliquotas(&Categoria::Padrao, &2026), Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 });
     assert_eq!(regras.try_aliquotas(&Categoria::Padrao, &2028), Err(Ok(Erro::AnoSemAliquota)));
+}
+
+// O renovar e o upgrade também no código nativo (o deste commit, sem passar pelo WASM compilado),
+// nas duas versões: um defeito neles aparece no `cargo test` e no `cargo mutants` sem recompilar.
+#[test]
+fn renovar_e_upgrade_no_codigo_nativo() {
+    let env = Env::default();
+    env.ledger().with_mut(|l| l.min_persistent_entry_ttl = 1_100_000);
+    env.mock_all_auths();
+    let (regras, _) = nativo(&env);
+    let ttl = || env.as_contract(&regras.address, || env.storage().instance().get_ttl());
+    // Com 600.000 ledgers de vida, acima do limite (30 dias), o renovar não mexe.
+    env.ledger().with_mut(|l| l.sequence_number += 500_000);
+    let antes = ttl();
+    regras.renovar();
+    assert_eq!(ttl(), antes);
+    // Com 500.000, abaixo do limite, ele leva a instância a 60 dias.
+    env.ledger().with_mut(|l| l.sequence_number += 100_000);
+    regras.renovar();
+    assert!(ttl() >= 1_000_000, "instância: {}", ttl());
+    // O upgrade troca o código: depois dele, as regras respondem com a tabela da outra versão.
+    let (outra, vigencia) = if cfg!(feature = "v2") { (v1::WASM, 2026) } else { (v2::WASM, 2027) };
+    let nova = env.deployer().upload_contract_wasm(outra);
+    regras.upgrade(&nova);
+    assert_eq!(regras.vigencia(), vigencia);
 }
 
 #[test]

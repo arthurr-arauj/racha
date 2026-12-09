@@ -69,6 +69,8 @@ R~racha~    let janeiro_ou_fevereiro = mes_desde_marco >= 10;~    let janeiro_ou
 R~racha~            Some(_) => {}~            Some(_) => {\n                if agora.saturating_sub(emissao) > PRAZO_EMISSAO {\n                    return Err(Erro::EmissaoForaDoPrazo);\n                }\n            }~janela de 90 dias também na nota cancelada
 R~racha~const ANO_SEM_ALIQUOTA_NAS_REGRAS: u32 = 1;~const ANO_SEM_ALIQUOTA_NAS_REGRAS: u32 = 2;~recusa das regras com o erro trocado
 R~racha~        Emitida { id, fornecedor, comprador, nfe, emissao, fuso, vencimento, vigencia: ano, valor, cbs, ibs, total, linhas }.publish(&env);~~emissão sem evento
+R~racha~        Paga { id, quantia, pago: c.pago }.publish(&env);~~pagamento sem evento
+R~racha~        Cancelada { id, devolvido }.publish(&env);~~cancelamento sem evento
 R~racha~            compensado_cbs: compensado.cbs,~            compensado_cbs: 0,~evento da liquidação sem o compensado
 R~racha~        if fornecedor == comprador {~        if false {~aceita fornecedor igual ao comprador
 R~racha~        if vencimento <= agora {~        if vencimento < agora {~aceita vencer agora

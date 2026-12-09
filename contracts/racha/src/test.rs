@@ -1,7 +1,7 @@
 #![cfg(test)]
 extern crate std;
 
-use crate::{ano_da_nota, Categoria, Chave, Cobranca, Emitida, Erro, Estado, Linha, Liquidacao, Liquidada, Racha, RachaClient, Tributos};
+use crate::{ano_da_nota, Cancelada, Categoria, Chave, Cobranca, Emitida, Erro, Estado, Linha, Liquidacao, Liquidada, Paga, Racha, RachaClient, Tributos};
 use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
 use soroban_sdk::testutils::{Address as _, Events as _, IssuerFlags, Ledger as _, MockAuth, MockAuthInvoke};
 use soroban_sdk::token::{StellarAssetClient, TokenClient};
@@ -1352,6 +1352,22 @@ fn regras_que_recusam_por_outro_motivo() {
     // Uma recusa das regras que não é a falta do ano não aparece como "ano sem alíquota".
     let r = outro.try_emitir(&forn, &comp, &t.nfe(1), &AGORA, &BRASILIA, &(AGORA + DIA), &linhas);
     assert_eq!(r, Err(Ok(Erro::RegrasRecusaram)));
+}
+
+#[test]
+fn eventos_do_pagamento_e_do_cancelamento() {
+    let t = setup();
+    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+    let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+    let eventos = || t.env.events().all().filter_by_contract(&t.racha.address);
+    // Cada parte paga publica quanto entrou e quanto a cobrança já tem.
+    t.pagar(id, 300 * UM);
+    assert_eq!(eventos(), std::vec![Paga { id, quantia: 300 * UM, pago: 300 * UM }.to_xdr(&t.env, &t.racha.address)]);
+    t.pagar(id, 200 * UM);
+    assert_eq!(eventos(), std::vec![Paga { id, quantia: 200 * UM, pago: 500 * UM }.to_xdr(&t.env, &t.racha.address)]);
+    // O cancelamento publica quanto voltou ao comprador.
+    t.racha.cancelar(&id, &forn);
+    assert_eq!(eventos(), std::vec![Cancelada { id, devolvido: 500 * UM }.to_xdr(&t.env, &t.racha.address)]);
 }
 
 #[test]

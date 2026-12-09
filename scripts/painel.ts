@@ -71,10 +71,19 @@ for (const empresa of empresas) {
 const guardado = cobrancas
   .filter((c) => ["Aberta", "Parcial", "Quitada"].includes(c.estado.tag))
   .reduce((soma, c) => soma + c.pago, 0n);
-const paradas = cobrancas.filter((c) => c.estado.tag === "Quitada");
+// Uma cobrança quitada espera a liquidação normalmente por até 7 dias (o prazo em que o comprador
+// não pode desfazê-la, por exemplo enquanto o emissor não autoriza o fornecedor); só a que passou
+// disso é uma pendência do PSP. O relógio é o da máquina, e a quitação, o do ledger.
+const PRAZO_DE_LIQUIDACAO = 7n * 86_400n;
+const agora = BigInt(Math.floor(Date.now() / 1000));
+const quitadas = cobrancas.filter((c) => c.estado.tag === "Quitada");
+const paradas = quitadas.filter((c) => agora - c.quitada_em > PRAZO_DE_LIQUIDACAO);
 console.log(`guardado nas cobranças abertas, parciais e quitadas: ${treal(guardado)} TREAL`);
+if (quitadas.length > paradas.length) {
+  console.log(`quitadas no prazo de liquidação (7 dias): ${quitadas.filter((c) => !paradas.includes(c)).map((c) => c.id).join(", ")}`);
+}
 if (!ligado.result || paradas.length > 0) {
-  console.error(`✗ ${!ligado.result ? "o roteador não está ligado ao grafo" : `cobranças quitadas sem liquidação: ${paradas.map((c) => c.id).join(", ")}`}`);
+  console.error(`✗ ${!ligado.result ? "o roteador não está ligado ao grafo" : `cobranças quitadas há mais de 7 dias sem liquidação: ${paradas.map((c) => c.id).join(", ")}`}`);
   process.exit(1);
 }
-console.log("✓ ligações conferidas e nenhuma cobrança quitada esperando liquidação");
+console.log("✓ ligações conferidas e nenhuma cobrança quitada há mais de 7 dias sem liquidação");
