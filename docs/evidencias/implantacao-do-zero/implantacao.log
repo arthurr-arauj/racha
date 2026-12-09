@@ -1,23 +1,23 @@
-clone em /tmp/racha-zero.MlYmlN/racha, commit e234a58
-✅ Key saved with alias implantador in "/tmp/racha-zero.MlYmlN/config/stellar/identity/implantador.toml"
+clone em /tmp/racha-zero.pF604N/racha, commit 462a559
+✅ Key saved with alias implantador in "/tmp/racha-zero.pF604N/config/stellar/identity/implantador.toml"
 ✅ Account implantador funded on "Test SDF Network ; September 2015"
-✅ Key saved with alias emissor in "/tmp/racha-zero.MlYmlN/config/stellar/identity/emissor.toml"
+✅ Key saved with alias emissor in "/tmp/racha-zero.pF604N/config/stellar/identity/emissor.toml"
 ✅ Account emissor funded on "Test SDF Network ; September 2015"
-✅ Key saved with alias fisco in "/tmp/racha-zero.MlYmlN/config/stellar/identity/fisco.toml"
+✅ Key saved with alias fisco in "/tmp/racha-zero.pF604N/config/stellar/identity/fisco.toml"
 ✅ Account fisco funded on "Test SDF Network ; September 2015"
-✅ Key saved with alias psp in "/tmp/racha-zero.MlYmlN/config/stellar/identity/psp.toml"
+✅ Key saved with alias psp in "/tmp/racha-zero.pF604N/config/stellar/identity/psp.toml"
 ✅ Account psp funded on "Test SDF Network ; September 2015"
-✅ Key saved with alias rfb in "/tmp/racha-zero.MlYmlN/config/stellar/identity/rfb.toml"
+✅ Key saved with alias rfb in "/tmp/racha-zero.pF604N/config/stellar/identity/rfb.toml"
 ✅ Account rfb funded on "Test SDF Network ; September 2015"
-✅ Key saved with alias cgibs in "/tmp/racha-zero.MlYmlN/config/stellar/identity/cgibs.toml"
+✅ Key saved with alias cgibs in "/tmp/racha-zero.pF604N/config/stellar/identity/cgibs.toml"
 ✅ Account cgibs funded on "Test SDF Network ; September 2015"
-✅ Key saved with alias fiacao in "/tmp/racha-zero.MlYmlN/config/stellar/identity/fiacao.toml"
+✅ Key saved with alias fiacao in "/tmp/racha-zero.pF604N/config/stellar/identity/fiacao.toml"
 ✅ Account fiacao funded on "Test SDF Network ; September 2015"
-✅ Key saved with alias confeccao in "/tmp/racha-zero.MlYmlN/config/stellar/identity/confeccao.toml"
+✅ Key saved with alias confeccao in "/tmp/racha-zero.pF604N/config/stellar/identity/confeccao.toml"
 ✅ Account confeccao funded on "Test SDF Network ; September 2015"
-✅ Key saved with alias loja in "/tmp/racha-zero.MlYmlN/config/stellar/identity/loja.toml"
+✅ Key saved with alias loja in "/tmp/racha-zero.pF604N/config/stellar/identity/loja.toml"
 ✅ Account loja funded on "Test SDF Network ; September 2015"
-✅ Key saved with alias atacado in "/tmp/racha-zero.MlYmlN/config/stellar/identity/atacado.toml"
+✅ Key saved with alias atacado in "/tmp/racha-zero.pF604N/config/stellar/identity/atacado.toml"
 ✅ Account atacado funded on "Test SDF Network ; September 2015"
 implantador (conta nova)
 emissor (conta nova)
@@ -29,7 +29,7 @@ fiacao (conta nova)
 confeccao (conta nova)
 loja (conta nova)
 atacado (conta nova)
-== Emissor GCXABT5KJADZX64EKY7TUCMNA5PRCPEH2MFNTLUFGULBCUN5G7XCMC2T: autorização obrigatória e revogável
+== Emissor GBYXY2JOKWUXXYQ5AIUYZXZOBKF6MJ32QIS5QO2DESYKG7YQCYEC4FID: autorização obrigatória e revogável
 == Trustlines e autorizações
   rfb: trustline aberta e autorizada
   cgibs: trustline aberta e autorizada
@@ -41,7 +41,7 @@ atacado (conta nova)
   confeccao: +5000 TREAL
   loja: +5000 TREAL
 == Contrato do ativo (SAC)
-  TREAL: CAJE6FZ677DPJJJNXL7K3N3HLLVC4H5SOK6SG6MPTYP6B4FX3EA5S3CS
+  TREAL: CCJGX6WHN724XULOMFYDYC3RPNCDHEOIMKPHASGYKEIRKAC4ARJK2G3O
   gravado em racha.testnet.json
 == As contas de racha.testnet.json não são as do grafo do caatinga.artifacts.json (outro fisco
    ou outro TREAL): implantando um grafo novo, com endereços novos
@@ -49,11 +49,11 @@ atacado (conta nova)
 ℹ Network: testnet (flag)
 ✔ Deploy complete
 ℹ [deployed] regras
-ℹ   Contract ID: CDLED7WER4QDQRK4WZB7DZIEQT67GRI4WO6VI72DFD67ETRO7D7HZAX3
+ℹ   Contract ID: CAHKBHLB3T2KJOPNVC2VVHI4EF34SYHRD4ANSIAUUPPVW74U3CLVSSYO
 ℹ [deployed] apuracao
-ℹ   Contract ID: CAUDT4LANE43RFZDWGWPAAVLX75AUBDLZTBZ7UWI3YD435GQWVQBWEWO
+ℹ   Contract ID: CDMFNTBC6NO5TQJOXZUQCM3S4EQZCXMRQCGCCT7FAXKCOJ5WQ2OFGIXO
 ℹ [deployed] racha
-ℹ   Contract ID: CATR6KVMGMMUCKOMM64WCYQVTICXGR4APA6AI7HWOMAYPPU2S65QKXVG
+ℹ   Contract ID: CDL5FVKJR75L5EMD2EFX2CPTXBABJ6OPSIZ4TARU3JF56E2SOXRYGG5N
 ℹ Artifacts updated: caatinga.artifacts.json
 ✔ Bindings generated
 ℹ   regras → ./bindings/regras
@@ -68,7 +68,7 @@ atacado (conta nova)
 ℹ   racha.ligado
 ℹ   regras.admin
 ℹ   apuracao.admin
-== O emissor autoriza o roteador CATR6KVMGMMUCKOMM64WCYQVTICXGR4APA6AI7HWOMAYPPU2S65QKXVG a guardar TREAL
+== O emissor autoriza o roteador CDL5FVKJR75L5EMD2EFX2CPTXBABJ6OPSIZ4TARU3JF56E2SOXRYGG5N a guardar TREAL
   autorizado: true
 ℹ Network: testnet (flag)
 ✔ apuracao.e_psp
@@ -81,98 +81,103 @@ atacado (conta nova)
 ℹ Network: testnet (flag)
 ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
 ℹ ────────  ───────────  ─────────  ────────  ────────  ────────────────
-ℹ regras    CDLED…ZAX3   adeacab9   ✓         fresh     —
-ℹ apuracao  CAUDT…WEWO   d88dddb3   ✓         fresh     —
-ℹ racha     CATR6…KXVG   f692957a   ✓         fresh     regras, apuracao
+ℹ regras    CAHKB…SSYO   7fc492eb   ✓         fresh     —
+ℹ apuracao  CDMFN…GIXO   1592c912   ✓         fresh     —
+ℹ racha     CDL5F…GG5N   d0616b21   ✓         fresh     regras, apuracao
 ℹ Network: testnet (flag)
 ℹ Inspect: racha
-ℹ Contract ID: CATR6KVMGMMUCKOMM64WCYQVTICXGR4APA6AI7HWOMAYPPU2S65QKXVG
-ℹ Artifact WASM hash: f692957a327c64ccc88e7ba349744eaa024dff7ab581424243b63bbefbaa2c45
-ℹ Deployed at: 2026-12-09T02:32:02.614Z
-ℹ History entries: 8
+ℹ Contract ID: CDL5FVKJR75L5EMD2EFX2CPTXBABJ6OPSIZ4TARU3JF56E2SOXRYGG5N
+ℹ Artifact WASM hash: d0616b21358b56766bcd6bf8d56166b3177afcbae939bad2180379b3a37c5686
+ℹ Deployed at: 2026-12-09T03:24:30.666Z
+ℹ History entries: 9
 ℹ On-chain: reachable — Contract interface reachable on network.
 ℹ Local WASM: matches artifact
-ℹ   Local hash: f692957a327c64ccc88e7ba349744eaa024dff7ab581424243b63bbefbaa2c45
+ℹ   Local hash: d0616b21358b56766bcd6bf8d56166b3177afcbae939bad2180379b3a37c5686
 ℹ Dependencies: regras, apuracao
 == Código na rede (stellar contract fetch) contra o artefato
-  regras: adeacab9 na rede, igual ao artefato
-  apuracao: d88dddb3 na rede, igual ao artefato
-  racha: f692957a na rede, igual ao artefato
-Racha na testnet: roteador CATR6KVMGMMUCKOMM64WCYQVTICXGR4APA6AI7HWOMAYPPU2S65QKXVG, TREAL CAJE6FZ677DPJJJNXL7K3N3HLLVC4H5SOK6SG6MPTYP6B4FX3EA5S3CS (bash 5.2.21(1)-release, 2026-12-09T02:32Z)
+  regras: 7fc492eb na rede, igual ao artefato
+  apuracao: 1592c912 na rede, igual ao artefato
+  racha: d0616b21 na rede, igual ao artefato
+Racha na testnet: roteador CDL5FVKJR75L5EMD2EFX2CPTXBABJ6OPSIZ4TARU3JF56E2SOXRYGG5N, TREAL CCJGX6WHN724XULOMFYDYC3RPNCDHEOIMKPHASGYKEIRKAC4ARJK2G3O (bash 5.2.21(1)-release, 2026-12-09T03:24Z)
 Alíquotas vigentes: 2026; padrão {"cbs_ppm":9000,"ibs_ppm":1000}
 
 == 1. A fiação vende 1.000 TREAL de fio à confecção
-  ✓ fiacao: racha.emitir → 1   tx e9586563…
+  ✓ fiacao: racha.emitir → 1   tx 7a244f1c…
     cobrança 1: Aberta, valor 1000, CBS 9, IBS 1, total 1010, pago 0, alíquotas de 2026
-  ✓ confeccao: racha.pagar → Parcial   tx 7e424636…
-  ✓ confeccao: racha.pagar → Quitada   tx 67336748…
-  ✓ psp: racha.liquidar → {cgibs:10000000,compensado:{cbs:0,ibs:0},fornecedor:10000000000,rfb:90000000}   tx 15df623d…
+  ✓ confeccao: racha.pagar → Parcial   tx 28afc5d3…
+  ✓ confeccao: racha.pagar → Quitada   tx fc87c48a…
+  ✓ psp: racha.liquidar → {cgibs:10000000,compensado:{cbs:0,ibs:0},fornecedor:10000000000,rfb:90000000}   tx a20ed89a…
   ✓ a fiação recebeu: 1000.00 TREAL
   ✓ a Receita recebeu de CBS: 9.00 TREAL
   ✓ o Comitê Gestor recebeu de IBS: 1.00 TREAL
   créditos da confecção: CBS 9 e IBS 1
 
 == 2. A confecção vende 2.000 TREAL de camisetas à loja; o crédito dela abate o imposto
-  ✓ confeccao: racha.emitir → 2   tx 2f4c3e63…
+  ✓ confeccao: racha.emitir → 2   tx c6b50bba…
     cobrança 2: Aberta, valor 2000, CBS 18, IBS 2, total 2020, pago 0, alíquotas de 2026
-  ✓ loja: racha.pagar → Quitada   tx bdbdb5a7…
-  ✓ psp: racha.liquidar → {cgibs:10000000,compensado:{cbs:90000000,ibs:10000000},fornecedor:20100000000,rfb:90000000}   tx d52b0e0f…
+  ✓ loja: racha.pagar → Quitada   tx e89ba7db…
+  ✓ psp: racha.liquidar → {cgibs:10000000,compensado:{cbs:90000000,ibs:10000000},fornecedor:20100000000,rfb:90000000}   tx 796c1f4f…
   ✓ a confecção recebeu (2.000 + 10.00 compensados): 2010.00 TREAL
   ✓ a Receita recebeu de CBS (18 - 9.00 de crédito): 9.00 TREAL
   ✓ o Comitê Gestor recebeu de IBS (2 - 1.00 de crédito): 1.00 TREAL
   créditos da confecção: CBS 0 e IBS 0; da loja: CBS 18 e IBS 2
 
 == 3a. Pagamento que falha na rede: a loja assina, e o emissor a suspende antes do envio
-  ✓ fiacao: racha.emitir → 3   tx 399e2d7d…
+  ✓ fiacao: racha.emitir → 3   tx bd08057b…
   ✓ loja assinou o pagamento de 303 TREAL (ainda não enviado)
   … o emissor suspende a loja no TREAL
-  ✓ falhou na rede (PagamentoRecusado), com a taxa cobrada (8784 stroops)   tx 22ba0a47…
+  ✓ falhou na rede com o erro #10 (PagamentoRecusado), lido do meta da transação, e a taxa cobrada (8781 stroops)   tx 1d6b5058…
     cobrança 3: Aberta, valor 300, CBS 2.7, IBS 0.3, total 303, pago 0, alíquotas de 2026
   … o emissor libera a loja de novo
-  ✓ fiacao: racha.cancelar → 0   tx 5cb2ba17…
+  ✓ fiacao: racha.cancelar → 0   tx 5e93ab62…
 
 == 3b. Nota cancelada com pagamento parcial: o comprador recebe de volta, e a nota é cobrada de novo
-  ✓ fiacao: racha.emitir → 4   tx 7aad79f1…
-  ✓ confeccao: racha.pagar → Parcial   tx f09730d7…
+  ✓ fiacao: racha.emitir → 4   tx 7f7a4656…
+  ✓ confeccao: racha.pagar → Parcial   tx 43a25d54…
     cobrança 4: Parcial, valor 500, CBS 4.5, IBS 0.5, total 505, pago 200, alíquotas de 2026
-  ✓ fiacao: racha.cancelar → 2000000000   tx e626e2b8…
+  ✓ fiacao: racha.cancelar → 2000000000   tx 05319d0b…
     cobrança 4: Cancelada, valor 500, CBS 4.5, IBS 0.5, total 505, pago 0, alíquotas de 2026
   ✓ a confecção terminou com o mesmo saldo: 0.00 TREAL
   … a fiação cobra a mesma nota outra vez (cobrança nova), e a confecção paga tudo
-  ✓ fiacao: racha.emitir → 5   tx 2e483333…
+  ✓ fiacao: racha.emitir → 5   tx 1ed0b6c0…
     cobrança 5: Aberta, valor 500, CBS 4.5, IBS 0.5, total 505, pago 0, alíquotas de 2026
-  ✓ confeccao: racha.pagar → Quitada   tx c757cd89…
-  ✓ psp: racha.liquidar → {cgibs:5000000,compensado:{cbs:0,ibs:0},fornecedor:5000000000,rfb:45000000}   tx 6145f8a4…
+  ✓ confeccao: racha.pagar → Quitada   tx 8b57c82c…
+  ✓ psp: racha.liquidar → {cgibs:5000000,compensado:{cbs:0,ibs:0},fornecedor:5000000000,rfb:45000000}   tx c477dfa1…
   ✓ a fiação recebeu: 500.00 TREAL
   ✓ a Receita recebeu de CBS: 4.50 TREAL
   ✓ o Comitê Gestor recebeu de IBS: 0.50 TREAL
 
 == 3c. Fornecedor ainda não autorizado pelo emissor: a liquidação espera
-  ✓ atacado: racha.emitir → 6   tx fa96f5f3…
-  ✓ loja: racha.pagar → Quitada   tx bbd1a320…
+  ✓ atacado: racha.emitir → 6   tx 47a38d5f…
+  ✓ loja: racha.pagar → Quitada   tx 7abfd413…
   ✓ recusado: psp: racha.liquidar → Error(Contract, #11) TransferenciaRecusada
     cobrança 6: Quitada, valor 300, CBS 2.7, IBS 0.3, total 303, pago 303, alíquotas de 2026
     o roteador guarda 303.00 TREAL
   … o emissor autoriza o atacado no TREAL
-  ✓ psp: racha.liquidar → {cgibs:3000000,compensado:{cbs:0,ibs:0},fornecedor:3000000000,rfb:27000000}   tx d55d2531…
+  ✓ psp: racha.liquidar → {cgibs:3000000,compensado:{cbs:0,ibs:0},fornecedor:3000000000,rfb:27000000}   tx ef9eeb58…
   ✓ o atacado recebeu: 300.00 TREAL
   ✓ a Receita recebeu de CBS: 2.70 TREAL
   ✓ o Comitê Gestor recebeu de IBS: 0.30 TREAL
 
 == 4. Virada para 2027: ctg upgrade no contrato de regras, assinado pelo fisco
-  ✓ fiacao: racha.emitir → 7   tx 6c31aaa4…
+  ✓ fiacao: racha.emitir → 7   tx 8b26c90f…
   ✔ Upgrade complete
   alíquotas vigentes: 2027; padrão {"cbs_ppm":112000,"ibs_ppm":1000}
-  ✓ fiacao: racha.emitir → 8   tx ff2d68c7…
+  ✓ fiacao: racha.emitir → 8   tx b960640c…
     cobrança 7: Aberta, valor 1000, CBS 9, IBS 1, total 1010, pago 0, alíquotas de 2026
     cobrança 8: Aberta, valor 1000, CBS 112, IBS 1, total 1113, pago 0, alíquotas de 2027
   ✓ cobrança 7: alíquotas de 2026, CBS de 9.00 TREAL
   ✓ cobrança 8: alíquotas de 2027, CBS de 112.00 TREAL
-  ✓ fiacao: racha.cancelar → 0   tx 8a02f99d…
-  ✓ fiacao: racha.cancelar → 0   tx 7f186e5b…
+  ✓ fiacao: racha.cancelar → 0   tx 087f6551…
+  ✓ fiacao: racha.cancelar → 0   tx 73d86b3f…
 
-Créditos finais: confecção CBS 4.5 e IBS 0.5; loja CBS 20.7 e IBS 2.3
-Roteador sem dinheiro parado: 0.00 TREAL
+== Conferência final
+  créditos: confecção CBS 4.5 e IBS 0.5; loja CBS 20.7 e IBS 2.3
+  ✓ crédito de CBS da confecção: 4.50 TREAL
+  ✓ crédito de IBS da confecção: 0.50 TREAL
+  ✓ crédito de CBS da loja: 20.70 TREAL
+  ✓ crédito de IBS da loja: 2.30 TREAL
+  ✓ o roteador guarda o mesmo que no começo (nada parado): 0.00 TREAL
 
 == O grafo depois da demonstração: ctg smoke (as ligações e as regras em 2027)
 ✔ apuracao.e_psp
@@ -182,55 +187,55 @@ Roteador sem dinheiro parado: 0.00 TREAL
 ✔ regras.vigencia
 ✔ Smoke passed (5 reads)
 DEMO_OK
-# Custos do Racha na testnet (2026-12-09T02:36Z)
+# Custos do Racha na testnet (2026-12-09T03:28Z)
 
 ## 1. ctg estimate deploy
-regras 402948
-apuracao 402956
-racha 1084998
+regras 404501
+apuracao 404510
+racha 1089243
 
 ## 2. Implantação, ligação e atualização (taxa cobrada)
-implantador 08969ccb 346350 invoke_host_function CreateContractV2
-implantador ef2822d3 346358 invoke_host_function CreateContractV2
-implantador 869a4f9d 939038 invoke_host_function CreateContractV2
-fisco ddf99795 247829 invoke_host_function InvokeContract
-fisco 1fc2c36e 3828 invoke_host_function InvokeContract
-emissor aa3aef31 112215 invoke_host_function CreateContract
-emissor 1f9cd7f4 218467 invoke_host_function InvokeContract
+implantador c37f6464 347851 invoke_host_function CreateContractV2
+implantador 15410058 347860 invoke_host_function CreateContractV2
+implantador d2ae81ed 943139 invoke_host_function CreateContractV2
+fisco 6e4a0964 248896 invoke_host_function InvokeContract
+fisco 27eac2c0 3829 invoke_host_function InvokeContract
+emissor a14dce01 112689 invoke_host_function CreateContract
+emissor ca31ddf3 219400 invoke_host_function InvokeContract
 
 ## 3. Operações da demonstração (média da taxa cobrada)
-racha.cancelar 4 14474
-racha.emitir 8 1551985
-racha.liquidar 4 220438
-racha.pagar (falhou na rede) 1 8784
-racha.pagar 6 9828
+racha.cancelar 4 14501
+racha.emitir 8 1558331
+racha.liquidar 4 221314
+racha.pagar (falhou na rede) 1 8781
+racha.pagar 6 9825
 
 ## 4. Aluguel na testnet e na rede principal
-testnet: 2277 stroops por KB, prazo mínimo 120960 ledgers, estado vivo médio 4997910483 de 7000000000 bytes
-rede principal: 1000 stroops por KB, prazo mínimo 2073600 ledgers, estado vivo médio 1610470182 de 3000000000 bytes
+testnet: 2286 stroops por KB, prazo mínimo 120960 ledgers, estado vivo médio 5000216020 de 7000000000 bytes
+rede principal: 1000 stroops por KB, prazo mínimo 2073600 ledgers, estado vivo médio 1613409269 de 3000000000 bytes
 operacao taxa aluguel estimativa_na_rede_principal
-racha.emitir 1551140 1542637 1363476
-racha.pagar 9828 0 9828
-racha.pagar 9829 0 9829
-racha.liquidar 414068 395779 365920
-racha.emitir 1551140 1542637 1363476
-racha.pagar 9829 0 9829
-racha.liquidar 415904 395779 367756
-racha.emitir 1551140 1542637 1363476
-racha.cancelar 13301 7587 9046
-racha.emitir 1552493 1543990 1364664
-racha.pagar 9828 0 9828
-racha.cancelar 17979 7594 13720
-racha.emitir 1552493 1543990 1364664
-racha.pagar 9829 0 9829
-racha.liquidar 25890 7594 21631
-racha.emitir 1552493 1543990 1364664
-racha.pagar 9829 0 9829
-racha.liquidar 25892 7594 21633
-racha.emitir 1552493 1543990 1364664
-racha.emitir 1552493 1543990 1364664
-racha.cancelar 13308 7594 9049
-racha.cancelar 13308 7594 9049
+racha.emitir 1558078 1549404 1364233
+racha.pagar 9825 0 9825
+racha.pagar 9826 0 9826
+racha.liquidar 415797 397512 366064
+racha.emitir 1558078 1549404 1364233
+racha.pagar 9826 0 9826
+racha.liquidar 417632 397512 367899
+racha.emitir 1558078 1549404 1364233
+racha.cancelar 13332 7620 9045
+racha.emitir 1558078 1549404 1364233
+racha.pagar 9825 0 9825
+racha.cancelar 18002 7620 13715
+racha.emitir 1558078 1549404 1364233
+racha.pagar 9826 0 9826
+racha.liquidar 25912 7620 21625
+racha.emitir 1558754 1550080 1364824
+racha.pagar 9826 0 9826
+racha.liquidar 25916 7624 21627
+racha.emitir 1558754 1550080 1364824
+racha.emitir 1558754 1550080 1364824
+racha.cancelar 13336 7624 9047
+racha.cancelar 13336 7624 9047
 ℹ ✓ Node.js 22.23.5
 ℹ ✓ Stellar CLI 28.0.0
 ℹ ✓ @stellar/stellar-sdk 17.5.0 (1 warning)
@@ -242,9 +247,9 @@ racha.cancelar 13308 7594 9049
 ℹ ✓ caatinga.artifacts.json found
 ℹ ✓ network testnet found
 ℹ ✓ source identity implantador found
-ℹ ✓ regras — CDLED7WER4QDQRK4WZB7DZIEQT67GRI4WO6VI72DFD67ETRO7D7HZAX3
-ℹ ✓ apuracao — CAUDT4LANE43RFZDWGWPAAVLX75AUBDLZTBZ7UWI3YD435GQWVQBWEWO
-ℹ ✓ racha — CATR6KVMGMMUCKOMM64WCYQVTICXGR4APA6AI7HWOMAYPPU2S65QKXVG
+ℹ ✓ regras — CAHKBHLB3T2KJOPNVC2VVHI4EF34SYHRD4ANSIAUUPPVW74U3CLVSSYO
+ℹ ✓ apuracao — CDMFNTBC6NO5TQJOXZUQCM3S4EQZCXMRQCGCCT7FAXKCOJ5WQ2OFGIXO
+ℹ ✓ racha — CDL5FVKJR75L5EMD2EFX2CPTXBABJ6OPSIZ4TARU3JF56E2SOXRYGG5N
 ℹ ✓ regras — bindings fresh
 ℹ ✓ apuracao — bindings fresh
 ℹ ✓ racha — bindings fresh
