@@ -59,13 +59,7 @@ R~racha~(comprador.clone(), fuso, linhas.clone())~(comprador.clone(), fuso)~cont
 R~racha~(comprador.clone(), fuso, linhas.clone())~(fuso, linhas.clone())~conteúdo da nota sem o comprador
 R~racha~(comprador.clone(), fuso, linhas.clone())~(comprador.clone(), linhas.clone())~conteúdo da nota sem o fuso
 R~racha~            i.livre = true;~            i.livre = false;~nota cancelada não fica livre
-R~racha~        env.storage().instance().get(&Chave::Contador).unwrap_or(0)
-    }
-
-    /// O roteador está ligado~        0
-    }
-
-    /// O roteador está ligado~painel sem o número da última cobrança
+R~racha~        env.storage().instance().get(&Chave::Contador).unwrap_or(0)~        env.storage().instance().get::<_, u64>(&Chave::Contador).unwrap_or(0) / 2~painel com o número errado da última cobrança
 R~racha~        if itens > MAX_ITENS || total > i64::MAX as i128 {~        if total > i64::MAX as i128 {~aceita mais de 990 itens
 R~racha~        if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) > PRAZO_EMISSAO {~        if emissao > agora + FOLGA_RELOGIO {~aceita nota de mais de 90 dias
 R~racha~        if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) > PRAZO_EMISSAO {~        if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) >= PRAZO_EMISSAO {~recusa a nota no 90º dia
