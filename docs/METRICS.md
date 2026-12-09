@@ -18,7 +18,7 @@
 | `ctg deploy --no-wire --if-changed` (ou `--force` para um grafo novo) | [`scripts/implantar.sh`](../scripts/implantar.sh), assinado pelo implantador, com o código conferido antes contra o artefato ([FRICTION_LOG.md](FRICTION_LOG.md), item 12) |
 | `ctg wire` | [`scripts/implantar.sh`](../scripts/implantar.sh), assinado pelo fisco |
 | `ctg smoke`, `ctg status --strict` | implantação, demonstração e CI |
-| `ctg invoke`, `ctg read` | toda a [demonstração](../scripts/demo.sh) |
+| `ctg invoke`, `ctg read` | toda a [demonstração](../scripts/demo.sh) (a renovação dos contratos, em [`scripts/renovar.sh`](../scripts/renovar.sh), vai pelo Stellar CLI: [FRICTION_LOG.md](FRICTION_LOG.md), item 14) |
 | `ctg estimate deploy` | [`scripts/custos.sh`](../scripts/custos.sh), [`CUSTOS.md`](CUSTOS.md) |
 | `ctg upgrade --expected-hash --generate` | virada das regras para 2027, assinada pelo fisco |
 | `ctg generate` | a cada deploy (bindings em [`bindings/`](../bindings/)) e no upgrade |
