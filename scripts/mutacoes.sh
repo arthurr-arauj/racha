@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Testes de mutação dos contratos: cada linha da lista abaixo estraga o código de um jeito (tira
 # uma assinatura, troca um < por <=, ignora uma falha do ativo...) e os testes do contrato têm de
-# falhar. Uma mutação que passa nos testes ("sobreviveu") é um teste que falta.
+# falhar. Uma mutação que passa nos testes ("sobreviveu") é um teste que falta; uma que nem
+# compila aparece como "NÃO COMPILA" e não conta como pega.
 #
 # Roda numa cópia isolada (git worktree em pasta temporária), sem tocar nos WASM da implantação.
 # Grava o resultado em docs/evidencias/mutacoes.log. Uso: bash scripts/mutacoes.sh
@@ -92,7 +93,7 @@ G~regras~        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 }),~ 
 G~regras~            Categoria::Reduzida60 => Aliquotas { cbs_ppm: cheia.cbs_ppm * 40 / 100, ibs_ppm: cheia.ibs_ppm * 40 / 100 },~            Categoria::Reduzida60 => Aliquotas { cbs_ppm: cheia.cbs_ppm * 60 / 100, ibs_ppm: cheia.ibs_ppm * 40 / 100 },~redução de 40% em vez de 60%
 G~regras~        let cheia = cheia(ano).ok_or(Erro::AnoSemAliquota)?;~        let cheia = cheia(ano).unwrap_or(Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 });~ano desconhecido com alíquota de 2026
 G~regras~    pub fn aliquotas(_env: Env, categoria: Categoria, ano: u32) -> Result<Aliquotas, Erro> {~    pub fn aliquotas(env: Env, categoria: Categoria, ano: u32) -> Result<Aliquotas, Erro> {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~consulta de alíquota volta a renovar as regras
-G~regras~            Categoria::Zero => Aliquotas { cbs_ppm: 0, ibs_ppm: 0 },~            Categoria::Zero => CHEIA,~cesta básica com alíquota cheia
+G~regras~            Categoria::Zero => Aliquotas { cbs_ppm: 0, ibs_ppm: 0 },~            Categoria::Zero => cheia,~cesta básica com alíquota cheia
 G~regras~        env.deployer().extend_ttl_for_code(env.current_contract_address(), RENOVAR_ABAIXO_DE, RENOVAR_ATE);~~upgrade sem renovar o código novo
 G~regras~        novo.require_auth();~~troca de admin sem o novo
 G~regras~    pub fn renovar(env: Env) {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~    pub fn renovar(env: Env) {\n        let _ = env;~renovar não renova as regras
@@ -134,9 +135,13 @@ testa() {
     cp "$arq" "$arq.orig"
     muta "$arq" "$de" "$para"
     total=$((total + 1))
-    # Os testes das regras usam também as versões compiladas (target/versions): recompila.
-    if [[ $letra == G ]]; then quieto bash scripts/build-versions.sh; fi
-    if testa "$pacote" >/dev/null 2>&1; then
+    # Os testes das regras usam também as versões compiladas (target/versions): recompila. Uma
+    # mutação que nem compila não conta como pega: aparece como "NÃO COMPILA" (é um erro da lista).
+    if [[ $letra == G ]] && ! bash scripts/build-versions.sh >/dev/null 2>&1; then
+      echo "NÃO COMPILA $pacote: $quebra"
+    elif ! cargo test -q --no-run -p "$pacote" >/dev/null 2>&1; then
+      echo "NÃO COMPILA $pacote: $quebra"
+    elif testa "$pacote" >/dev/null 2>&1; then
       echo "SOBREVIVEU  $pacote: $quebra"
     else
       echo "pega        $pacote: $quebra"
@@ -147,4 +152,4 @@ testa() {
   done <<<"$LISTA"
   echo "$pegas de $total mutações pegas pelos testes"
 } | tee "$SAIDA"
-if grep -q "SOBREVIVEU" "$SAIDA"; then exit 1; fi
+if grep -qE "SOBREVIVEU|NÃO COMPILA" "$SAIDA"; then exit 1; fi
