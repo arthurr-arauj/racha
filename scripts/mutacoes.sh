@@ -90,7 +90,6 @@ R~racha~                if agora <= c.quitada_em + PRAZO_LIQUIDACAO {~          
 R~racha~            } else if agora <= c.vencimento {~            } else if agora < c.vencimento {~comprador cancela no dia do vencimento
 R~racha~        } else if quem != c.fornecedor {~        } else if false {~qualquer um cancela
 R~racha~        let devolvido = c.pago;~        let devolvido = 0;~cancelamento sem devolução
-R~racha~        s.set(&nota, &IndiceNota { cobranca: id, emissao: c.emissao, livre: true });~        s.set(&nota, &IndiceNota { cobranca: id, emissao: c.emissao, livre: false });~nota cancelada continua ocupada
 R~racha~    s.extend_ttl(&nota, RENOVAR_ABAIXO_DE, RENOVAR_ATE);~~índice da nota sem renovação
 R~racha~        Paga { id, quantia, pago: c.pago }.publish(&env);~        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);\n        Paga { id, quantia, pago: c.pago }.publish(&env);~pagamento de cliente volta a renovar o roteador
 R~racha~    pub fn renovar(env: Env) {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~    pub fn renovar(env: Env) {\n        let _ = env;~renovar não renova o roteador
