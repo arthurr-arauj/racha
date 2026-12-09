@@ -12,7 +12,7 @@
 //! transação só: se qualquer transferência falhar, nada acontece e a cobrança continua quitada.
 //!
 //! Estados: Aberta, Parcial, Quitada, Liquidada, Cancelada. O vencimento fica a no máximo 180
-//! dias da emissão, e o comprador paga até ele. O fornecedor pode cancelar antes da liquidação.
+//! dias da emissão da cobrança (não da NF-e), e o comprador paga até ele. O fornecedor pode cancelar antes da liquidação.
 //! O comprador cancela uma cobrança aberta ou parcial depois do vencimento, e uma quitada que
 //! ninguém liquidou em 7 dias (por exemplo, com o fornecedor sem autorização do emissor), seja
 //! qual for o vencimento. O cancelamento devolve o que foi pago. Cada fornecedor tem uma cobrança
@@ -84,7 +84,7 @@ pub enum Erro {
     ApuracaoRecusou = 12,
     /// A cobrança quitada ainda está no prazo de liquidação (7 dias depois da quitação).
     LiquidacaoNoPrazo = 13,
-    /// Vencimento a mais de 180 dias da emissão.
+    /// Vencimento a mais de 180 dias da emissão da cobrança.
     VencimentoDistante = 14,
     /// O fornecedor ou a nota informados no pagamento não são os da cobrança.
     CobrancaDiferente = 15,
@@ -190,6 +190,8 @@ pub struct Cobranca {
     pub nfe: BytesN<32>,
     /// Emissão da NF-e (segundos Unix).
     pub emissao: u64,
+    /// Fuso da emissão, em horas atrás do UTC (o do campo dhEmi da NF-e).
+    pub fuso: u32,
     /// Segundos do ledger.
     pub vencimento: u64,
     pub cbs: i128,
@@ -232,6 +234,11 @@ pub struct Emitida {
     pub fornecedor: Address,
     pub comprador: Address,
     pub nfe: BytesN<32>,
+    /// A data e o fuso da emissão da NF-e, como o fornecedor os informou: escolhem o ano das
+    /// alíquotas (`vigencia`), e o fisco os confere com o dhEmi da nota autorizada.
+    pub emissao: u64,
+    pub fuso: u32,
+    pub vencimento: u64,
     pub vigencia: u32,
     pub valor: i128,
     pub cbs: i128,
@@ -450,6 +457,7 @@ impl Racha {
             valor,
             nfe: nfe.clone(),
             emissao,
+            fuso,
             vencimento,
             cbs,
             ibs,
@@ -461,7 +469,7 @@ impl Racha {
         };
         env.storage().persistent().set(&chave_nfe, &IndiceNota { cobranca: id, emissao, conteudo, livre: false });
         guardar(&env, id, &c);
-        Emitida { id, fornecedor, comprador, nfe, vigencia: ano, valor, cbs, ibs, total, linhas }.publish(&env);
+        Emitida { id, fornecedor, comprador, nfe, emissao, fuso, vencimento, vigencia: ano, valor, cbs, ibs, total, linhas }.publish(&env);
         Ok(id)
     }
 

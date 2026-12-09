@@ -68,7 +68,7 @@ R~racha~const FOLGA_RELOGIO: u64 = 10 * 60;~const FOLGA_RELOGIO: u64 = 0;~sem fo
 R~racha~    let janeiro_ou_fevereiro = mes_desde_marco >= 10;~    let janeiro_ou_fevereiro = mes_desde_marco > 10;~janeiro contado no ano anterior
 R~racha~            Some(_) => {}~            Some(_) => {\n                if agora.saturating_sub(emissao) > PRAZO_EMISSAO {\n                    return Err(Erro::EmissaoForaDoPrazo);\n                }\n            }~janela de 90 dias também na nota cancelada
 R~racha~const ANO_SEM_ALIQUOTA_NAS_REGRAS: u32 = 1;~const ANO_SEM_ALIQUOTA_NAS_REGRAS: u32 = 2;~recusa das regras com o erro trocado
-R~racha~        Emitida { id, fornecedor, comprador, nfe, vigencia: ano, valor, cbs, ibs, total, linhas }.publish(&env);~~emissão sem evento
+R~racha~        Emitida { id, fornecedor, comprador, nfe, emissao, fuso, vencimento, vigencia: ano, valor, cbs, ibs, total, linhas }.publish(&env);~~emissão sem evento
 R~racha~            compensado_cbs: compensado.cbs,~            compensado_cbs: 0,~evento da liquidação sem o compensado
 R~racha~        if fornecedor == comprador {~        if false {~aceita fornecedor igual ao comprador
 R~racha~        if vencimento <= agora {~        if vencimento < agora {~aceita vencer agora
@@ -84,6 +84,13 @@ R~racha~        if c.estado != Estado::Quitada {~        if c.estado == Estado::
 R~racha~            fornecedor: c.valor + compensado.cbs + compensado.ibs,~            fornecedor: c.valor + compensado.cbs,~fornecedor sem o IBS compensado
 R~racha~            rfb: c.cbs - compensado.cbs,~            rfb: c.cbs,~Receita recebe sem descontar o crédito
 R~racha~        if !(0..=c.cbs).contains(&compensado.cbs) || !(0..=c.ibs).contains(&compensado.ibs) {~        if false {~aceita compensação impossível da apuração
+R~racha~        enviar(&env, &ativo, &c.fornecedor, l.fornecedor)?;~        let _ = enviar(&env, &ativo, &c.fornecedor, l.fornecedor);~liquidação ignora a falha ao pagar o fornecedor
+R~racha~        enviar(&env, &ativo, &endereco(&env, &Chave::Rfb), l.rfb)?;~        let _ = enviar(&env, &ativo, &endereco(&env, &Chave::Rfb), l.rfb);~liquidação ignora a falha ao pagar a Receita
+R~racha~!(0..=c.cbs).contains(&compensado.cbs)~compensado.cbs < 0~compensação de CBS sem o teto do imposto
+R~racha~!(0..=c.ibs).contains(&compensado.ibs)~compensado.ibs < 0~compensação de IBS sem o teto do imposto
+R~racha~IndiceNota { cobranca: id, emissao, conteudo, livre: false }~IndiceNota { cobranca: id, emissao: agora, conteudo, livre: false }~índice da nota com a data da cobrança, não a da NF-e
+R~racha~Emitida { id, fornecedor, comprador, nfe, emissao, fuso, vencimento,~Emitida { id, fornecedor, comprador, nfe, emissao: 0, fuso, vencimento,~evento da emissão sem a data da nota
+R~racha~            emissao,\n            fuso,\n~            emissao,\n            fuso: 3,\n~cobrança sem o fuso da nota
 R~racha~        enviar(&env, &ativo, &endereco(&env, &Chave::Cgibs), l.cgibs)?;~        let _ = enviar(&env, &ativo, &endereco(&env, &Chave::Cgibs), l.cgibs);~ignora a falha da última transferência
 R~racha~        quem.require_auth();~~cancelar sem assinatura
 R~racha~                if agora <= c.quitada_em + PRAZO_LIQUIDACAO {~                if agora < c.quitada_em + PRAZO_LIQUIDACAO {~comprador desfaz no último segundo do prazo

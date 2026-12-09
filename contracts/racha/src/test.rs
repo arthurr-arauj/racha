@@ -28,9 +28,13 @@ mod apuracao_falsa {
 
     #[contractimpl]
     impl ApuracaoFalsa {
-        /// Devolve uma compensação negativa: o fornecedor receberia menos que o valor da nota.
-        pub fn extinguir(_env: Env, _psp: Address, _f: Address, _c: Address, cbs: i128, _ibs: i128) -> Tributos {
-            Tributos { cbs: -cbs, ibs: 0 }
+        /// `cbs` e `ibs`: o que ela soma ao imposto da nota na compensação que devolve.
+        pub fn __constructor(env: Env, cbs: i128, ibs: i128) {
+            env.storage().instance().set(&0u32, &(cbs, ibs));
+        }
+        pub fn extinguir(env: Env, _psp: Address, _f: Address, _c: Address, cbs: i128, ibs: i128) -> Tributos {
+            let (mais_cbs, mais_ibs): (i128, i128) = env.storage().instance().get(&0u32).unwrap();
+            Tributos { cbs: cbs + mais_cbs, ibs: ibs + mais_ibs }
         }
     }
 }
@@ -505,6 +509,27 @@ fn liquidacao_que_falha_no_meio_desfaz_tudo() {
 }
 
 #[test]
+fn liquidacao_com_o_fornecedor_ou_a_receita_suspensos_desfaz_tudo() {
+    for suspenso in ["fornecedor", "Receita"] {
+        let t = setup();
+        let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+        let id = t.emitir(&forn, &comp, 1000 * UM, Categoria::Padrao, 1);
+        t.pagar(id, 1010 * UM);
+        // O fornecedor recebe primeiro e a Receita em seguida: a falha de qualquer um desfaz tudo.
+        let quem = if suspenso == "fornecedor" { forn.clone() } else { t.rfb.clone() };
+        t.emissor.set_authorized(&quem, &false);
+        assert_eq!(t.racha.try_liquidar(&id), Err(Ok(Erro::TransferenciaRecusada)), "{suspenso}");
+        assert_eq!((t.real.balance(&forn), t.real.balance(&t.rfb), t.real.balance(&t.cgibs)), (0, 0, 0));
+        assert_eq!(t.real.balance(&t.racha.address), 1010 * UM);
+        assert_eq!(t.creditos(&comp), (0, 0));
+        assert_eq!(t.cobranca(id).estado, Estado::Quitada);
+        t.emissor.set_authorized(&quem, &true);
+        t.racha.liquidar(&id);
+        assert_eq!((t.real.balance(&forn), t.real.balance(&t.rfb), t.real.balance(&t.cgibs)), (1000 * UM, 9 * UM, UM));
+    }
+}
+
+#[test]
 fn roteador_suspenso_congela_sem_mudar_nada() {
     let t = setup();
     let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
@@ -541,18 +566,24 @@ fn quantia_enorme_da_acima_do_total() {
 #[test]
 fn apuracao_que_devolve_compensacao_impossivel_e_recusada() {
     let t = setup();
-    let falsa = t.env.register(apuracao_falsa::ApuracaoFalsa, ());
     let (ativo, regras, _) = t.ids.clone();
-    let outro = t.env.register(Racha, (&ativo, &regras, &falsa, &t.rfb, &t.cgibs));
-    t.emissor.set_authorized(&outro, &true);
-    let outro = RachaClient::new(&t.env, &outro);
-    let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
-    let id = outro.emitir(&forn, &comp, &t.nfe(1), &AGORA, &BRASILIA, &(AGORA + DIA), &vec![&t.env, t.linha(1000 * UM, Categoria::Padrao, AGORA)]);
-    outro.pagar(&id, &forn, &t.nfe(1), &(1010 * UM));
-    // Compensação fora de 0..=imposto: o roteador recusa em vez de pagar menos ao fornecedor.
-    assert_eq!(outro.try_liquidar(&id), Err(Ok(Erro::ApuracaoRecusou)));
-    assert_eq!(outro.cobranca(&id).unwrap().estado, Estado::Quitada);
-    assert_eq!(t.real.balance(&forn), 0);
+    // A nota tem CBS de 9 e IBS de 1. A apuração defeituosa devolve uma compensação um stroop
+    // abaixo de zero ou um stroop acima do imposto, na CBS ou no IBS.
+    for (n, (mais_cbs, mais_ibs)) in [(-9 * UM - 1, 0), (0, -UM - 1), (1, 0), (0, 1)].into_iter().enumerate() {
+        let falsa = t.env.register(apuracao_falsa::ApuracaoFalsa, (mais_cbs, mais_ibs));
+        let outro = t.env.register(Racha, (&ativo, &regras, &falsa, &t.rfb, &t.cgibs));
+        t.emissor.set_authorized(&outro, &true);
+        let outro = RachaClient::new(&t.env, &outro);
+        let (forn, comp) = (t.empresa(0), t.empresa(1010 * UM));
+        let nota = t.nfe(n as u8 + 1);
+        let id = outro.emitir(&forn, &comp, &nota, &AGORA, &BRASILIA, &(AGORA + DIA), &vec![&t.env, t.linha(1000 * UM, Categoria::Padrao, AGORA)]);
+        outro.pagar(&id, &forn, &nota, &(1010 * UM));
+        // Compensação fora de 0..=imposto: o roteador recusa antes de mover qualquer dinheiro.
+        assert_eq!(outro.try_liquidar(&id), Err(Ok(Erro::ApuracaoRecusou)));
+        assert_eq!(outro.cobranca(&id).unwrap().estado, Estado::Quitada);
+        assert_eq!((t.real.balance(&forn), t.real.balance(&outro.address)), (0, 1010 * UM));
+    }
+    assert_eq!((t.real.balance(&t.rfb), t.real.balance(&t.cgibs)), (0, 0));
 }
 
 #[test]
@@ -1194,18 +1225,22 @@ fn nota_cancelada_depois_de_90_dias_volta_com_a_mesma_data() {
     let t = setup();
     let (forn, comp) = (t.empresa(0), t.empresa(2000 * UM));
     let linhas = vec![&t.env, t.linha(500 * UM, Categoria::Padrao, AGORA)];
+    // A nota é de dois dias antes da primeira cobrança.
+    t.env.ledger().set_timestamp(AGORA + 2 * DIA);
     let id = t.racha.emitir(&forn, &comp, &t.nfe(5), &AGORA, &BRASILIA, &(AGORA + 120 * DIA), &linhas);
     t.pagar(id, 200 * UM);
     // 121 dias depois da nota (fora da janela de 90 dias), o fornecedor cancela e cobra de novo.
     t.env.ledger().set_timestamp(AGORA + 121 * DIA);
     t.racha.cancelar(&id, &forn);
     let venc = AGORA + 150 * DIA;
-    // Com outra data de emissão, não: a nota é a mesma.
-    let r = t.racha.try_emitir(&forn, &comp, &t.nfe(5), &(AGORA + DIA), &BRASILIA, &venc, &linhas);
-    assert_eq!(r, Err(Ok(Erro::NotaDiferente)));
+    // Com outra data de emissão, não (nem com a da primeira cobrança): a nota é a mesma.
+    for outra in [AGORA + DIA, AGORA + 2 * DIA] {
+        let r = t.racha.try_emitir(&forn, &comp, &t.nfe(5), &outra, &BRASILIA, &venc, &linhas);
+        assert_eq!(r, Err(Ok(Erro::NotaDiferente)));
+    }
     let nova = t.racha.emitir(&forn, &comp, &t.nfe(5), &AGORA, &BRASILIA, &venc, &linhas);
     let c = t.cobranca(nova);
-    assert_eq!((c.emissao, c.vigencia, c.cbs), (AGORA, 2026, 45 * UM / 10));
+    assert_eq!((c.emissao, c.fuso, c.vigencia, c.cbs), (AGORA, BRASILIA, 2026, 45 * UM / 10));
     // Uma nota nova, nunca cobrada, segue a janela de 90 dias.
     let r = t.racha.try_emitir(&forn, &comp, &t.nfe(6), &AGORA, &BRASILIA, &venc, &linhas);
     assert_eq!(r, Err(Ok(Erro::EmissaoForaDoPrazo)));
@@ -1300,14 +1335,19 @@ fn eventos_trazem_a_nota_e_a_liquidacao() {
     let fio = t.emitir(&fiacao, &confeccao, 1000 * UM, Categoria::Padrao, 1);
     t.pagar(fio, 1010 * UM);
     t.racha.liquidar(&fio);
-    // A emissão publica a nota inteira, com as linhas como o fornecedor as informou.
+    // A emissão publica a nota inteira: a data e o fuso da NF-e (que escolhem o ano das
+    // alíquotas), o vencimento e as linhas, como o fornecedor os informou.
     let linhas = vec![&t.env, t.linha(2000 * UM, Categoria::Padrao, AGORA)];
-    let id = t.racha.emitir(&confeccao, &loja, &t.nfe(2), &AGORA, &BRASILIA, &(AGORA + DIA), &linhas);
+    let emissao = AGORA - DIA;
+    let id = t.racha.emitir(&confeccao, &loja, &t.nfe(2), &emissao, &4, &(AGORA + DIA), &linhas);
     let emitida = Emitida {
         id,
         fornecedor: confeccao.clone(),
         comprador: loja.clone(),
         nfe: t.nfe(2),
+        emissao,
+        fuso: 4,
+        vencimento: AGORA + DIA,
         vigencia: 2026,
         valor: 2000 * UM,
         cbs: 18 * UM,
@@ -1316,6 +1356,7 @@ fn eventos_trazem_a_nota_e_a_liquidacao() {
         linhas,
     };
     assert_eq!(t.env.events().all().filter_by_contract(&t.racha.address), std::vec![emitida.to_xdr(&t.env, &t.racha.address)]);
+    assert_eq!(t.cobranca(id).fuso, 4);
     // A liquidação publica para onde foi o dinheiro e quanto o crédito da confecção compensou.
     t.pagar(id, 2020 * UM);
     t.racha.liquidar(&id);

@@ -111,16 +111,22 @@ erro() {
   esac
 }
 
-# Uma transação que tem de ser recusada: mostra o erro do contrato.
+# Uma transação que tem de ser recusada com um erro certo do contrato: mostra o erro, e para se
+# vier outro (uma falha do RPC, ou outra recusa, não passa como a esperada).
 recusa() {
-  local quem=$1 alvo=$2
-  shift 2
+  local esperado=$1 quem=$2 alvo=$3
+  shift 3
   local out cod
   if out=$(npx ctg invoke "$alvo" "${REDE[@]}" --source "$quem" --no-resolve-aliases -- "$@" 2>&1); then
     echo "  ✗ $alvo deveria ter sido recusado"
     exit 1
   fi
   cod=$(grep -oE 'Error\(Contract, #[0-9]+\)' <<<"$out" | head -1 | grep -oE '[0-9]+' || true)
+  if [[ -z $cod || $(erro "$cod") != "$esperado" ]]; then
+    echo "  ✗ $alvo: esperava $esperado, veio ${cod:+#$cod }$(erro "$cod")"
+    tail -5 <<<"$out"
+    exit 1
+  fi
   echo "  ✓ recusado: $quem: $alvo → Error(Contract, #$cod) $(erro "$cod")"
 }
 
@@ -365,7 +371,7 @@ tx fiacao racha.cancelar --id "$NOTA" --quem "$(g fiacao)"
 mostra "$NOTA"
 confere "a confecção terminou com o mesmo saldo" "$(diferenca "$F0" confeccao)" 0
 echo "  … a mesma nota não volta com outro valor"
-recusa fiacao racha.emitir --fornecedor "$(g fiacao)" --comprador "$(g confeccao)" --nfe "$NOTA_NFE" \
+recusa NotaDiferente fiacao racha.emitir --fornecedor "$(g fiacao)" --comprador "$(g confeccao)" --nfe "$NOTA_NFE" \
   --emissao "$NOTA_EMISSAO" --fuso "$FUSO" --vencimento $(($(date +%s) + 86400)) --linhas "[$(linha Padrao 5000)]"
 echo "  … a fiação cobra a mesma nota outra vez, igual (cobrança nova), e a confecção paga tudo"
 F0=$(foto fiacao rfb cgibs)
@@ -384,7 +390,7 @@ F0=$(foto atacado rfb cgibs)
 emitir atacado loja 300 Padrao
 LOTE=$ID
 pagar loja "$LOTE" "$(total_de "$LOTE")"
-recusa psp racha.liquidar --id "$LOTE"
+recusa TransferenciaRecusada psp racha.liquidar --id "$LOTE"
 mostra "$LOTE"
 echo "    o roteador guarda $(treal "$(saldo "$RACHA")") TREAL"
 echo "  … o emissor autoriza o atacado no TREAL"
