@@ -73,13 +73,10 @@ pub struct CreditoApropriado {
 #[contract]
 pub struct Apuracao;
 
-/// Grava o crédito de uma empresa; crédito zerado não fica na rede (só custaria aluguel).
+/// Grava o crédito de uma empresa. Um crédito que se esgota continua gravado, zerado: apagar a
+/// entrada não devolve aluguel, e a próxima compra da empresa pagaria a criação de novo.
 fn guardar_creditos(env: &Env, empresa: &Address, valor: &Tributos) {
     let chave = Chave::Creditos(empresa.clone());
-    if *valor == Tributos::default() {
-        env.storage().persistent().remove(&chave);
-        return;
-    }
     env.storage().persistent().set(&chave, valor);
     env.storage().persistent().extend_ttl(&chave, RENOVAR_ABAIXO_DE, RENOVAR_ATE);
 }
@@ -157,7 +154,7 @@ impl Apuracao {
         let mut do_fornecedor = Self::creditos(env.clone(), fornecedor.clone());
         let compensado = Tributos { cbs: do_fornecedor.cbs.min(cbs), ibs: do_fornecedor.ibs.min(ibs) };
         // Só mexe no fornecedor se algo foi compensado, e só credita o comprador se a nota tem
-        // imposto: sem isso, nada muda na rede.
+        // imposto: nenhuma entrada zerada nasce aqui (cada entrada nova paga aluguel).
         if compensado != Tributos::default() {
             do_fornecedor.cbs -= compensado.cbs;
             do_fornecedor.ibs -= compensado.ibs;

@@ -201,7 +201,7 @@ fn imposto_zero_nao_grava_credito() {
 }
 
 #[test]
-fn credito_esgotado_sai_da_rede() {
+fn credito_esgotado_continua_gravado() {
     let env = Env::default();
     env.mock_all_auths();
     let (ap, _) = apuracao(&env);
@@ -209,10 +209,11 @@ fn credito_esgotado_sai_da_rede() {
         (Address::generate(&env), Address::generate(&env), Address::generate(&env), Address::generate(&env));
     ap.autorizar_psp(&psp);
     ap.extinguir(&psp, &origem, &forn, &10, &1);
-    // A venda seguinte consome todo o crédito do fornecedor: a entrada dele deixa de existir.
+    // A venda seguinte consome todo o crédito do fornecedor. A entrada dele fica, zerada: apagá-la
+    // não devolveria aluguel, e a próxima compra dele pagaria a criação de novo.
     assert_eq!(ap.extinguir(&psp, &forn, &comp, &90, &10), t(10, 1));
     let tem = env.as_contract(&ap.address, || env.storage().persistent().has(&Chave::Creditos(forn.clone())));
-    assert!(!tem);
+    assert!(tem);
     assert_eq!(ap.creditos(&forn), t(0, 0));
     assert_eq!(ap.creditos(&comp), t(90, 10));
 }
