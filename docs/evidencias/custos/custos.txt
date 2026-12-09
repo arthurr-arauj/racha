@@ -1,9 +1,16 @@
-# Custos do Racha na testnet (2026-12-09T19:48Z)
+# Custos do Racha na testnet (2026-12-09T21:34Z)
 
 ## 1. ctg estimate deploy
-regras 436759
-apuracao 436940
-racha 1177884
+regras 436586
+apuracao 436595
+racha 1176941
+
+## 1b. Primeira implantação de um código novo (simulada)
+prazo mínimo de uma entrada nova na testnet: 120960 ledgers
+contrato envio criacao renovacao_do_codigo total
+regras 6406399 436586 48164125 55007110
+apuracao 11979548 436595 90303446 102719589
+racha 36047872 1176941 272162594 309387407
 
 ## 2. Implantação, ligação e atualização (taxa cobrada)
 implantador b633a747 4344792 invoke_host_function UploadContractWasm
@@ -178,26 +185,26 @@ racha.pagar (falhou na rede) 1 8777
 racha.pagar 6 9821
 
 ## 4. Aluguel na testnet e na rede principal
-testnet: 2474 stroops por KB, prazo mínimo 120960 ledgers, estado vivo médio 5049051069 de 7000000000 bytes
-rede principal: 1000 stroops por KB, prazo mínimo 2073600 ledgers, estado vivo médio 1524574879 de 3000000000 bytes
+testnet: 2471 stroops por KB, prazo mínimo 120960 ledgers, estado vivo médio 5048060509 de 7000000000 bytes
+rede principal: 1000 stroops por KB, prazo mínimo 2073600 ledgers, estado vivo médio 1530297972 de 3000000000 bytes
 operacao taxa aluguel estimativa_na_rede_principal taxa_maxima_da_simulacao
-racha.emitir 1965392 1954634 1590898 2263716
+racha.emitir 1965392 1954634 1592817 2263716
 racha.pagar 9821 0 9821 14817
 racha.pagar 9822 0 9822 14818
-racha.liquidar 448249 429752 365911 518078
-racha.emitir 1966182 1955424 1591537 2264624
+racha.liquidar 448249 429752 366333 518078
+racha.emitir 1966182 1955424 1593456 2264624
 racha.pagar 9822 0 9822 14818
-racha.liquidar 450084 429752 367746 519983
-racha.emitir 1966182 1955424 1591537 2264624
-racha.cancelar 14105 8240 9195 20237
-racha.emitir 1966182 1955424 1591537 2264624
+racha.liquidar 450084 429752 368168 519983
+racha.emitir 1966182 1955424 1593456 2264624
+racha.cancelar 14105 8240 9199 20237
+racha.emitir 1966182 1955424 1593456 2264624
 racha.pagar 9821 0 9821 14817
-racha.cancelar 18776 8240 13866 24996
-racha.emitir 1322201 1311433 1070940 1524045
+racha.cancelar 18776 8240 13870 24996
+racha.emitir 1322201 1311433 1072227 1524045
 racha.pagar 9822 0 9822 14818
-racha.liquidar 26744 8240 21834 33346
-racha.emitir 1966182 1955424 1591537 2264624
+racha.liquidar 26744 8240 21838 33346
+racha.emitir 1966182 1955424 1593456 2264624
 racha.pagar 9822 0 9822 14818
-racha.liquidar 26744 8240 21834 33346
-racha.emitir 1967923 1955424 1593278 2266451
-racha.cancelar 14105 8240 9195 20237
+racha.liquidar 26744 8240 21838 33346
+racha.emitir 1967923 1955424 1595197 2266451
+racha.cancelar 14105 8240 9199 20237

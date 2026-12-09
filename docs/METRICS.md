@@ -7,7 +7,7 @@
 | Primeiro `ctg deploy` na testnet | 8/12/2026 19:38 UTC (envio do código das `regras`), 13 minutos depois do primeiro commit |
 | Grafo completo, ligado e com smoke verde | 8/12/2026 19:39 UTC |
 | Grafo atual (a cobrança e o evento da emissão com a data, o fuso e o vencimento da nota; a demonstração confere o código de cada recusa) | 9/12/2026 19:36 UTC, com a [demonstração](evidencias/demo/demo.log) no bash 3.2.57, e a mesma demonstração [de novo no mesmo grafo](evidencias/demo/demo-de-novo.log) |
-| Implantação do zero (clone novo, contas novas, os passos do README sem apagar nada) | [verde](evidencias/implantacao-do-zero/implantacao.log), com a demonstração inteira e os custos, no commit 69ecee5 (os seguintes só mudam documentos e registros) |
+| Implantação do zero (clone novo, contas novas, os passos do README sem apagar nada) | [verde](evidencias/implantacao-do-zero/implantacao.log), com a demonstração inteira e os custos, no commit 8efecbd (os seguintes só mudam documentos e registros) |
 
 ## Comandos
 

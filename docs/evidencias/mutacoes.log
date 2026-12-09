@@ -1,4 +1,4 @@
-# Testes de mutação (2026-12-09T20:13Z, commit 69ecee5)
+# Testes de mutação (2026-12-09T21:34Z, commit 35d10d0)
 pega        racha: emitir sem a assinatura do fornecedor
 pega        racha: aceita mais de 50 linhas
 pega        racha: aceita item de valor zero
@@ -41,6 +41,8 @@ pega        racha: janeiro contado no ano anterior
 pega        racha: janela de 90 dias também na nota cancelada
 pega        racha: recusa das regras com o erro trocado
 pega        racha: emissão sem evento
+pega        racha: pagamento sem evento
+pega        racha: cancelamento sem evento
 pega        racha: evento da liquidação sem o compensado
 pega        racha: aceita fornecedor igual ao comprador
 pega        racha: aceita vencer agora
@@ -105,4 +107,4 @@ pega        regras: upgrade que não troca o código
 pega        regras: a v2 sem a tabela de 2027
 pega        regras: troca de admin sem o novo
 pega        regras: renovar não renova as regras
-106 de 106 mutações pegas pelos testes
+108 de 108 mutações pegas pelos testes

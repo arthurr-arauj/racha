@@ -1,4 +1,4 @@
-# npx tsx scripts/painel.ts (2026-12-09T20:41Z, depois das duas execuções da demonstração no grafo do README)
+# npx tsx scripts/painel.ts (2026-12-09T21:41Z, commit 8efecbd, no grafo do README depois das duas execuções da demonstração)
 roteador CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G: ligado às regras, à apuração e ao TREAL? true
 cobranças 1 a 14 de 14 (as 500 mais recentes, no máximo)
 ┌─────────┬────┬─────────────┬──────┬───────────┬─────────┬────────┬───────────┬───────────┐
@@ -24,4 +24,4 @@ crédito de GC7IB3…YNAE: CBS 4.50 e IBS 0.50
 crédito de GDPFOV…MCYT: CBS 41.40 e IBS 4.60
 crédito de GAOYYX…2QMP: CBS 0.00 e IBS 0.00
 guardado nas cobranças abertas, parciais e quitadas: 0.00 TREAL
-✓ ligações conferidas e nenhuma cobrança quitada esperando liquidação
+✓ ligações conferidas e nenhuma cobrança quitada há mais de 7 dias sem liquidação
