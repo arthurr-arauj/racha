@@ -61,6 +61,8 @@ pub enum Erro {
     LiquidacaoNoPrazo = 13,
     /// Vencimento a mais de 180 dias da emissão.
     VencimentoDistante = 14,
+    /// O fornecedor ou a nota informados no pagamento não são os da cobrança.
+    CobrancaDiferente = 15,
 }
 
 // Tipos e interfaces dos outros dois contratos (iguais aos de `regras` e `apuracao`).
@@ -300,9 +302,14 @@ impl Racha {
         Ok(id)
     }
 
-    /// O comprador paga `quantia` da cobrança; o dinheiro fica guardado no roteador.
-    pub fn pagar(env: Env, id: u64, quantia: i128) -> Result<Estado, Erro> {
+    /// O comprador paga `quantia` da cobrança `id`; o dinheiro fica guardado no roteador. Ele
+    /// informa também o fornecedor e a nota: a assinatura dele diz a quem e o que está pagando, e
+    /// o número de outra cobrança não passa no lugar desta.
+    pub fn pagar(env: Env, id: u64, fornecedor: Address, nfe: BytesN<32>, quantia: i128) -> Result<Estado, Erro> {
         let mut c = ler(&env, id)?;
+        if c.fornecedor != fornecedor || c.nfe != nfe {
+            return Err(Erro::CobrancaDiferente);
+        }
         if !matches!(c.estado, Estado::Aberta | Estado::Parcial) {
             return Err(Erro::EstadoInvalido);
         }

@@ -106,6 +106,7 @@ erro() {
     5) echo AcimaDoTotal ;; 6) echo NaoAutorizado ;; 7) echo AntesDoVencimento ;; 8) echo MesmaEmpresa ;;
     9) echo VencimentoPassado ;; 10) echo PagamentoRecusado ;; 11) echo TransferenciaRecusada ;;
     12) echo ApuracaoRecusou ;; 13) echo LiquidacaoNoPrazo ;; 14) echo VencimentoDistante ;;
+    15) echo CobrancaDiferente ;;
   esac
 }
 
@@ -154,13 +155,21 @@ mostra() {
 # Hash da chave de acesso de uma NF-e de teste (única a cada chamada).
 nfe() { printf 'NFe-%s-%s-%s%s' "$1" "$(date +%s)" "$RANDOM" "$RANDOM" | sha256; }
 # emitir <fornecedor> <comprador> <valor> <categoria> [hash da nota]: deixa o número em ID e a
-# nota em NFE.
+# nota em NFE, e guarda o fornecedor e a nota de cada cobrança (FORN_<id>, NFE_<id>) para o pagar.
 emitir() {
   local forn=$1 comp=$2 valor=$3 cat=$4
   NFE=${5:-$(nfe "$forn")}
   tx "$forn" racha.emitir --fornecedor "$(g "$forn")" --comprador "$(g "$comp")" --valor $((valor * UM)) \
     --categoria "$cat" --nfe "$NFE" --vencimento $(($(date +%s) + 86400))
   ID=$RET
+  printf -v "FORN_$ID" '%s' "$(g "$forn")"
+  printf -v "NFE_$ID" '%s' "$NFE"
+}
+# pagar <comprador> <cobrança> <quantia>: o comprador informa também o fornecedor e a nota, e a
+# assinatura dele diz a quem e o que está pagando.
+pagar() {
+  local f="FORN_$2" n="NFE_$2"
+  tx "$1" racha.pagar --id "$2" --fornecedor "${!f}" --nfe "${!n}" --quantia "$3"
 }
 foto() { for c in "$@"; do echo "${c}:$(saldo "$(g "$c")")"; done; }
 diferenca() { # diferenca <antes> <conta>: quanto a conta ganhou desde a foto
@@ -191,7 +200,7 @@ echo "Racha na testnet: roteador $RACHA, TREAL $ATIVO (bash $BASH_VERSION, $(dat
 # volta a ter (se uma execução anterior parou com ela suspensa, no passo 3a).
 if [[ $(ler regras.vigencia) == 2027 ]]; then
   echo "  (preparando: regras de volta a 2026, por ctg upgrade)"
-  quieto env RACHA_VIGENCIA=2026 npx ctg upgrade regras "${REDE[@]}" --source fisco
+  quieto env RACHA_VIGENCIA=2026 npx ctg upgrade regras "${REDE[@]}" --source fisco --expected-hash "$(sha256 target/versions/v1/regras.wasm)" --generate
 fi
 quieto stellar tx new set-trustline-flags --source emissor --trustor atacado --asset "TREAL:$(g emissor)" --clear-authorize "${REDE[@]}"
 quieto stellar tx new set-trustline-flags --source emissor --trustor loja --asset "TREAL:$(g emissor)" --set-authorize "${REDE[@]}"
@@ -211,8 +220,8 @@ F0=$(foto fiacao rfb cgibs)
 emitir fiacao confeccao 1000 Padrao
 FIO=$ID
 mostra "$FIO"
-tx confeccao racha.pagar --id "$FIO" --quantia $((600 * UM))
-tx confeccao racha.pagar --id "$FIO" --quantia $((410 * UM))
+pagar confeccao "$FIO" $((600 * UM))
+pagar confeccao "$FIO" $((410 * UM))
 tx psp racha.liquidar --id "$FIO"
 confere "a fiação recebeu" "$(diferenca "$F0" fiacao)" $((1000 * UM))
 confere "a Receita recebeu de CBS" "$(diferenca "$F0" rfb)" $((9 * UM))
@@ -231,7 +240,7 @@ COMP_IBS=$((CI < 2 * UM ? CI : 2 * UM))
 emitir confeccao loja 2000 Padrao
 CAMISETAS=$ID
 mostra "$CAMISETAS"
-tx loja racha.pagar --id "$CAMISETAS" --quantia $((2020 * UM))
+pagar loja "$CAMISETAS" $((2020 * UM))
 tx psp racha.liquidar --id "$CAMISETAS"
 confere "a confecção recebeu (2.000 + $(treal $((COMP_CBS + COMP_IBS))) compensados)" "$(diferenca "$F0" confeccao)" $((2000 * UM + COMP_CBS + COMP_IBS))
 confere "a Receita recebeu de CBS (18 - $(treal "$COMP_CBS") de crédito)" "$(diferenca "$F0" rfb)" $((18 * UM - COMP_CBS))
@@ -245,7 +254,8 @@ FALHA=$ID
 # A transação é montada, simulada (passa) e assinada agora, e enviada depois que o emissor
 # suspende a loja no TREAL (AUTH_REVOCABLE: por exemplo, uma ordem de bloqueio). O ctg invoke
 # só envia o que a simulação aprova, então este passo usa o Stellar CLI direto.
-XDR=$(stellar contract invoke --id "$RACHA" --source loja "${REDE[@]}" --build-only -- pagar --id "$FALHA" --quantia $((303 * UM)))
+F="NFE_$FALHA"
+XDR=$(stellar contract invoke --id "$RACHA" --source loja "${REDE[@]}" --build-only -- pagar --id "$FALHA" --fornecedor "$(g fiacao)" --nfe "${!F}" --quantia $((303 * UM)))
 XDR=$(stellar tx simulate --source loja "${REDE[@]}" "$XDR" 2>/dev/null)
 XDR=$(stellar tx sign --sign-with-key loja "${REDE[@]}" "$XDR" 2>/dev/null)
 echo "  ✓ loja assinou o pagamento de 303 TREAL (ainda não enviado)"
@@ -277,7 +287,7 @@ F0=$(foto confeccao)
 emitir fiacao confeccao 500 Padrao
 NOTA=$ID
 NOTA_NFE=$NFE
-tx confeccao racha.pagar --id "$NOTA" --quantia $((200 * UM))
+pagar confeccao "$NOTA" $((200 * UM))
 mostra "$NOTA"
 tx fiacao racha.cancelar --id "$NOTA" --quem "$(g fiacao)"
 mostra "$NOTA"
@@ -287,7 +297,7 @@ F0=$(foto fiacao rfb cgibs)
 emitir fiacao confeccao 500 Padrao "$NOTA_NFE"
 DE_NOVO=$ID
 mostra "$DE_NOVO"
-tx confeccao racha.pagar --id "$DE_NOVO" --quantia $((505 * UM))
+pagar confeccao "$DE_NOVO" $((505 * UM))
 tx psp racha.liquidar --id "$DE_NOVO"
 confere "a fiação recebeu" "$(diferenca "$F0" fiacao)" $((500 * UM))
 confere "a Receita recebeu de CBS" "$(diferenca "$F0" rfb)" $((45 * UM / 10))
@@ -298,7 +308,7 @@ echo "== 3c. Fornecedor ainda não autorizado pelo emissor: a liquidação esper
 F0=$(foto atacado rfb cgibs)
 emitir atacado loja 300 Padrao
 LOTE=$ID
-tx loja racha.pagar --id "$LOTE" --quantia $((303 * UM))
+pagar loja "$LOTE" $((303 * UM))
 recusa psp racha.liquidar --id "$LOTE"
 mostra "$LOTE"
 echo "    o roteador guarda $(treal "$(saldo "$RACHA")") TREAL"

@@ -19,6 +19,11 @@ const rede = JSON.parse(readFileSync(new URL("./racha.testnet.json", import.meta
 // lida na rede, para comparar o mesmo código.
 const VIGENCIA = process.env.RACHA_VIGENCIA ?? "2027";
 
+// Vigência que o smoke espera: a de RACHA_VIGENCIA, quando um script a define; sem ela (no CI, ou
+// num smoke avulso), 2026 ou 2027, porque a demonstração vira as regras para 2027 e, ao rodar de
+// novo, as traz de volta a 2026 antes de virar outra vez.
+const vigenciaEsperada = process.env.RACHA_VIGENCIA ?? { matcher: "matches" as const, value: "^(2026|2027)$" };
+
 const wasm = (nome: string) => `./target/wasm32v1-none/release/${nome}.wasm`;
 const id = (nome: string) => "${contracts." + nome + ".contractId}";
 
@@ -73,7 +78,7 @@ export default defineConfig({
   postDeployRead: leituras,
   smoke: {
     useFreshSymbol: false,
-    reads: [...leituras, { contract: "regras", method: "vigencia", expect: VIGENCIA }],
+    reads: [...leituras, { contract: "regras", method: "vigencia", expect: vigenciaEsperada }],
   },
   networks: {
     testnet: {
