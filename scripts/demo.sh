@@ -153,7 +153,8 @@ mostra() {
   cobranca "$1" | jq -r --argjson u $UM --arg id "$1" '"    cobrança \($id): \(.estado), valor \(.valor|tonumber/$u), CBS \(.cbs|tonumber/$u), IBS \(.ibs|tonumber/$u), total \(.total|tonumber/$u), pago \(.pago|tonumber/$u), alíquotas de \(.vigencia)"'
 }
 # Imposto destacado na NF-e: valor vezes a alíquota (em partes por milhão), arredondado ao
-# centavo, como na nota. O roteador confere com a alíquota vigente (até 1 centavo de diferença).
+# centavo, como na nota. O roteador confere com as alíquotas do ano da nota (menos de 1 centavo
+# de diferença por item).
 destacado() { echo $((($1 * $2 / 1000000 + 50000) / 100000 * 100000)); }
 # Hash da chave de acesso de uma NF-e de teste (única a cada chamada).
 nfe() { printf 'NFe-%s-%s-%s%s' "$1" "$(date +%s)" "$RANDOM" "$RANDOM" | sha256; }
