@@ -1,3 +1,10 @@
 # Testes de mutação (2026-12-09T17:38Z, commit eb5f6e6)
 pega        racha: emitir sem a assinatura do fornecedor
 pega        racha: aceita mais de 50 linhas
+pega        racha: aceita item de valor zero
+pega        racha: aceita linha sem itens
+pega        racha: soma de itens sem limite por linha (estoura em vez de recusar)
+pega        racha: aceita CBS negativa ou fora do centavo
+pega        racha: aceita IBS estadual negativo ou fora do centavo
+pega        racha: aceita IBS municipal negativo ou fora do centavo
+pega        racha: aceita frações de centavo
