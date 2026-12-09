@@ -809,7 +809,9 @@ fn nota_do_futuro_ou_de_mais_de_90_dias_recusada() {
     let emitir = |n: u8, emissao: u64| {
         t.racha.try_emitir(&forn, &comp, &t.nfe(n), &emissao, &venc, &vec![&t.env, t.linha(10 * UM, Categoria::Padrao, emissao)])
     };
-    assert_eq!(emitir(1, AGORA + 1), Err(Ok(Erro::EmissaoForaDoPrazo)));
+    // O ledger fica alguns segundos atrás do relógio da NF-e: até 10 minutos à frente passa.
+    assert_eq!(emitir(1, AGORA + 10 * 60 + 1), Err(Ok(Erro::EmissaoForaDoPrazo)));
+    assert!(emitir(2, AGORA + 10 * 60).is_ok());
     assert_eq!(emitir(1, AGORA - 90 * DIA - 1), Err(Ok(Erro::EmissaoForaDoPrazo)));
     assert!(emitir(1, AGORA - 90 * DIA).is_ok());
 }

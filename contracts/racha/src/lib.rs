@@ -34,6 +34,9 @@ const MAX_ITENS: u32 = 990;
 const MAX_LINHAS: u32 = 10;
 /// A cobrança tem de ser emitida em até 90 dias depois da nota.
 const PRAZO_EMISSAO: u64 = 90 * 86_400;
+/// Folga de relógio para a data de emissão: o horário do ledger fica alguns segundos atrás do da
+/// NF-e, e uma cobrança emitida logo depois da nota não pode parecer "do futuro".
+const FOLGA_RELOGIO: u64 = 10 * 60;
 /// Horário de Brasília (UTC-3), o da NF-e, para saber o ano da nota.
 const FUSO_BRASILIA: u64 = 3 * 3_600;
 /// Prazo que o fornecedor (ou qualquer um) tem para liquidar uma cobrança quitada antes que o
@@ -77,7 +80,7 @@ pub enum Erro {
     CobrancaDiferente = 15,
     /// O imposto destacado numa linha difere do calculado pela alíquota em 1 centavo ou mais por item.
     ImpostoDivergente = 16,
-    /// A nota é do futuro ou de mais de 90 dias atrás.
+    /// A nota é do futuro (mais de 10 minutos à frente do ledger) ou de mais de 90 dias atrás.
     EmissaoForaDoPrazo = 17,
     /// O contrato de regras não tem alíquotas para o ano da nota.
     AnoSemAliquota = 18,
@@ -299,7 +302,7 @@ impl Racha {
     /// transação informa ao PSP os valores dos tributos (LC 214/2025, art. 32, §1º, II). O roteador
     /// confere cada linha com as alíquotas do ano da nota (horário de Brasília): a diferença tem de
     /// ficar abaixo de 1 centavo por item, o arredondamento da NF-e. A nota tem de ser de até 90
-    /// dias atrás. Quem paga não escolhe a categoria nem o imposto. Devolve o número da cobrança.
+    /// dias atrás (com 10 minutos de folga de relógio para a frente). Quem paga não escolhe a categoria nem o imposto. Devolve o número da cobrança.
     pub fn emitir(
         env: Env,
         fornecedor: Address,
@@ -323,7 +326,7 @@ impl Racha {
         if vencimento - agora > PRAZO_MAXIMO {
             return Err(Erro::VencimentoDistante);
         }
-        if emissao > agora || agora - emissao > PRAZO_EMISSAO {
+        if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) > PRAZO_EMISSAO {
             return Err(Erro::EmissaoForaDoPrazo);
         }
         let chave_nfe = Chave::Nfe(fornecedor.clone(), nfe.clone());

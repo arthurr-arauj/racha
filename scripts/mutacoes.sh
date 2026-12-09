@@ -36,8 +36,10 @@ R~racha~            if (l.cbs - l.valor * a.cbs_ppm as i128 / MILHAO).abs() >= t
 R~racha~                || (l.ibs - l.valor * a.ibs_ppm as i128 / MILHAO).abs() >= tolerancia~                || false~não confere o IBS destacado
 R~racha~        if linhas.is_empty() || linhas.len() > MAX_LINHAS {~        if linhas.is_empty() {~aceita mais de 10 linhas
 R~racha~        if itens > MAX_ITENS || total > i64::MAX as i128 {~        if total > i64::MAX as i128 {~aceita mais de 990 itens
-R~racha~        if emissao > agora || agora - emissao > PRAZO_EMISSAO {~        if emissao > agora {~aceita nota de mais de 90 dias
-R~racha~        if emissao > agora || agora - emissao > PRAZO_EMISSAO {~        if emissao > agora || agora - emissao >= PRAZO_EMISSAO {~recusa a nota no 90º dia
+R~racha~        if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) > PRAZO_EMISSAO {~        if emissao > agora + FOLGA_RELOGIO {~aceita nota de mais de 90 dias
+R~racha~        if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) > PRAZO_EMISSAO {~        if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) >= PRAZO_EMISSAO {~recusa a nota no 90º dia
+R~racha~        if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) > PRAZO_EMISSAO {~        if emissao > agora + 2 * FOLGA_RELOGIO || agora.saturating_sub(emissao) > PRAZO_EMISSAO {~aceita nota mais de 10 minutos no futuro
+R~racha~const FOLGA_RELOGIO: u64 = 10 * 60;~const FOLGA_RELOGIO: u64 = 0;~sem folga de relógio
 R~racha~        let ano = ano_em_brasilia(emissao);~        let ano = ano_em_brasilia(agora);~alíquotas do dia da cobrança, não do ano da nota
 R~racha~const FUSO_BRASILIA: u64 = 3 * 3_600;~const FUSO_BRASILIA: u64 = 0;~ano da nota em UTC, não em Brasília
 R~racha~    let janeiro_ou_fevereiro = mes_desde_marco >= 10;~    let janeiro_ou_fevereiro = mes_desde_marco > 10;~janeiro contado no ano anterior

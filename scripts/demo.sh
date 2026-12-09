@@ -167,14 +167,14 @@ linha() {
   printf '{"categoria":"%s","valor":"%s","itens":%s,"cbs":"%s","ibs":"%s"}' "$cat" "$v" "$itens" \
     "$(destacado "$v" "$(jq -r .cbs_ppm <<<"$aliq")")" "$(destacado "$v" "$(jq -r .ibs_ppm <<<"$aliq")")"
 }
-# emitir_nota <fornecedor> <comprador> <linhas em JSON> [hash da nota]: a nota é emitida agora;
+# emitir_nota <fornecedor> <comprador> <linhas em JSON> [hash da nota]: a nota foi emitida há um minuto;
 # deixa o número em ID e a nota em NFE, e guarda o fornecedor e a nota de cada cobrança
 # (FORN_<id>, NFE_<id>) para o pagar.
 emitir_nota() {
   local forn=$1 comp=$2 linhas=$3
   NFE=${4:-$(nfe "$forn")}
   tx "$forn" racha.emitir --fornecedor "$(g "$forn")" --comprador "$(g "$comp")" --nfe "$NFE" \
-    --emissao "$(date +%s)" --vencimento $(($(date +%s) + 86400)) --linhas "$linhas"
+    --emissao $(($(date +%s) - 60)) --vencimento $(($(date +%s) + 86400)) --linhas "$linhas"
   ID=$RET
   printf -v "FORN_$ID" '%s' "$(g "$forn")"
   printf -v "NFE_$ID" '%s' "$NFE"
