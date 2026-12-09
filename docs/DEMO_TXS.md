@@ -32,6 +32,6 @@ As transações 11 a 16 são o passo 3b: a nota paga em parte e cancelada (com a
 | 22 | `racha.cancelar` | fiacao | [bec0eec8757b…](https://stellar.expert/explorer/testnet/tx/bec0eec8757b0b51a457aca084a89a242893acdb0c6cae9d324df5c8a6a26724) | 0.0013288 |
 | 23 | `racha.cancelar` | fiacao | [9dba40f451e5…](https://stellar.expert/explorer/testnet/tx/9dba40f451e5941b1d8b128523a5dd0346a26f3d368357592ebd8eb2c0c67f05) | 0.0013288 |
 
-Antes da demonstração: [implantação, ligação e autorização do roteador](evidencias/grafo/implantar.log). Durante, a virada para 2027 (`ctg upgrade regras`) foi assinada pelo fisco; as taxas dela estão em [`CUSTOS.md`](CUSTOS.md). Depois, o `implantar.sh` rodou de novo sobre o grafo e não reimplantou nada ([registro](evidencias/grafo/implantar-depois-da-demo.log)).
+Antes da demonstração: [implantação, ligação e autorização do roteador](evidencias/grafo/implantar.log). Durante, a virada para 2027 (`ctg upgrade regras`) foi assinada pelo fisco; as taxas dela estão em [`CUSTOS.md`](CUSTOS.md). Depois, a demonstração rodou de novo no mesmo grafo, voltando as regras a 2026 antes de virar outra vez ([registro](evidencias/demo/demo-de-novo.log)), e o `implantar.sh` rodou de novo sobre o grafo e não reimplantou nada ([registro](evidencias/grafo/implantar-depois-da-demo.log)).
 
 As transações do grafo anterior, o que aparece no vídeo, estão em [`evidencias/grafo-do-video/DEMO_TXS.md`](evidencias/grafo-do-video/DEMO_TXS.md).

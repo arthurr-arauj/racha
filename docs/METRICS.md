@@ -6,7 +6,7 @@
 | Primeiro commit | 8/12/2026 19:25 UTC |
 | Primeiro `ctg deploy` na testnet | 8/12/2026 19:38 UTC (envio do código das `regras`), 13 minutos depois do primeiro commit |
 | Grafo completo, ligado e com smoke verde | 8/12/2026 19:39 UTC |
-| Grafo atual (com as correções da nota cobrada de novo, do crédito e dos prazos) | 9/12/2026 01:34 UTC, com a [demonstração](evidencias/demo/demo.log) no bash 3.2.57 |
+| Grafo atual (com as correções da nota cobrada de novo, do crédito, dos prazos e do pagamento conferido) | 9/12/2026 02:16 UTC, com a [demonstração](evidencias/demo/demo.log) no bash 3.2.57, e a mesma demonstração [de novo no mesmo grafo](evidencias/demo/demo-de-novo.log) |
 | Implantação do zero (clone novo, contas novas, os passos do README sem apagar nada) | [verde](evidencias/implantacao-do-zero/implantacao.log), com a demonstração inteira e os custos |
 
 ## Comandos
