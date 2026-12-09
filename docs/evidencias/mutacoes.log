@@ -1,27 +1,3 @@
-# Testes de mutação (2026-12-09T17:12Z, commit c91a545)
+# Testes de mutação (2026-12-09T17:38Z, commit eb5f6e6)
 pega        racha: emitir sem a assinatura do fornecedor
 pega        racha: aceita mais de 50 linhas
-pega        racha: aceita item de valor zero
-pega        racha: aceita linha sem itens
-pega        racha: soma de itens sem limite por linha (estoura em vez de recusar)
-pega        racha: aceita CBS negativa ou fora do centavo
-pega        racha: aceita IBS estadual negativo ou fora do centavo
-pega        racha: aceita IBS municipal negativo ou fora do centavo
-pega        racha: aceita frações de centavo
-pega        racha: aceita imposto negativo
-pega        racha: valor de item sem teto (estoura em vez de recusar)
-pega        racha: recusa o arredondamento de meio centavo exato
-pega        racha: aceita um centavo de diferença por item
-pega        racha: CBS conferida com a alíquota do IBS
-pega        racha: não confere o IBS estadual
-pega        racha: não confere o IBS municipal
-pega        racha: alíquotas da primeira categoria para todas as linhas
-pega        racha: guarda as alíquotas na categoria errada
-pega        racha: valor da cobrança sem multiplicar pelos itens
-pega        racha: CBS da cobrança sem multiplicar pelos itens
-pega        racha: IBS da cobrança sem a parte municipal
-pega        racha: aceita fuso fora do Brasil
-pega        racha: recusa o fuso de Fernando de Noronha
-pega        racha: recusa o fuso do Acre
-pega        racha: alíquotas do dia da cobrança, não do ano da nota
-pega        racha: ano da nota sempre em Brasília, ignorando o fuso dela

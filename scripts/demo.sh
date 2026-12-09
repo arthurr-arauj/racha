@@ -156,7 +156,10 @@ mostra() {
 # Imposto destacado num item da NF-e: o valor do item vezes a alíquota (em partes por milhão),
 # arredondado ao centavo, como na nota. O roteador confere cada item com as alíquotas do ano da
 # nota (no máximo meio centavo de diferença).
-destacado() { echo $((($1 * $2 + 50000000000) / 100000000000 * 100000)); }
+destacado() {
+  local centavos=$((($1 * $2 + 50000000000) / 100000000000))
+  echo $((centavos * 100000))
+}
 # Hash da chave de acesso de uma NF-e de teste (única a cada chamada).
 nfe() { printf 'NFe-%s-%s-%s%s' "$1" "$(date +%s)" "$RANDOM" "$RANDOM" | sha256; }
 # As notas da demonstração são de São Paulo: fuso 3 (horas atrás do UTC, como no dhEmi da NF-e),
