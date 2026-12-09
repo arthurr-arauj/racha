@@ -1,0 +1,328 @@
+# cargo mutants 27.1.0 nos três contratos (commit 69ecee5, 9/12/2026)
+# cargo mutants -p racha -p apuracao -p regras --copy-target=true -j 3 --timeout 600
+# Cada mutante muda uma coisa no código (troca um operador, apaga uma linha de match, esvazia uma função)
+# e roda os testes: "pego" se algum teste falha, "vivo" se todos passam, "não compila" se o mutante nem compila.
+
+292 mutantes: 267 pegos, 11 vivos, 14 que não compilam, 0 por tempo.
+
+## Os vivos, um a um
+
+contracts/racha/src/lib.rs:283:77: replace - with + in ano_da_nota
+  Equivalente para o ano. O algoritmo calcula o ano que começa em 1º de março e soma 1 em janeiro e fevereiro; este termo corrige os anos de século e o último dia do ciclo de 400 anos, e o erro dele, de no máximo um ano perto de 1º de março, é compensado por esse ajuste (só o mês sairia errado, e a função devolve só o ano). O teste ano_da_nota_confere_com_o_calendario_de_2020_a_2400 confere cada dia de 2020 a 2400, nos quatro fusos, e o cargo-mutants-ano.py, ao lado, confere que o mutante dá o mesmo ano que o original em todos os dias de 1970 a 9999.
+
+contracts/racha/src/lib.rs:283:55: replace + with - in ano_da_nota
+  Equivalente para o ano. O algoritmo calcula o ano que começa em 1º de março e soma 1 em janeiro e fevereiro; este termo corrige os anos de século e o último dia do ciclo de 400 anos, e o erro dele, de no máximo um ano perto de 1º de março, é compensado por esse ajuste (só o mês sairia errado, e a função devolve só o ano). O teste ano_da_nota_confere_com_o_calendario_de_2020_a_2400 confere cada dia de 2020 a 2400, nos quatro fusos, e o cargo-mutants-ano.py, ao lado, confere que o mutante dá o mesmo ano que o original em todos os dias de 1970 a 9999.
+
+contracts/racha/src/lib.rs:283:55: replace + with * in ano_da_nota
+  Equivalente para o ano. O algoritmo calcula o ano que começa em 1º de março e soma 1 em janeiro e fevereiro; este termo corrige os anos de século e o último dia do ciclo de 400 anos, e o erro dele, de no máximo um ano perto de 1º de março, é compensado por esse ajuste (só o mês sairia errado, e a função devolve só o ano). O teste ano_da_nota_confere_com_o_calendario_de_2020_a_2400 confere cada dia de 2020 a 2400, nos quatro fusos, e o cargo-mutants-ano.py, ao lado, confere que o mutante dá o mesmo ano que o original em todos os dias de 1970 a 9999.
+
+contracts/racha/src/lib.rs:449:39: replace > with >= in Racha::emitir
+  Equivalente. O total da cobrança é soma de valores e impostos em centavos inteiros (múltiplos de 100.000 stroops), e o teto, i64::MAX (9.223.372.036.854.775.807 stroops), não é múltiplo de 100.000: o total nunca é igual ao teto, e `>` e `>=` dão o mesmo. O teste valor_acima_do_limite_do_ativo_recusado confere o primeiro total acima do teto.
+
+contracts/regras/src/lib.rs:62:9: delete match arm 2027 in cheia
+  A linha de 2027 só existe na versão de 2027 (feature v2), e o cargo mutants roda os testes sem ela. Pega na lista feita à mão (mutacoes.log), que recompila as duas versões: "a v2 sem a tabela de 2027".
+
+contracts/regras/src/lib.rs:98:53: replace / with * in Regras::aliquotas
+  Os testes das regras rodam as duas versões compiladas em WASM (a de 2026 e a de 2027, como na rede), e o cargo mutants não recompila o WASM: a mutação no fonte não chega a eles. Esta conta é a redução de 60% do IBS municipal, que em 2026 é zero; só a versão de 2027 o usa. Pega na lista feita à mão: "IBS municipal sem a redução".
+
+contracts/regras/src/lib.rs:98:53: replace / with % in Regras::aliquotas
+  Os testes das regras rodam as duas versões compiladas em WASM (a de 2026 e a de 2027, como na rede), e o cargo mutants não recompila o WASM: a mutação no fonte não chega a eles. Esta conta é a redução de 60% do IBS municipal, que em 2026 é zero; só a versão de 2027 o usa. Pega na lista feita à mão: "IBS municipal sem a redução".
+
+contracts/regras/src/lib.rs:98:48: replace * with + in Regras::aliquotas
+  Os testes das regras rodam as duas versões compiladas em WASM (a de 2026 e a de 2027, como na rede), e o cargo mutants não recompila o WASM: a mutação no fonte não chega a eles. Esta conta é a redução de 60% do IBS municipal, que em 2026 é zero; só a versão de 2027 o usa. Pega na lista feita à mão: "IBS municipal sem a redução".
+
+contracts/regras/src/lib.rs:98:48: replace * with / in Regras::aliquotas
+  Os testes das regras rodam as duas versões compiladas em WASM (a de 2026 e a de 2027, como na rede), e o cargo mutants não recompila o WASM: a mutação no fonte não chega a eles. Esta conta é a redução de 60% do IBS municipal, que em 2026 é zero; só a versão de 2027 o usa. Pega na lista feita à mão: "IBS municipal sem a redução".
+
+contracts/regras/src/lib.rs:107:9: replace Regras::renovar with ()
+  Os testes das regras rodam as duas versões compiladas em WASM (a de 2026 e a de 2027, como na rede), e o cargo mutants não recompila o WASM: a mutação no fonte não chega a eles. O teste do renovar confere também o prazo do código, que só um contrato em WASM tem. Pega na lista feita à mão: "renovar não renova as regras".
+
+contracts/regras/src/lib.rs:131:9: replace Regras::upgrade with ()
+  Os testes das regras rodam as duas versões compiladas em WASM (a de 2026 e a de 2027, como na rede), e o cargo mutants não recompila o WASM: a mutação no fonte não chega a eles. O teste do upgrade troca o WASM de 2026 pelo de 2027. Pega na lista feita à mão: "upgrade que não troca o código".
+
+## Pegos
+
+contracts/apuracao/src/lib.rs:16:44: replace - with +
+contracts/apuracao/src/lib.rs:16:44: replace - with /
+contracts/apuracao/src/lib.rs:16:49: replace * with +
+contracts/apuracao/src/lib.rs:16:49: replace * with /
+contracts/apuracao/src/lib.rs:81:5: replace guardar_creditos with ()
+contracts/apuracao/src/lib.rs:90:9: replace Apuracao::__constructor with ()
+contracts/apuracao/src/lib.rs:100:9: replace Apuracao::autorizar_psp with ()
+contracts/apuracao/src/lib.rs:110:9: replace Apuracao::revogar_psp with ()
+contracts/apuracao/src/lib.rs:118:9: replace Apuracao::trocar_admin with ()
+contracts/apuracao/src/lib.rs:132:9: replace Apuracao::e_psp -> bool with false
+contracts/apuracao/src/lib.rs:136:9: replace Apuracao::creditos -> Tributos with Default::default()
+contracts/apuracao/src/lib.rs:150:9: replace Apuracao::extinguir -> Result<Tributos, Erro> with Ok(Default::default())
+contracts/apuracao/src/lib.rs:151:12: delete ! in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:154:20: replace || with && in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:154:16: replace < with == in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:154:16: replace < with > in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:154:16: replace < with <= in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:154:27: replace < with == in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:154:27: replace < with > in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:154:27: replace < with <= in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:157:23: replace == with != in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:166:23: replace != with == in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:167:31: replace -= with += in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:167:31: replace -= with /= in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:168:31: replace -= with += in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:168:31: replace -= with /= in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:172:20: replace || with && in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:172:16: replace > with == in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:172:16: replace > with < in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:172:16: replace > with >= in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:172:27: replace > with == in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:172:27: replace > with < in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:172:27: replace > with >= in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:174:30: replace += with -= in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:174:30: replace += with *= in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:175:30: replace += with -= in Apuracao::extinguir
+contracts/apuracao/src/lib.rs:175:30: replace += with *= in Apuracao::extinguir
+contracts/racha/src/lib.rs:29:44: replace - with +
+contracts/racha/src/lib.rs:29:44: replace - with /
+contracts/racha/src/lib.rs:29:49: replace * with +
+contracts/apuracao/src/lib.rs:128:9: replace Apuracao::renovar with ()
+contracts/apuracao/src/lib.rs:132:9: replace Apuracao::e_psp -> bool with true
+contracts/racha/src/lib.rs:29:49: replace * with /
+contracts/racha/src/lib.rs:41:31: replace * with +
+contracts/racha/src/lib.rs:41:31: replace * with /
+contracts/racha/src/lib.rs:44:31: replace * with +
+contracts/racha/src/lib.rs:44:31: replace * with /
+contracts/racha/src/lib.rs:56:31: replace * with +
+contracts/racha/src/lib.rs:56:31: replace * with /
+contracts/racha/src/lib.rs:53:33: replace * with +
+contracts/racha/src/lib.rs:280:5: replace ano_da_nota -> u32 with 0
+contracts/racha/src/lib.rs:280:79: replace + with - in ano_da_nota
+contracts/racha/src/lib.rs:280:5: replace ano_da_nota -> u32 with 1
+contracts/racha/src/lib.rs:280:79: replace + with * in ano_da_nota
+contracts/racha/src/lib.rs:280:62: replace / with % in ano_da_nota
+contracts/racha/src/lib.rs:280:62: replace / with * in ano_da_nota
+contracts/racha/src/lib.rs:53:33: replace * with /
+contracts/racha/src/lib.rs:283:101: replace / with % in ano_da_nota
+contracts/racha/src/lib.rs:283:101: replace / with * in ano_da_nota
+contracts/racha/src/lib.rs:280:53: replace * with + in ano_da_nota
+contracts/racha/src/lib.rs:280:53: replace * with / in ano_da_nota
+contracts/racha/src/lib.rs:283:77: replace - with / in ano_da_nota
+contracts/racha/src/lib.rs:283:34: replace - with / in ano_da_nota
+contracts/racha/src/lib.rs:283:47: replace / with % in ano_da_nota
+contracts/racha/src/lib.rs:283:47: replace / with * in ano_da_nota
+contracts/racha/src/lib.rs:283:68: replace / with % in ano_da_nota
+contracts/racha/src/lib.rs:283:68: replace / with * in ano_da_nota
+contracts/racha/src/lib.rs:283:90: replace / with % in ano_da_nota
+contracts/racha/src/lib.rs:283:90: replace / with * in ano_da_nota
+contracts/racha/src/lib.rs:284:33: replace - with + in ano_da_nota
+contracts/racha/src/lib.rs:283:34: replace - with + in ano_da_nota
+contracts/racha/src/lib.rs:284:70: replace - with + in ano_da_nota
+contracts/racha/src/lib.rs:284:33: replace - with / in ano_da_nota
+contracts/racha/src/lib.rs:284:70: replace - with / in ano_da_nota
+contracts/racha/src/lib.rs:284:40: replace * with + in ano_da_nota
+contracts/racha/src/lib.rs:284:40: replace * with / in ano_da_nota
+contracts/racha/src/lib.rs:284:53: replace + with * in ano_da_nota
+contracts/racha/src/lib.rs:284:53: replace + with - in ano_da_nota
+contracts/racha/src/lib.rs:284:66: replace / with % in ano_da_nota
+contracts/racha/src/lib.rs:284:83: replace / with * in ano_da_nota
+contracts/racha/src/lib.rs:285:48: replace / with % in ano_da_nota
+contracts/racha/src/lib.rs:285:48: replace / with * in ano_da_nota
+contracts/racha/src/lib.rs:284:83: replace / with % in ano_da_nota
+contracts/racha/src/lib.rs:284:66: replace / with * in ano_da_nota
+contracts/racha/src/lib.rs:285:43: replace + with - in ano_da_nota
+contracts/racha/src/lib.rs:285:43: replace + with * in ano_da_nota
+contracts/racha/src/lib.rs:285:30: replace * with + in ano_da_nota
+contracts/racha/src/lib.rs:287:29: replace + with - in ano_da_nota
+contracts/racha/src/lib.rs:286:48: replace >= with < in ano_da_nota
+contracts/racha/src/lib.rs:287:29: replace + with * in ano_da_nota
+contracts/racha/src/lib.rs:287:17: replace + with - in ano_da_nota
+contracts/racha/src/lib.rs:287:17: replace + with * in ano_da_nota
+contracts/racha/src/lib.rs:287:23: replace * with + in ano_da_nota
+contracts/racha/src/lib.rs:287:23: replace * with / in ano_da_nota
+contracts/racha/src/lib.rs:301:5: replace guardar with ()
+contracts/racha/src/lib.rs:285:30: replace * with / in ano_da_nota
+contracts/racha/src/lib.rs:319:5: replace confere_item -> bool with false
+contracts/racha/src/lib.rs:319:59: replace <= with > in confere_item
+contracts/racha/src/lib.rs:306:17: replace == with != in guardar
+contracts/racha/src/lib.rs:319:25: replace - with + in confere_item
+contracts/racha/src/lib.rs:319:5: replace confere_item -> bool with true
+contracts/racha/src/lib.rs:319:16: replace * with + in confere_item
+contracts/racha/src/lib.rs:319:16: replace * with / in confere_item
+contracts/racha/src/lib.rs:319:38: replace * with / in confere_item
+contracts/racha/src/lib.rs:319:38: replace * with + in confere_item
+contracts/racha/src/lib.rs:319:75: replace * with + in confere_item
+contracts/racha/src/lib.rs:319:75: replace * with / in confere_item
+contracts/racha/src/lib.rs:324:5: replace em_centavos -> bool with false
+contracts/racha/src/lib.rs:319:25: replace - with / in confere_item
+contracts/racha/src/lib.rs:324:5: replace em_centavos -> bool with true
+contracts/racha/src/lib.rs:324:11: replace >= with < in em_centavos
+contracts/racha/src/lib.rs:324:45: replace && with || in em_centavos
+contracts/racha/src/lib.rs:324:25: replace <= with > in em_centavos
+contracts/racha/src/lib.rs:324:64: replace == with != in em_centavos
+contracts/racha/src/lib.rs:324:54: replace % with / in em_centavos
+contracts/racha/src/lib.rs:324:54: replace % with + in em_centavos
+contracts/racha/src/lib.rs:329:5: replace enviar -> Result<(), Erro> with Ok(())
+contracts/racha/src/lib.rs:329:16: replace == with != in enviar
+contracts/racha/src/lib.rs:346:9: replace Racha::__constructor with ()
+contracts/racha/src/lib.rs:374:9: replace Racha::emitir -> Result<u64, Erro> with Ok(0)
+contracts/racha/src/lib.rs:324:16: replace && with || in em_centavos
+contracts/racha/src/lib.rs:374:9: replace Racha::emitir -> Result<u64, Erro> with Ok(1)
+contracts/racha/src/lib.rs:375:23: replace == with != in Racha::emitir
+contracts/racha/src/lib.rs:333:9: delete match arm Ok(Ok(())) in enviar
+contracts/racha/src/lib.rs:378:46: replace > with < in Racha::emitir
+contracts/racha/src/lib.rs:378:30: replace || with && in Racha::emitir
+contracts/racha/src/lib.rs:381:12: delete ! in Racha::emitir
+contracts/racha/src/lib.rs:378:46: replace > with == in Racha::emitir
+contracts/racha/src/lib.rs:385:23: replace <= with > in Racha::emitir
+contracts/racha/src/lib.rs:378:46: replace > with >= in Racha::emitir
+contracts/racha/src/lib.rs:388:31: replace > with < in Racha::emitir
+contracts/racha/src/lib.rs:388:23: replace - with + in Racha::emitir
+contracts/racha/src/lib.rs:388:31: replace > with == in Racha::emitir
+contracts/racha/src/lib.rs:388:31: replace > with >= in Racha::emitir
+contracts/racha/src/lib.rs:388:23: replace - with / in Racha::emitir
+contracts/racha/src/lib.rs:396:24: replace match guard !i.livre with true in Racha::emitir
+contracts/racha/src/lib.rs:396:24: replace match guard !i.livre with false in Racha::emitir
+contracts/racha/src/lib.rs:397:24: replace match guard i.emissao != emissao || i.conteudo != conteudo with true in Racha::emitir
+contracts/racha/src/lib.rs:397:24: replace match guard i.emissao != emissao || i.conteudo != conteudo with false in Racha::emitir
+contracts/racha/src/lib.rs:396:24: delete ! in Racha::emitir
+contracts/racha/src/lib.rs:397:45: replace || with && in Racha::emitir
+contracts/racha/src/lib.rs:397:34: replace != with == in Racha::emitir
+contracts/racha/src/lib.rs:397:59: replace != with == in Racha::emitir
+contracts/racha/src/lib.rs:400:28: replace > with < in Racha::emitir
+contracts/racha/src/lib.rs:400:52: replace || with && in Racha::emitir
+contracts/racha/src/lib.rs:400:36: replace + with - in Racha::emitir
+contracts/racha/src/lib.rs:400:28: replace > with == in Racha::emitir
+contracts/racha/src/lib.rs:400:28: replace > with >= in Racha::emitir
+contracts/racha/src/lib.rs:400:85: replace > with < in Racha::emitir
+contracts/racha/src/lib.rs:400:36: replace + with * in Racha::emitir
+contracts/racha/src/lib.rs:400:85: replace > with == in Racha::emitir
+contracts/racha/src/lib.rs:400:85: replace > with >= in Racha::emitir
+contracts/racha/src/lib.rs:417:17: replace || with && in Racha::emitir
+contracts/racha/src/lib.rs:416:17: replace || with && in Racha::emitir
+contracts/racha/src/lib.rs:415:17: replace || with && in Racha::emitir
+contracts/racha/src/lib.rs:414:17: replace || with && in Racha::emitir
+contracts/racha/src/lib.rs:411:29: replace == with != in Racha::emitir
+contracts/racha/src/lib.rs:412:20: delete ! in Racha::emitir
+contracts/racha/src/lib.rs:413:20: delete ! in Racha::emitir
+contracts/racha/src/lib.rs:414:20: delete ! in Racha::emitir
+contracts/racha/src/lib.rs:415:20: delete ! in Racha::emitir
+contracts/racha/src/lib.rs:416:28: replace == with != in Racha::emitir
+contracts/racha/src/lib.rs:413:17: replace || with && in Racha::emitir
+contracts/racha/src/lib.rs:417:28: replace > with < in Racha::emitir
+contracts/racha/src/lib.rs:412:17: replace || with && in Racha::emitir
+contracts/racha/src/lib.rs:426:25: delete match arm Ok(Ok(a)) in Racha::emitir
+contracts/racha/src/lib.rs:417:28: replace > with == in Racha::emitir
+contracts/racha/src/lib.rs:417:28: replace > with >= in Racha::emitir
+contracts/racha/src/lib.rs:427:39: replace match guard e == soroban_sdk::Error::from_contract_error(ANO_SEM_ALIQUOTA_NAS_REGRAS) with true in Racha::emitir
+contracts/racha/src/lib.rs:427:39: replace match guard e == soroban_sdk::Error::from_contract_error(ANO_SEM_ALIQUOTA_NAS_REGRAS) with false in Racha::emitir
+contracts/racha/src/lib.rs:427:41: replace == with != in Racha::emitir
+contracts/racha/src/lib.rs:436:16: delete ! in Racha::emitir
+contracts/racha/src/lib.rs:437:20: delete ! in Racha::emitir
+contracts/racha/src/lib.rs:438:20: delete ! in Racha::emitir
+contracts/racha/src/lib.rs:438:17: replace || with && in Racha::emitir
+contracts/racha/src/lib.rs:443:19: replace += with -= in Racha::emitir
+contracts/racha/src/lib.rs:437:17: replace || with && in Racha::emitir
+contracts/racha/src/lib.rs:443:19: replace += with *= in Racha::emitir
+contracts/racha/src/lib.rs:443:35: replace * with + in Racha::emitir
+contracts/racha/src/lib.rs:444:17: replace += with -= in Racha::emitir
+contracts/racha/src/lib.rs:443:35: replace * with / in Racha::emitir
+contracts/racha/src/lib.rs:444:17: replace += with *= in Racha::emitir
+contracts/racha/src/lib.rs:444:31: replace * with + in Racha::emitir
+contracts/racha/src/lib.rs:444:31: replace * with / in Racha::emitir
+contracts/racha/src/lib.rs:445:17: replace += with -= in Racha::emitir
+contracts/racha/src/lib.rs:445:17: replace += with *= in Racha::emitir
+contracts/racha/src/lib.rs:445:53: replace * with + in Racha::emitir
+contracts/racha/src/lib.rs:445:53: replace * with / in Racha::emitir
+contracts/racha/src/lib.rs:446:19: replace += with -= in Racha::emitir
+contracts/racha/src/lib.rs:445:35: replace + with - in Racha::emitir
+contracts/racha/src/lib.rs:448:33: replace + with - in Racha::emitir
+contracts/racha/src/lib.rs:445:35: replace + with * in Racha::emitir
+contracts/racha/src/lib.rs:448:27: replace + with - in Racha::emitir
+contracts/racha/src/lib.rs:446:19: replace += with *= in Racha::emitir
+contracts/racha/src/lib.rs:448:33: replace + with * in Racha::emitir
+contracts/racha/src/lib.rs:448:27: replace + with * in Racha::emitir
+contracts/racha/src/lib.rs:449:18: replace > with < in Racha::emitir
+contracts/racha/src/lib.rs:449:30: replace || with && in Racha::emitir
+contracts/racha/src/lib.rs:449:18: replace > with == in Racha::emitir
+contracts/racha/src/lib.rs:449:39: replace > with < in Racha::emitir
+contracts/racha/src/lib.rs:449:18: replace > with >= in Racha::emitir
+contracts/racha/src/lib.rs:452:93: replace + with - in Racha::emitir
+contracts/racha/src/lib.rs:452:93: replace + with * in Racha::emitir
+contracts/racha/src/lib.rs:449:39: replace > with == in Racha::emitir
+contracts/racha/src/lib.rs:481:39: replace || with && in Racha::pagar
+contracts/racha/src/lib.rs:481:25: replace != with == in Racha::pagar
+contracts/racha/src/lib.rs:481:48: replace != with == in Racha::pagar
+contracts/racha/src/lib.rs:484:12: delete ! in Racha::pagar
+contracts/racha/src/lib.rs:488:20: replace <= with > in Racha::pagar
+contracts/racha/src/lib.rs:491:37: replace > with < in Racha::pagar
+contracts/racha/src/lib.rs:494:62: replace <= with > in Racha::pagar
+contracts/racha/src/lib.rs:491:37: replace > with == in Racha::pagar
+contracts/racha/src/lib.rs:491:37: replace > with >= in Racha::pagar
+contracts/racha/src/lib.rs:496:12: delete ! in Racha::pagar
+contracts/racha/src/lib.rs:500:19: replace == with != in Racha::pagar
+contracts/racha/src/lib.rs:515:21: replace != with == in Racha::liquidar
+contracts/racha/src/lib.rs:531:12: delete ! in Racha::liquidar
+contracts/racha/src/lib.rs:531:54: delete ! in Racha::liquidar
+contracts/racha/src/lib.rs:531:51: replace || with && in Racha::liquidar
+contracts/racha/src/lib.rs:535:50: replace + with - in Racha::liquidar
+contracts/racha/src/lib.rs:535:50: replace + with * in Racha::liquidar
+contracts/racha/src/lib.rs:535:33: replace + with * in Racha::liquidar
+contracts/racha/src/lib.rs:536:24: replace - with / in Racha::liquidar
+contracts/racha/src/lib.rs:535:33: replace + with - in Racha::liquidar
+contracts/racha/src/lib.rs:537:26: replace - with / in Racha::liquidar
+contracts/racha/src/lib.rs:536:24: replace - with + in Racha::liquidar
+contracts/racha/src/lib.rs:563:9: replace Racha::cancelar -> Result<i128, Erro> with Ok(0)
+contracts/racha/src/lib.rs:537:26: replace - with + in Racha::liquidar
+contracts/racha/src/lib.rs:563:9: replace Racha::cancelar -> Result<i128, Erro> with Ok(1)
+contracts/racha/src/lib.rs:565:12: delete ! in Racha::cancelar
+contracts/racha/src/lib.rs:563:9: replace Racha::cancelar -> Result<i128, Erro> with Ok(-1)
+contracts/racha/src/lib.rs:568:17: replace == with != in Racha::cancelar
+contracts/racha/src/lib.rs:571:26: replace <= with > in Racha::cancelar
+contracts/racha/src/lib.rs:570:25: replace == with != in Racha::cancelar
+contracts/racha/src/lib.rs:571:42: replace + with - in Racha::cancelar
+contracts/racha/src/lib.rs:571:42: replace + with * in Racha::cancelar
+contracts/racha/src/lib.rs:574:29: replace <= with > in Racha::cancelar
+contracts/racha/src/lib.rs:598:9: replace Racha::cobranca -> Option<Cobranca> with None
+contracts/racha/src/lib.rs:577:24: replace != with == in Racha::cancelar
+contracts/racha/src/lib.rs:594:9: replace Racha::renovar with ()
+contracts/racha/src/lib.rs:603:9: replace Racha::ultima -> u64 with 0
+contracts/racha/src/lib.rs:603:9: replace Racha::ultima -> u64 with 1
+contracts/racha/src/lib.rs:609:9: replace Racha::ligado -> bool with true
+contracts/racha/src/lib.rs:609:9: replace Racha::ligado -> bool with false
+contracts/racha/src/lib.rs:613:13: replace && with || in Racha::ligado
+contracts/racha/src/lib.rs:612:13: replace && with || in Racha::ligado
+contracts/racha/src/lib.rs:611:13: replace && with || in Racha::ligado
+contracts/racha/src/lib.rs:610:13: replace && with || in Racha::ligado
+contracts/racha/src/lib.rs:609:39: replace == with != in Racha::ligado
+contracts/racha/src/lib.rs:610:47: replace == with != in Racha::ligado
+contracts/racha/src/lib.rs:611:49: replace == with != in Racha::ligado
+contracts/regras/src/lib.rs:60:5: replace cheia -> Option<Aliquotas> with None
+contracts/regras/src/lib.rs:61:9: delete match arm 2026 in cheia
+contracts/regras/src/lib.rs:86:9: replace Regras::__constructor with ()
+contracts/regras/src/lib.rs:96:45: replace / with % in Regras::aliquotas
+contracts/regras/src/lib.rs:96:45: replace / with * in Regras::aliquotas
+contracts/regras/src/lib.rs:96:40: replace * with + in Regras::aliquotas
+contracts/racha/src/lib.rs:612:44: replace == with != in Racha::ligado
+contracts/regras/src/lib.rs:96:40: replace * with / in Regras::aliquotas
+contracts/regras/src/lib.rs:97:51: replace / with % in Regras::aliquotas
+contracts/regras/src/lib.rs:97:51: replace / with * in Regras::aliquotas
+contracts/racha/src/lib.rs:613:46: replace == with != in Racha::ligado
+contracts/regras/src/lib.rs:97:46: replace * with + in Regras::aliquotas
+contracts/regras/src/lib.rs:97:46: replace * with / in Regras::aliquotas
+contracts/regras/src/lib.rs:112:9: replace Regras::vigencia -> u32 with 0
+contracts/regras/src/lib.rs:112:9: replace Regras::vigencia -> u32 with 1
+contracts/regras/src/lib.rs:122:9: replace Regras::trocar_admin with ()
+
+## Não compilam
+
+contracts/apuracao/src/lib.rs:15:29: replace * with +
+contracts/apuracao/src/lib.rs:15:29: replace * with /
+contracts/apuracao/src/lib.rs:95:9: replace Apuracao::admin -> Address with Default::default()
+contracts/racha/src/lib.rs:28:29: replace * with +
+contracts/racha/src/lib.rs:28:29: replace * with /
+contracts/racha/src/lib.rs:291:5: replace endereco -> Address with Default::default()
+contracts/racha/src/lib.rs:295:5: replace ler -> Result<Cobranca, Erro> with Ok(Default::default())
+contracts/racha/src/lib.rs:480:9: replace Racha::pagar -> Result<Estado, Erro> with Ok(Default::default())
+contracts/racha/src/lib.rs:514:9: replace Racha::liquidar -> Result<Liquidacao, Erro> with Ok(Default::default())
+contracts/racha/src/lib.rs:526:13: delete match arm Ok(Ok(t)) in Racha::liquidar
+contracts/racha/src/lib.rs:598:9: replace Racha::cobranca -> Option<Cobranca> with Some(Default::default())
+contracts/regras/src/lib.rs:60:5: replace cheia -> Option<Aliquotas> with Some(Default::default())
+contracts/regras/src/lib.rs:92:9: replace Regras::aliquotas -> Result<Aliquotas, Erro> with Ok(Default::default())
+contracts/regras/src/lib.rs:116:9: replace Regras::admin -> Address with Default::default()
