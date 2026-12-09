@@ -7,8 +7,8 @@
 #   2. A confecção vende camisetas à loja: o crédito que ela ganhou na compra do fio abate
 #      parte do imposto, e só o resto vai ao Fisco.
 #   3. Falhas e estados parciais: um pagamento que falha na rede (assinado e enviado depois que
-#      o emissor suspendeu quem paga), nota cancelada com devolução e cobrada de novo, e
-#      fornecedor ainda não autorizado pelo emissor do TREAL (a liquidação espera e se repete).
+#      o emissor suspendeu quem paga), nota cancelada com devolução e cobrada de novo (só igual),
+#      e fornecedor ainda não autorizado pelo emissor do TREAL (a liquidação espera e se repete).
 #   4. Virada para 2027: ctg upgrade acrescenta 2027 à tabela das regras; uma nota de 2026
 #      (mista: itens na alíquota padrão e da cesta básica) cobrada depois usa as de 2026.
 # No fim, o script confere os saldos e os créditos e grava as taxas cobradas em
@@ -106,7 +106,8 @@ erro() {
     5) echo AcimaDoTotal ;; 6) echo NaoAutorizado ;; 7) echo AntesDoVencimento ;; 8) echo MesmaEmpresa ;;
     9) echo VencimentoPassado ;; 10) echo PagamentoRecusado ;; 11) echo TransferenciaRecusada ;;
     12) echo ApuracaoRecusou ;; 13) echo LiquidacaoNoPrazo ;; 14) echo VencimentoDistante ;;
-    15) echo CobrancaDiferente ;; 16) echo ImpostoDivergente ;;
+    15) echo CobrancaDiferente ;; 16) echo ImpostoDivergente ;; 17) echo EmissaoForaDoPrazo ;;
+    18) echo AnoSemAliquota ;; 19) echo RegrasRecusaram ;; 20) echo NotaDiferente ;; 21) echo FusoInvalido ;;
   esac
 }
 
@@ -152,21 +153,24 @@ cobranca() { ler racha.cobranca --id "$1"; }
 mostra() {
   cobranca "$1" | jq -r --argjson u $UM --arg id "$1" '"    cobrança \($id): \(.estado), valor \(.valor|tonumber/$u), CBS \(.cbs|tonumber/$u), IBS \(.ibs|tonumber/$u), total \(.total|tonumber/$u), pago \(.pago|tonumber/$u), alíquotas de \(.vigencia)"'
 }
-# Imposto destacado na NF-e: valor vezes a alíquota (em partes por milhão), arredondado ao
-# centavo, como na nota. O roteador confere com as alíquotas do ano da nota (menos de 1 centavo
-# de diferença por item).
-destacado() { echo $((($1 * $2 / 1000000 + 50000) / 100000 * 100000)); }
+# Imposto destacado num item da NF-e: o valor do item vezes a alíquota (em partes por milhão),
+# arredondado ao centavo, como na nota. O roteador confere cada item com as alíquotas do ano da
+# nota (no máximo meio centavo de diferença).
+destacado() { echo $((($1 * $2 + 50000000000) / 100000000000 * 100000)); }
 # Hash da chave de acesso de uma NF-e de teste (única a cada chamada).
 nfe() { printf 'NFe-%s-%s-%s%s' "$1" "$(date +%s)" "$RANDOM" "$RANDOM" | sha256; }
-# Ano da nota emitida agora, no horário de Brasília (o da NF-e).
+# As notas da demonstração são de São Paulo: fuso 3 (horas atrás do UTC, como no dhEmi da NF-e),
+# e o ano delas é o de agora nesse fuso.
+FUSO=3
 ANO=$(TZ=America/Sao_Paulo date +%Y)
-# linha <categoria> <valor em TREAL> [itens]: uma linha da nota, em JSON, com a CBS e o IBS
-# destacados pelas alíquotas do ano da nota.
+# linha <categoria> <valor de cada item, em TREAL> [itens]: uma linha da nota, em JSON, com a CBS,
+# o IBS estadual e o IBS municipal destacados em cada item pelas alíquotas do ano da nota.
 linha() {
   local cat=$1 v=$(($2 * UM)) itens=${3:-1} aliq
   aliq=$(ler regras.aliquotas --categoria "$cat" --ano "$ANO")
-  printf '{"categoria":"%s","valor":"%s","itens":%s,"cbs":"%s","ibs":"%s"}' "$cat" "$v" "$itens" \
-    "$(destacado "$v" "$(jq -r .cbs_ppm <<<"$aliq")")" "$(destacado "$v" "$(jq -r .ibs_ppm <<<"$aliq")")"
+  printf '{"categoria":"%s","valor_item":"%s","itens":%s,"cbs_item":"%s","ibs_uf_item":"%s","ibs_mun_item":"%s"}' \
+    "$cat" "$v" "$itens" "$(destacado "$v" "$(jq -r .cbs_ppm <<<"$aliq")")" \
+    "$(destacado "$v" "$(jq -r .ibs_uf_ppm <<<"$aliq")")" "$(destacado "$v" "$(jq -r .ibs_mun_ppm <<<"$aliq")")"
 }
 # emitir_nota <fornecedor> <comprador> <linhas em JSON> [hash da nota] [emissão]: a nota foi emitida
 # há um minuto (ou na data dada, ao cobrar de novo uma nota cancelada); deixa o número em ID, a nota
@@ -177,7 +181,7 @@ emitir_nota() {
   NFE=${4:-$(nfe "$forn")}
   EMISSAO=${5:-$(($(date +%s) - 60))}
   tx "$forn" racha.emitir --fornecedor "$(g "$forn")" --comprador "$(g "$comp")" --nfe "$NFE" \
-    --emissao "$EMISSAO" --vencimento $(($(date +%s) + 86400)) --linhas "$linhas"
+    --emissao "$EMISSAO" --fuso "$FUSO" --vencimento $(($(date +%s) + 86400)) --linhas "$linhas"
   ID=$RET
   printf -v "FORN_$ID" '%s' "$(g "$forn")"
   printf -v "NFE_$ID" '%s' "$NFE"
@@ -257,9 +261,10 @@ ALIQ=$(ler regras.aliquotas --categoria Padrao --ano "$ANO")
 echo "Tabela das regras até $(ler regras.vigencia); notas de $ANO, alíquota padrão $ALIQ"
 # O imposto esperado em cada passo sai das alíquotas lidas na rede, para o ano das notas de hoje.
 P_CBS=$(jq -r .cbs_ppm <<<"$ALIQ")
-P_IBS=$(jq -r .ibs_ppm <<<"$ALIQ")
-cbs_de() { destacado $(($1 * UM)) "$P_CBS"; } # cbs_de <valor em TREAL>: a CBS da nota de um item
-ibs_de() { destacado $(($1 * UM)) "$P_IBS"; }
+P_IBS_UF=$(jq -r .ibs_uf_ppm <<<"$ALIQ")
+P_IBS_MUN=$(jq -r .ibs_mun_ppm <<<"$ALIQ")
+cbs_de() { destacado $(($1 * UM)) "$P_CBS"; } # cbs_de <valor em TREAL>: a CBS de um item
+ibs_de() { echo $(($(destacado $(($1 * UM)) "$P_IBS_UF") + $(destacado $(($1 * UM)) "$P_IBS_MUN"))); }
 total_de() { cobranca "$1" | jq -r '.total | tonumber'; }
 # Ponto de partida, para conferir no fim (num grafo que já rodou a demonstração, há créditos).
 ROTEADOR0=$(saldo "$RACHA")
@@ -356,7 +361,10 @@ mostra "$NOTA"
 tx fiacao racha.cancelar --id "$NOTA" --quem "$(g fiacao)"
 mostra "$NOTA"
 confere "a confecção terminou com o mesmo saldo" "$(diferenca "$F0" confeccao)" 0
-echo "  … a fiação cobra a mesma nota outra vez (cobrança nova), e a confecção paga tudo"
+echo "  … a mesma nota não volta com outro valor"
+recusa fiacao racha.emitir --fornecedor "$(g fiacao)" --comprador "$(g confeccao)" --nfe "$NOTA_NFE" \
+  --emissao "$NOTA_EMISSAO" --fuso "$FUSO" --vencimento $(($(date +%s) + 86400)) --linhas "[$(linha Padrao 5000)]"
+echo "  … a fiação cobra a mesma nota outra vez, igual (cobrança nova), e a confecção paga tudo"
 F0=$(foto fiacao rfb cgibs)
 emitir fiacao confeccao 500 Padrao "$NOTA_NFE" "$NOTA_EMISSAO"
 DE_NOVO=$ID
@@ -392,10 +400,10 @@ RACHA_VIGENCIA=2027 npx ctg upgrade regras "${REDE[@]}" --source fisco --expecte
 echo "  2027 na tabela: padrão $(ler regras.aliquotas --categoria Padrao --ano 2027)"
 echo "  2026 continua: padrão $(ler regras.aliquotas --categoria Padrao --ano 2026)"
 echo "  … uma nota de $ANO, mista (itens na alíquota padrão e da cesta básica), cobrada depois da virada"
-emitir_nota fiacao confeccao "[$(linha Padrao 1000 3),$(linha Zero 500 2)]"
+emitir_nota fiacao confeccao "[$(linha Padrao 200 5),$(linha Zero 250 2)]"
 MISTA=$ID
 mostra "$MISTA"
-confere_aliquotas "$MISTA" "$ANO" "$(cbs_de 1000)"
+confere_aliquotas "$MISTA" "$ANO" "$((5 * $(cbs_de 200)))"
 confere_ctg "cobrança $MISTA: valor de 1.500,00 TREAL nas duas linhas" "\"valor\":\"$((1500 * UM))\"" racha.cobranca --id "$MISTA"
 tx fiacao racha.cancelar --id "$MISTA" --quem "$(g fiacao)"
 

@@ -1,7 +1,8 @@
 // Painel do PSP: lê o grafo implantado pelos bindings que o Caatinga gera (ctg generate, em
 // bindings/), sem o ctg nem o Stellar CLI. Lista as cobranças do roteador e os créditos de cada
 // empresa na apuração, e confere duas coisas: que as ligações do roteador são as do
-// racha.testnet.json e que nenhuma cobrança ficou quitada sem liquidação. Só simula leituras.
+// racha.testnet.json e que nenhuma das cobranças mais recentes (até 500) ficou quitada sem
+// liquidação. Só simula leituras.
 //
 // Uso: npx tsx scripts/painel.ts
 import { readFileSync } from "node:fs";
@@ -29,12 +30,25 @@ const ligado = await racha.ligado({
 });
 console.log(`roteador ${redeRacha.testnet.contractId}: ligado às regras, à apuração e ao TREAL? ${ligado.result}`);
 
+// As cobranças mais recentes (no máximo JANELA), lidas em lotes paralelos: qualquer conta pode
+// emitir cobranças, e uma lista longa não pode travar o painel. Uma cobrança que não se lê (por
+// exemplo, arquivada depois de 60 dias sem movimento) entra na contagem, não na tabela.
+const JANELA = 500;
+const LOTE = 25;
+const ultima = (await racha.ultima()).result;
+const primeira = ultima > BigInt(JANELA) ? ultima - BigInt(JANELA) + 1n : 1n;
 const cobrancas = [];
-for (let id = 1n; ; id++) {
-  const c = (await racha.cobranca({ id })).result;
-  if (!c) break;
-  cobrancas.push({ id, ...c });
+let ilegiveis = 0;
+for (let inicio = primeira; inicio <= ultima; inicio += BigInt(LOTE)) {
+  const ids = [];
+  for (let id = inicio; id <= ultima && id < inicio + BigInt(LOTE); id++) ids.push(id);
+  const lidas = await Promise.all(ids.map((id) => racha.cobranca({ id }).then((r) => r.result, () => undefined)));
+  lidas.forEach((c, i) => (c ? cobrancas.push({ id: ids[i], ...c }) : ilegiveis++));
 }
+console.log(
+  `cobranças ${primeira} a ${ultima} de ${ultima} (as ${JANELA} mais recentes, no máximo)` +
+    (ilegiveis > 0 ? `; ${ilegiveis} não lidas (arquivadas)` : ""),
+);
 console.table(
   cobrancas.map((c) => ({
     id: Number(c.id),

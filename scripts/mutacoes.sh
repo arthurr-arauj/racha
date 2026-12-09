@@ -28,27 +28,50 @@ G=contracts/regras/src/lib.rs
 # arquivo ~ pacote ~ trecho original (único no arquivo; \n é quebra de linha) ~ trecho mutado ~ o que quebra
 LISTA=$(cat <<'FIM'
 R~racha~        fornecedor.require_auth();~~emitir sem a assinatura do fornecedor
-R~racha~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.itens == 0 || l.cbs < 0 || l.ibs < 0 {~            if l.valor < 0 || l.valor > i64::MAX as i128 || l.itens == 0 || l.cbs < 0 || l.ibs < 0 {~aceita linha de valor zero
-R~racha~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.itens == 0 || l.cbs < 0 || l.ibs < 0 {~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.cbs < 0 || l.ibs < 0 {~aceita linha sem itens
-R~racha~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.itens == 0 || l.cbs < 0 || l.ibs < 0 {~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.itens == 0 {~aceita imposto destacado negativo
-R~racha~        if linhas.is_empty() || linhas.len() > MAX_LINHAS {~        if linhas.is_empty() {~aceita mais de 10 linhas
+R~racha~        if linhas.is_empty() || linhas.len() > MAX_LINHAS {~        if linhas.is_empty() {~aceita mais de 50 linhas
+R~racha~            if l.valor_item == 0\n~            if false\n~aceita item de valor zero
+R~racha~                || l.itens == 0\n~~aceita linha sem itens
+R~racha~                || l.itens > MAX_ITENS\n~~soma de itens sem limite por linha (estoura em vez de recusar)
+R~racha~                || !em_centavos(l.cbs_item)\n~~aceita CBS negativa ou fora do centavo
+R~racha~                || !em_centavos(l.ibs_uf_item)\n~~aceita IBS estadual negativo ou fora do centavo
+R~racha~                || !em_centavos(l.ibs_mun_item)\n~~aceita IBS municipal negativo ou fora do centavo
+R~racha~    valor >= 0 && valor <= i64::MAX as i128 && valor % CENTAVO == 0~    valor >= 0 && valor <= i64::MAX as i128~aceita frações de centavo
+R~racha~    valor >= 0 && valor <= i64::MAX as i128 && valor % CENTAVO == 0~    valor <= i64::MAX as i128 && valor % CENTAVO == 0~aceita imposto negativo
+R~racha~    valor >= 0 && valor <= i64::MAX as i128 && valor % CENTAVO == 0~    valor >= 0 && valor % CENTAVO == 0~valor de item sem teto (estoura em vez de recusar)
+R~racha~    (destacado * MILHAO - valor_item * ppm as i128).abs() <= MEIO_CENTAVO * MILHAO~    (destacado * MILHAO - valor_item * ppm as i128).abs() < MEIO_CENTAVO * MILHAO~recusa o arredondamento de meio centavo exato
+R~racha~    (destacado * MILHAO - valor_item * ppm as i128).abs() <= MEIO_CENTAVO * MILHAO~    (destacado * MILHAO - valor_item * ppm as i128).abs() <= CENTAVO * MILHAO~aceita um centavo de diferença por item
+R~racha~            if !confere_item(l.valor_item, a.cbs_ppm, l.cbs_item)~            if !confere_item(l.valor_item, a.ibs_uf_ppm, l.cbs_item)~CBS conferida com a alíquota do IBS
+R~racha~                || !confere_item(l.valor_item, a.ibs_uf_ppm, l.ibs_uf_item)\n~~não confere o IBS estadual
+R~racha~                || !confere_item(l.valor_item, a.ibs_mun_ppm, l.ibs_mun_item)\n~~não confere o IBS municipal
+R~racha~            let posicao = l.categoria as usize;~            let posicao = 0;~alíquotas da primeira categoria para todas as linhas
+R~racha~                    tabela[posicao] = Some(a);~                    tabela[0] = Some(a);~guarda as alíquotas na categoria errada
+R~racha~            valor += l.valor_item * n;~            valor += l.valor_item;~valor da cobrança sem multiplicar pelos itens
+R~racha~            cbs += l.cbs_item * n;~            cbs += l.cbs_item;~CBS da cobrança sem multiplicar pelos itens
+R~racha~            ibs += (l.ibs_uf_item + l.ibs_mun_item) * n;~            ibs += l.ibs_uf_item * n;~IBS da cobrança sem a parte municipal
+R~racha~        if !(FUSO_MINIMO..=FUSO_MAXIMO).contains(&fuso) {~        if false {~aceita fuso fora do Brasil
+R~racha~const FUSO_MINIMO: u32 = 2;~const FUSO_MINIMO: u32 = 3;~recusa o fuso de Fernando de Noronha
+R~racha~const FUSO_MAXIMO: u32 = 5;~const FUSO_MAXIMO: u32 = 4;~recusa o fuso do Acre
+R~racha~        let ano = ano_da_nota(emissao, fuso);~        let ano = ano_da_nota(agora, fuso);~alíquotas do dia da cobrança, não do ano da nota
+R~racha~    let dias = (instante.saturating_sub(fuso as u64 * 3_600) / 86_400) as i64 + 719_468;~    let dias = (instante.saturating_sub(3 * 3_600) / 86_400) as i64 + 719_468;~ano da nota sempre em Brasília, ignorando o fuso dela
+R~racha~            Some(i) if i.emissao != emissao || i.conteudo != conteudo => return Err(Erro::NotaDiferente),~            Some(i) if i.conteudo != conteudo => return Err(Erro::NotaDiferente),~nota cancelada volta com outra data
+R~racha~            Some(i) if i.emissao != emissao || i.conteudo != conteudo => return Err(Erro::NotaDiferente),~            Some(i) if i.emissao != emissao => return Err(Erro::NotaDiferente),~nota cancelada volta com outro conteúdo
+R~racha~(comprador.clone(), fuso, linhas.clone())~(comprador.clone(), fuso)~conteúdo da nota sem as linhas
+R~racha~(comprador.clone(), fuso, linhas.clone())~(fuso, linhas.clone())~conteúdo da nota sem o comprador
+R~racha~(comprador.clone(), fuso, linhas.clone())~(comprador.clone(), linhas.clone())~conteúdo da nota sem o fuso
+R~racha~            i.livre = true;~            i.livre = false;~nota cancelada não fica livre
+R~racha~        env.storage().instance().get(&Chave::Contador).unwrap_or(0)
+    }
+
+    /// O roteador está ligado~        0
+    }
+
+    /// O roteador está ligado~painel sem o número da última cobrança
 R~racha~        if itens > MAX_ITENS || total > i64::MAX as i128 {~        if total > i64::MAX as i128 {~aceita mais de 990 itens
 R~racha~        if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) > PRAZO_EMISSAO {~        if emissao > agora + FOLGA_RELOGIO {~aceita nota de mais de 90 dias
 R~racha~        if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) > PRAZO_EMISSAO {~        if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) >= PRAZO_EMISSAO {~recusa a nota no 90º dia
 R~racha~        if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) > PRAZO_EMISSAO {~        if emissao > agora + 2 * FOLGA_RELOGIO || agora.saturating_sub(emissao) > PRAZO_EMISSAO {~aceita nota mais de 10 minutos no futuro
 R~racha~const FOLGA_RELOGIO: u64 = 10 * 60;~const FOLGA_RELOGIO: u64 = 0;~sem folga de relógio
-R~racha~        let ano = ano_em_brasilia(emissao);~        let ano = ano_em_brasilia(agora);~alíquotas do dia da cobrança, não do ano da nota
-R~racha~const FUSO_BRASILIA: u64 = 3 * 3_600;~const FUSO_BRASILIA: u64 = 0;~ano da nota em UTC, não em Brasília
 R~racha~    let janeiro_ou_fevereiro = mes_desde_marco >= 10;~    let janeiro_ou_fevereiro = mes_desde_marco > 10;~janeiro contado no ano anterior
-R~racha~            valor += l.valor;~            valor += l.valor / 2;~valor da cobrança sem somar as linhas
-R~racha~            cbs += l.cbs;~            cbs += l.cbs * 2;~CBS da cobrança sem somar as linhas
-R~racha~    (itens as i128 * MEIO_CENTAVO).min((calculado / 10).max(CENTAVO))~    MEIO_CENTAVO.min((calculado / 10).max(CENTAVO))~tolerância sem contar os itens
-R~racha~    (itens as i128 * MEIO_CENTAVO).min((calculado / 10).max(CENTAVO))~    itens as i128 * MEIO_CENTAVO~tolerância sem o limite de 10% do imposto
-R~racha~const MEIO_CENTAVO: i128 = 50_000;~const MEIO_CENTAVO: i128 = 100_000;~um centavo inteiro por item
-R~racha~            if (l.cbs - cbs_calculada).abs() > tolerancia(l.itens, cbs_calculada)~            if (l.cbs - cbs_calculada).abs() >= tolerancia(l.itens, cbs_calculada)~recusa o arredondamento exato de meio centavo
-R~racha~            let cbs_calculada = l.valor * a.cbs_ppm as i128 / MILHAO;~            let cbs_calculada = l.valor * a.ibs_ppm as i128 / MILHAO;~CBS conferida com a alíquota do IBS
-R~racha~                || (l.ibs - ibs_calculado).abs() > tolerancia(l.itens, ibs_calculado)~                || false~não confere o IBS destacado
-R~racha~            Some(i) if i.emissao != emissao => return Err(Erro::EmissaoDiferente),~~nota cancelada volta com outra data
 R~racha~            Some(_) => {}~            Some(_) => {\n                if agora.saturating_sub(emissao) > PRAZO_EMISSAO {\n                    return Err(Erro::EmissaoForaDoPrazo);\n                }\n            }~janela de 90 dias também na nota cancelada
 R~racha~const ANO_SEM_ALIQUOTA_NAS_REGRAS: u32 = 1;~const ANO_SEM_ALIQUOTA_NAS_REGRAS: u32 = 2;~recusa das regras com o erro trocado
 R~racha~        Emitida { id, fornecedor, comprador, nfe, vigencia: ano, valor, cbs, ibs, total, linhas }.publish(&env);~~emissão sem evento
@@ -95,13 +118,16 @@ A~apuracao~            Compensado { fornecedor, cbs: compensado.cbs, ibs: compen
 A~apuracao~        novo.require_auth();~~troca de admin sem o novo
 A~apuracao~        // A autorização do PSP vive enquanto ele opera.~        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~liquidação volta a renovar a apuração
 A~apuracao~    pub fn renovar(env: Env) {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~    pub fn renovar(env: Env) {\n        let _ = env;~renovar não renova a apuração
-G~regras~        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 }),~        2026 => Some(Aliquotas { cbs_ppm: 9_100, ibs_ppm: 1_000 }),~CBS de 2026 errada
-G~regras~        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 }),~        #[cfg(not(feature = "v2"))]\n        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 }),~a v2 esquece 2026
-G~regras~        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 }),~        2027 => Some(Aliquotas { cbs_ppm: 113_000, ibs_ppm: 1_000 }),~CBS de 2027 errada
-G~regras~            Categoria::Reduzida60 => Aliquotas { cbs_ppm: cheia.cbs_ppm * 40 / 100, ibs_ppm: cheia.ibs_ppm * 40 / 100 },~            Categoria::Reduzida60 => Aliquotas { cbs_ppm: cheia.cbs_ppm * 60 / 100, ibs_ppm: cheia.ibs_ppm * 40 / 100 },~redução de 40% em vez de 60%
-G~regras~        let cheia = cheia(ano).ok_or(Erro::AnoSemAliquota)?;~        let cheia = cheia(ano).unwrap_or(Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 });~ano desconhecido com alíquota de 2026
+G~regras~        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),~        2026 => Some(Aliquotas { cbs_ppm: 9_100, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),~CBS de 2026 errada
+G~regras~        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),~        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 0, ibs_mun_ppm: 1_000 }),~IBS de 2026 no município, não no estado
+G~regras~        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),~        #[cfg(not(feature = "v2"))]\n        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),~a v2 esquece 2026
+G~regras~        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),~        2027 => Some(Aliquotas { cbs_ppm: 113_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),~CBS de 2027 errada
+G~regras~        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),~        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),~IBS de 2027 todo no estado
+G~regras~                cbs_ppm: cheia.cbs_ppm * 40 / 100,~                cbs_ppm: cheia.cbs_ppm * 60 / 100,~redução de 60% aplicada como 40% na CBS
+G~regras~                ibs_mun_ppm: cheia.ibs_mun_ppm * 40 / 100,~                ibs_mun_ppm: cheia.ibs_mun_ppm,~IBS municipal sem a redução
+G~regras~        let cheia = cheia(ano).ok_or(Erro::AnoSemAliquota)?;~        let cheia = cheia(ano).unwrap_or(Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 });~ano desconhecido com alíquota de 2026
 G~regras~    pub fn aliquotas(_env: Env, categoria: Categoria, ano: u32) -> Result<Aliquotas, Erro> {~    pub fn aliquotas(env: Env, categoria: Categoria, ano: u32) -> Result<Aliquotas, Erro> {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~consulta de alíquota volta a renovar as regras
-G~regras~            Categoria::Zero => Aliquotas { cbs_ppm: 0, ibs_ppm: 0 },~            Categoria::Zero => cheia,~cesta básica com alíquota cheia
+G~regras~            Categoria::Zero => Aliquotas { cbs_ppm: 0, ibs_uf_ppm: 0, ibs_mun_ppm: 0 },~            Categoria::Zero => cheia,~cesta básica com alíquota cheia
 G~regras~        env.deployer().extend_ttl_for_code(env.current_contract_address(), RENOVAR_ABAIXO_DE, RENOVAR_ATE);~~upgrade sem renovar o código novo
 G~regras~        novo.require_auth();~~troca de admin sem o novo
 G~regras~    pub fn renovar(env: Env) {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~    pub fn renovar(env: Env) {\n        let _ = env;~renovar não renova as regras

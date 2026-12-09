@@ -5,8 +5,9 @@
 #      (lida do Horizon, nas contas implantador, fisco e emissor);
 #   3. a taxa média de cada operação da demonstração (docs/evidencias/demo/taxas.tsv);
 #   4. a tarifa de aluguel por KB da testnet e da rede principal, como o protocolo a calcula, e,
-#      para cada operação da demonstração, o aluguel cobrado (do meta da transação) e a taxa
-#      estimada na rede principal.
+#      para cada operação da demonstração, o aluguel cobrado (do meta da transação), a taxa
+#      estimada na rede principal e a taxa máxima que a transação declarou (a estimativa da
+#      simulação feita antes do envio, lida do envelope).
 # Valores em stroops (1 XLM = 10.000.000 stroops).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -67,17 +68,19 @@ mkdir -p "$(dirname "$SAIDA")"
   [[ -n $TT && -n $TP ]] || { echo "  ✗ não consegui ler a configuração das redes" >&2; exit 1; }
   echo "testnet: $TT stroops por KB, prazo mínimo $MT ledgers, estado vivo médio $TAMT de $ALVOT bytes"
   echo "rede principal: $TP stroops por KB, prazo mínimo $MP ledgers, estado vivo médio $TAMP de $ALVOP bytes"
-  echo "operacao taxa aluguel estimativa_na_rede_principal"
-  tail -n +2 docs/evidencias/demo/taxas.tsv | while IFS=$'\t' read -r op _ h taxa; do
+  echo "operacao taxa aluguel estimativa_na_rede_principal taxa_maxima_da_simulacao"
+  tail -n +2 docs/evidencias/demo/taxas.tsv | while IFS=$'\t' read -r op _ h taxa _; do
     [[ $op == *falhou* ]] && continue
     meta=$(stellar tx fetch meta --hash "$h" --network testnet --output json 2>/dev/null)
     aluguel=$(jq -r '[.. | objects | select(has("rent_fee_charged")) | .rent_fee_charged][0] // 0' <<<"$meta")
     cria=$(jq '[.. | objects | select(has("created"))] | length' <<<"$meta")
+    simulada=$(stellar tx fetch --hash "$h" --network testnet --output json 2>/dev/null |
+      jq -r '[.. | objects | select(has("seq_num")) | .fee][0] // 0')
     # O resto da taxa (processamento, leitura, escrita, eventos) fica igual. O aluguel muda pela
     # tarifa e, nas operações que criam entradas, pelo prazo: aqui o contrato leva cada entrada
     # nova a 60 dias (1.036.800 ledgers); na rede principal ela já nasce com o prazo mínimo.
-    awk -v op="$op" -v t="$taxa" -v a="$aluguel" -v c="$cria" -v tt="$TT" -v tp="$TP" -v mp="$MP" 'BEGIN {
+    awk -v op="$op" -v t="$taxa" -v a="$aluguel" -v c="$cria" -v tt="$TT" -v tp="$TP" -v mp="$MP" -v s="$simulada" 'BEGIN {
       prazo = 1; if (c > 0 && mp > 1036800) prazo = mp / 1036800
-      printf "%s %d %d %d\n", op, t, a, (t - a) + a * tp / tt * prazo }'
+      printf "%s %d %d %d %d\n", op, t, a, (t - a) + a * tp / tt * prazo, s }'
   done
 } | tee "$SAIDA"

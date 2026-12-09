@@ -8,14 +8,18 @@
 //! tem é recusado (`AnoSemAliquota`).
 //!
 //! Valores em partes por milhão (ppm): 0,9% = 9.000 ppm.
-//! - 2026 (as duas versões): CBS 0,9% e IBS 0,1%, fixadas na LC 214/2025 (arts. 343 e 346). Em
+//! - 2026 (as duas versões): CBS 0,9% e IBS 0,1% (alíquota estadual), fixadas na LC 214/2025
+//!   (arts. 343 e 346). Em
 //!   2026 o recolhimento é dispensado para quem cumpre as obrigações acessórias e o valor compensa
 //!   PIS/Cofins (art. 348): aqui as alíquotas de 2026 servem para simular o regime definitivo.
-//! - 2027 (a partir da feature `v2`): IBS 0,1% (0,05% estadual e 0,05% municipal, art. 344) e CBS
+//! - 2027 (a partir da feature `v2`): IBS de 0,05% estadual e 0,05% municipal (art. 344) e CBS
 //!   igual à alíquota de referência menos 0,1 ponto (art. 347). A referência é arredondada ao
 //!   décimo de ponto (art. 349, §14) e depende de resolução do Senado; usamos a calculada pelo TCU
 //!   em 28/10/2026 (11,3468%, arredondada para 11,3%), o que dá CBS de 11,2%.
 //! - Reduzida em 60% (art. 128): 40% das alíquotas cheias, arredondado para baixo.
+//!
+//! O IBS vem em duas partes, a estadual e a municipal, porque a NF-e destaca e arredonda cada uma
+//! no seu campo.
 //! - Zero (Cesta Básica Nacional, art. 125).
 
 use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, BytesN, Env};
@@ -40,7 +44,9 @@ pub enum Categoria {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Aliquotas {
     pub cbs_ppm: u32,
-    pub ibs_ppm: u32,
+    /// IBS dos estados e o dos municípios, separados como na NF-e.
+    pub ibs_uf_ppm: u32,
+    pub ibs_mun_ppm: u32,
 }
 
 /// Ano mais recente da tabela desta versão.
@@ -52,9 +58,9 @@ const VIGENCIA: u32 = 2027;
 /// Alíquotas cheias (categoria padrão) de cada ano da tabela.
 fn cheia(ano: u32) -> Option<Aliquotas> {
     match ano {
-        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_ppm: 1_000 }),
+        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),
         #[cfg(feature = "v2")]
-        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_ppm: 1_000 }),
+        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),
         _ => None,
     }
 }
@@ -86,8 +92,12 @@ impl Regras {
         let cheia = cheia(ano).ok_or(Erro::AnoSemAliquota)?;
         Ok(match categoria {
             Categoria::Padrao => cheia,
-            Categoria::Reduzida60 => Aliquotas { cbs_ppm: cheia.cbs_ppm * 40 / 100, ibs_ppm: cheia.ibs_ppm * 40 / 100 },
-            Categoria::Zero => Aliquotas { cbs_ppm: 0, ibs_ppm: 0 },
+            Categoria::Reduzida60 => Aliquotas {
+                cbs_ppm: cheia.cbs_ppm * 40 / 100,
+                ibs_uf_ppm: cheia.ibs_uf_ppm * 40 / 100,
+                ibs_mun_ppm: cheia.ibs_mun_ppm * 40 / 100,
+            },
+            Categoria::Zero => Aliquotas { cbs_ppm: 0, ibs_uf_ppm: 0, ibs_mun_ppm: 0 },
         })
     }
 
