@@ -1,0 +1,46 @@
+name: Renovação dos contratos
+
+# O job periódico do PSP e do fisco: chama a função renovar dos três contratos, que estende o prazo
+# de vida da instância e do código quando faltam menos de 30 dias (e então vai a 60). A função não
+# exige assinatura de ninguém, então uma conta descartável do friendbot paga a taxa; nenhum segredo.
+# As operações de cliente (emitir, pagar, liquidar, cancelar) não renovam o contrato.
+on:
+  schedule:
+    - cron: "17 9 * * 1" # toda segunda-feira, 6h17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  renovar:
+    name: renovar regras, apuração e roteador
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Stellar CLI 28.0.0
+        run: |
+          curl -fsSL -o /tmp/stellar.tar.gz https://github.com/stellar/stellar-cli/releases/download/v28.0.0/stellar-cli-28.0.0-x86_64-unknown-linux-gnu.tar.gz
+          echo "207544486734fccb4df1afc4a7745478f9f1e21688b2f9506f0ef36f60ce3fdc  /tmp/stellar.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf /tmp/stellar.tar.gz -C "$HOME/.local/bin" stellar
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Conta descartável na testnet
+        timeout-minutes: 3
+        run: |
+          stellar keys generate ci
+          for i in 1 2 3; do
+            stellar keys fund ci --network testnet && exit 0
+            sleep 15
+          done
+          exit 1
+
+      # scripts/renovar.sh com a conta do job no lugar da do PSP e da do fisco.
+      - name: renovar
+        env:
+          RACHA_RENOVA_COM: ci
+        # A configuração padrão do Stellar CLI (onde a conta ci acabou de ser criada).
+        run: RACHA_CONFIG_HOME="$HOME/.config" bash scripts/renovar.sh

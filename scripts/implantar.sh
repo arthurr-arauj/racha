@@ -48,8 +48,9 @@ if [[ $NOVO != 1 && -n $(implantado regras) ]]; then
   [[ $VIG == 2026 || $VIG == 2027 ]] || { echo "  ✗ não consegui ler a vigência das regras na rede" >&2; exit 1; }
   export RACHA_VIGENCIA=$VIG
 else
-  # Grafo novo: começa com as alíquotas de 2026; a virada para 2027 é um ctg upgrade (demo.sh).
-  export RACHA_VIGENCIA=2026
+  # Grafo novo: em 2026, começa com a tabela de 2026 (a virada para 2027 é um ctg upgrade, na
+  # demonstração); a partir de 2027, já com a tabela que tem 2027.
+  if (($(TZ=America/Sao_Paulo date +%Y) <= 2026)); then export RACHA_VIGENCIA=2026; else export RACHA_VIGENCIA=2027; fi
 fi
 echo "== Compilação (regras com as alíquotas de $RACHA_VIGENCIA)"
 quieto npm run -s build

@@ -31,10 +31,6 @@ R~racha~        fornecedor.require_auth();~~emitir sem a assinatura do fornecedo
 R~racha~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.itens == 0 || l.cbs < 0 || l.ibs < 0 {~            if l.valor < 0 || l.valor > i64::MAX as i128 || l.itens == 0 || l.cbs < 0 || l.ibs < 0 {~aceita linha de valor zero
 R~racha~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.itens == 0 || l.cbs < 0 || l.ibs < 0 {~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.cbs < 0 || l.ibs < 0 {~aceita linha sem itens
 R~racha~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.itens == 0 || l.cbs < 0 || l.ibs < 0 {~            if l.valor <= 0 || l.valor > i64::MAX as i128 || l.itens == 0 {~aceita imposto destacado negativo
-R~racha~            let tolerancia = l.itens as i128 * CENTAVO;~            let tolerancia = CENTAVO;~tolerância sem contar os itens
-R~racha~            if (l.cbs - l.valor * a.cbs_ppm as i128 / MILHAO).abs() >= tolerancia~            if (l.cbs - l.valor * a.cbs_ppm as i128 / MILHAO).abs() > tolerancia~aceita 1 centavo inteiro de diferença na CBS
-R~racha~            if (l.cbs - l.valor * a.cbs_ppm as i128 / MILHAO).abs() >= tolerancia~            if (l.cbs - l.valor * a.ibs_ppm as i128 / MILHAO).abs() >= tolerancia~CBS conferida com a alíquota do IBS
-R~racha~                || (l.ibs - l.valor * a.ibs_ppm as i128 / MILHAO).abs() >= tolerancia~                || false~não confere o IBS destacado
 R~racha~        if linhas.is_empty() || linhas.len() > MAX_LINHAS {~        if linhas.is_empty() {~aceita mais de 10 linhas
 R~racha~        if itens > MAX_ITENS || total > i64::MAX as i128 {~        if total > i64::MAX as i128 {~aceita mais de 990 itens
 R~racha~        if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) > PRAZO_EMISSAO {~        if emissao > agora + FOLGA_RELOGIO {~aceita nota de mais de 90 dias
@@ -46,10 +42,21 @@ R~racha~const FUSO_BRASILIA: u64 = 3 * 3_600;~const FUSO_BRASILIA: u64 = 0;~ano 
 R~racha~    let janeiro_ou_fevereiro = mes_desde_marco >= 10;~    let janeiro_ou_fevereiro = mes_desde_marco > 10;~janeiro contado no ano anterior
 R~racha~            valor += l.valor;~            valor += l.valor / 2;~valor da cobrança sem somar as linhas
 R~racha~            cbs += l.cbs;~            cbs += l.cbs * 2;~CBS da cobrança sem somar as linhas
+R~racha~    (itens as i128 * MEIO_CENTAVO).min((calculado / 10).max(CENTAVO))~    MEIO_CENTAVO.min((calculado / 10).max(CENTAVO))~tolerância sem contar os itens
+R~racha~    (itens as i128 * MEIO_CENTAVO).min((calculado / 10).max(CENTAVO))~    itens as i128 * MEIO_CENTAVO~tolerância sem o limite de 10% do imposto
+R~racha~const MEIO_CENTAVO: i128 = 50_000;~const MEIO_CENTAVO: i128 = 100_000;~um centavo inteiro por item
+R~racha~            if (l.cbs - cbs_calculada).abs() > tolerancia(l.itens, cbs_calculada)~            if (l.cbs - cbs_calculada).abs() >= tolerancia(l.itens, cbs_calculada)~recusa o arredondamento exato de meio centavo
+R~racha~            let cbs_calculada = l.valor * a.cbs_ppm as i128 / MILHAO;~            let cbs_calculada = l.valor * a.ibs_ppm as i128 / MILHAO;~CBS conferida com a alíquota do IBS
+R~racha~                || (l.ibs - ibs_calculado).abs() > tolerancia(l.itens, ibs_calculado)~                || false~não confere o IBS destacado
+R~racha~            Some(i) if i.emissao != emissao => return Err(Erro::EmissaoDiferente),~~nota cancelada volta com outra data
+R~racha~            Some(_) => {}~            Some(_) => {\n                if agora.saturating_sub(emissao) > PRAZO_EMISSAO {\n                    return Err(Erro::EmissaoForaDoPrazo);\n                }\n            }~janela de 90 dias também na nota cancelada
+R~racha~const ANO_SEM_ALIQUOTA_NAS_REGRAS: u32 = 1;~const ANO_SEM_ALIQUOTA_NAS_REGRAS: u32 = 2;~recusa das regras com o erro trocado
+R~racha~        Emitida { id, fornecedor, comprador, nfe, vigencia: ano, valor, cbs, ibs, total, linhas }.publish(&env);~~emissão sem evento
+R~racha~            compensado_cbs: compensado.cbs,~            compensado_cbs: 0,~evento da liquidação sem o compensado
 R~racha~        if fornecedor == comprador {~        if false {~aceita fornecedor igual ao comprador
 R~racha~        if vencimento <= agora {~        if vencimento < agora {~aceita vencer agora
 R~racha~        if vencimento - agora > PRAZO_MAXIMO {~        if vencimento - agora >= PRAZO_MAXIMO {~recusa o vencimento no teto
-R~racha~        if env.storage().persistent().has(&chave_nfe) {~        if false {~aceita nota repetida
+R~racha~            Some(i) if !i.livre => return Err(Erro::NfeRepetida),~            Some(i) if false && !i.livre => return Err(Erro::NfeRepetida),~aceita nota repetida
 R~racha~        c.comprador.require_auth();~~pagar sem a assinatura do comprador
 R~racha~        if c.fornecedor != fornecedor || c.nfe != nfe {~        if c.nfe != nfe {~pagar sem conferir o fornecedor
 R~racha~        if quantia <= 0 {~        if quantia < 0 {~aceita pagamento zero
@@ -66,8 +73,8 @@ R~racha~                if agora <= c.quitada_em + PRAZO_LIQUIDACAO {~          
 R~racha~            } else if agora <= c.vencimento {~            } else if agora < c.vencimento {~comprador cancela no dia do vencimento
 R~racha~        } else if quem != c.fornecedor {~        } else if false {~qualquer um cancela
 R~racha~        let devolvido = c.pago;~        let devolvido = 0;~cancelamento sem devolução
-R~racha~        s.remove(&nota);~~nota cancelada continua ocupada
-R~racha~        s.extend_ttl(&nota, RENOVAR_ABAIXO_DE, RENOVAR_ATE);~~índice da nota sem renovação
+R~racha~        s.set(&nota, &IndiceNota { cobranca: id, emissao: c.emissao, livre: true });~        s.set(&nota, &IndiceNota { cobranca: id, emissao: c.emissao, livre: false });~nota cancelada continua ocupada
+R~racha~    s.extend_ttl(&nota, RENOVAR_ABAIXO_DE, RENOVAR_ATE);~~índice da nota sem renovação
 R~racha~        Paga { id, quantia, pago: c.pago }.publish(&env);~        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);\n        Paga { id, quantia, pago: c.pago }.publish(&env);~pagamento de cliente volta a renovar o roteador
 R~racha~    pub fn renovar(env: Env) {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~    pub fn renovar(env: Env) {\n        let _ = env;~renovar não renova o roteador
 R~racha~            && endereco(&env, &Chave::Regras) == regras~~ligado sem conferir as regras
@@ -84,6 +91,7 @@ A~apuracao~        if cbs > 0 || ibs > 0 {~        if true {~grava crédito zera
 A~apuracao~            do_comprador.cbs += cbs;~            do_comprador.cbs += cbs / 2;~comprador com metade do crédito
 A~apuracao~        env.storage().persistent().remove(&Chave::Psp(psp.clone()));~~revogar não revoga
 A~apuracao~        env.storage().persistent().extend_ttl(&Chave::Psp(psp), RENOVAR_ABAIXO_DE, RENOVAR_ATE);~~autorização do PSP sem renovação
+A~apuracao~            Compensado { fornecedor, cbs: compensado.cbs, ibs: compensado.ibs }.publish(&env);~~compensação sem evento
 A~apuracao~        novo.require_auth();~~troca de admin sem o novo
 A~apuracao~        // A autorização do PSP vive enquanto ele opera.~        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~liquidação volta a renovar a apuração
 A~apuracao~    pub fn renovar(env: Env) {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~    pub fn renovar(env: Env) {\n        let _ = env;~renovar não renova a apuração

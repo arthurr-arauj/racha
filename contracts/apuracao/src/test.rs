@@ -1,10 +1,10 @@
 #![cfg(test)]
 extern crate std;
 
-use crate::{Apuracao, ApuracaoClient, Chave, Erro, Tributos};
+use crate::{Apuracao, ApuracaoClient, Chave, Compensado, CreditoApropriado, Erro, Tributos};
 use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
-use soroban_sdk::testutils::{Address as _, Ledger as _, MockAuth, MockAuthInvoke};
-use soroban_sdk::{Address, Env, IntoVal};
+use soroban_sdk::testutils::{Address as _, Events as _, Ledger as _, MockAuth, MockAuthInvoke};
+use soroban_sdk::{Address, Env, Event as _, IntoVal};
 
 fn apuracao(env: &Env) -> (ApuracaoClient<'_>, Address) {
     let fisco = Address::generate(env);
@@ -265,4 +265,22 @@ fn renovar_estende_a_apuracao_e_a_extincao_nao() {
     assert_eq!(ttl(), antes);
     ap.renovar();
     assert!(ttl() >= 1_000_000, "instância: {}", ttl());
+}
+
+#[test]
+fn eventos_da_compensacao_e_do_credito() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (ap, _) = apuracao(&env);
+    let (psp, origem, forn, comp) =
+        (Address::generate(&env), Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    ap.autorizar_psp(&psp);
+    ap.extinguir(&psp, &origem, &forn, &50, &3);
+    ap.extinguir(&psp, &forn, &comp, &90, &10);
+    // A extinção publica o que o crédito do fornecedor compensou e o crédito novo do comprador.
+    let esperado = std::vec![
+        Compensado { fornecedor: forn.clone(), cbs: 50, ibs: 3 }.to_xdr(&env, &ap.address),
+        CreditoApropriado { empresa: comp.clone(), cbs: 90, ibs: 10 }.to_xdr(&env, &ap.address),
+    ];
+    assert_eq!(env.events().all().filter_by_contract(&ap.address), esperado);
 }

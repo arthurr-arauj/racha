@@ -29,6 +29,9 @@ const RENOVAR_ABAIXO_DE: u32 = RENOVAR_ATE - 30 * DIA;
 const MILHAO: i128 = 1_000_000;
 /// R$ 0,01 em stroops do TREAL (7 casas): a precisão do imposto destacado na NF-e.
 const CENTAVO: i128 = 100_000;
+/// A NF-e arredonda o imposto de cada item ao centavo mais próximo: no máximo meio centavo de
+/// diferença por item.
+const MEIO_CENTAVO: i128 = 50_000;
 /// Uma NF-e tem no máximo 990 itens; uma cobrança, no máximo 10 linhas (categorias).
 const MAX_ITENS: u32 = 990;
 const MAX_LINHAS: u32 = 10;
@@ -37,6 +40,8 @@ const PRAZO_EMISSAO: u64 = 90 * 86_400;
 /// Folga de relógio para a data de emissão: o horário do ledger fica alguns segundos atrás do da
 /// NF-e, e uma cobrança emitida logo depois da nota não pode parecer "do futuro".
 const FOLGA_RELOGIO: u64 = 10 * 60;
+/// Código do erro `AnoSemAliquota` no contrato de regras.
+const ANO_SEM_ALIQUOTA_NAS_REGRAS: u32 = 1;
 /// Horário de Brasília (UTC-3), o da NF-e, para saber o ano da nota.
 const FUSO_BRASILIA: u64 = 3 * 3_600;
 /// Prazo que o fornecedor (ou qualquer um) tem para liquidar uma cobrança quitada antes que o
@@ -78,12 +83,27 @@ pub enum Erro {
     VencimentoDistante = 14,
     /// O fornecedor ou a nota informados no pagamento não são os da cobrança.
     CobrancaDiferente = 15,
-    /// O imposto destacado numa linha difere do calculado pela alíquota em 1 centavo ou mais por item.
+    /// O imposto destacado numa linha difere do calculado pela alíquota mais que o arredondamento
+    /// da NF-e permite (meio centavo por item, e nunca mais que 10% do imposto da linha).
     ImpostoDivergente = 16,
     /// A nota é do futuro (mais de 10 minutos à frente do ledger) ou de mais de 90 dias atrás.
     EmissaoForaDoPrazo = 17,
     /// O contrato de regras não tem alíquotas para o ano da nota.
     AnoSemAliquota = 18,
+    /// O contrato de regras recusou a consulta por outro motivo.
+    RegrasRecusaram = 19,
+    /// A nota, já cobrada antes (e cancelada), volta com outra data de emissão.
+    EmissaoDiferente = 20,
+}
+
+/// O que o roteador guarda sobre cada nota de cada fornecedor: a última cobrança dela, a data de
+/// emissão com que foi cobrada e se ela está livre (a cobrança foi cancelada).
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct IndiceNota {
+    pub cobranca: u64,
+    pub emissao: u64,
+    pub livre: bool,
 }
 
 // Tipos e interfaces dos outros dois contratos (iguais aos de `regras` e `apuracao`).
@@ -204,6 +224,8 @@ pub struct Emitida {
     pub cbs: i128,
     pub ibs: i128,
     pub total: i128,
+    /// As linhas da nota, como o fornecedor as informou (para a auditoria do fisco).
+    pub linhas: Vec<Linha>,
 }
 
 #[contractevent]
@@ -253,8 +275,8 @@ fn ler(env: &Env, id: u64) -> Result<Cobranca, Erro> {
     env.storage().persistent().get(&Chave::Cobranca(id)).ok_or(Erro::CobrancaInexistente)
 }
 
-/// Grava a cobrança e renova o prazo de vida dela, o do índice da nota (que a emissão cria e o
-/// cancelamento apaga) e o do contrato.
+/// Grava a cobrança e renova o prazo de vida dela e o do índice da nota. No cancelamento, a nota
+/// fica livre para uma cobrança nova, com a mesma data de emissão.
 fn guardar(env: &Env, id: u64, c: &Cobranca) {
     let s = env.storage().persistent();
     let chave = Chave::Cobranca(id);
@@ -262,10 +284,16 @@ fn guardar(env: &Env, id: u64, c: &Cobranca) {
     s.extend_ttl(&chave, RENOVAR_ABAIXO_DE, RENOVAR_ATE);
     let nota = Chave::Nfe(c.fornecedor.clone(), c.nfe.clone());
     if c.estado == Estado::Cancelada {
-        s.remove(&nota);
-    } else {
-        s.extend_ttl(&nota, RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+        s.set(&nota, &IndiceNota { cobranca: id, emissao: c.emissao, livre: true });
     }
+    s.extend_ttl(&nota, RENOVAR_ABAIXO_DE, RENOVAR_ATE);
+}
+
+/// Diferença máxima entre o imposto destacado numa linha e o calculado pela alíquota: meio
+/// centavo por item (o arredondamento da NF-e), limitada a 10% do calculado (no mínimo 1 centavo),
+/// para que declarar itens a mais não zere o imposto.
+fn tolerancia(itens: u32, calculado: i128) -> i128 {
+    (itens as i128 * MEIO_CENTAVO).min((calculado / 10).max(CENTAVO))
 }
 
 /// Transfere do roteador para `para`; zero não gera chamada.
@@ -326,12 +354,18 @@ impl Racha {
         if vencimento - agora > PRAZO_MAXIMO {
             return Err(Erro::VencimentoDistante);
         }
-        if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) > PRAZO_EMISSAO {
-            return Err(Erro::EmissaoForaDoPrazo);
-        }
+        // Uma nota cancelada volta com a mesma data de emissão, sem a janela de 90 dias (ela foi
+        // aceita dentro da janela na primeira cobrança).
         let chave_nfe = Chave::Nfe(fornecedor.clone(), nfe.clone());
-        if env.storage().persistent().has(&chave_nfe) {
-            return Err(Erro::NfeRepetida);
+        match env.storage().persistent().get::<_, IndiceNota>(&chave_nfe) {
+            Some(i) if !i.livre => return Err(Erro::NfeRepetida),
+            Some(i) if i.emissao != emissao => return Err(Erro::EmissaoDiferente),
+            Some(_) => {}
+            None => {
+                if emissao > agora + FOLGA_RELOGIO || agora.saturating_sub(emissao) > PRAZO_EMISSAO {
+                    return Err(Erro::EmissaoForaDoPrazo);
+                }
+            }
         }
         let ano = ano_em_brasilia(emissao);
         let regras = RegrasClient::new(&env, &endereco(&env, &Chave::Regras));
@@ -342,11 +376,15 @@ impl Racha {
             }
             let a = match regras.try_aliquotas(&l.categoria, &ano) {
                 Ok(Ok(a)) => a,
-                _ => return Err(Erro::AnoSemAliquota),
+                Err(Ok(e)) if e == soroban_sdk::Error::from_contract_error(ANO_SEM_ALIQUOTA_NAS_REGRAS) => {
+                    return Err(Erro::AnoSemAliquota)
+                }
+                _ => return Err(Erro::RegrasRecusaram),
             };
-            let tolerancia = l.itens as i128 * CENTAVO;
-            if (l.cbs - l.valor * a.cbs_ppm as i128 / MILHAO).abs() >= tolerancia
-                || (l.ibs - l.valor * a.ibs_ppm as i128 / MILHAO).abs() >= tolerancia
+            let cbs_calculada = l.valor * a.cbs_ppm as i128 / MILHAO;
+            let ibs_calculado = l.valor * a.ibs_ppm as i128 / MILHAO;
+            if (l.cbs - cbs_calculada).abs() > tolerancia(l.itens, cbs_calculada)
+                || (l.ibs - ibs_calculado).abs() > tolerancia(l.itens, ibs_calculado)
             {
                 return Err(Erro::ImpostoDivergente);
             }
@@ -376,9 +414,9 @@ impl Racha {
             vigencia: ano,
             quitada_em: 0,
         };
-        env.storage().persistent().set(&chave_nfe, &id);
+        env.storage().persistent().set(&chave_nfe, &IndiceNota { cobranca: id, emissao, livre: false });
         guardar(&env, id, &c);
-        Emitida { id, fornecedor, comprador, nfe, vigencia: ano, valor, cbs, ibs, total }.publish(&env);
+        Emitida { id, fornecedor, comprador, nfe, vigencia: ano, valor, cbs, ibs, total, linhas }.publish(&env);
         Ok(id)
     }
 

@@ -168,20 +168,22 @@ linha() {
   printf '{"categoria":"%s","valor":"%s","itens":%s,"cbs":"%s","ibs":"%s"}' "$cat" "$v" "$itens" \
     "$(destacado "$v" "$(jq -r .cbs_ppm <<<"$aliq")")" "$(destacado "$v" "$(jq -r .ibs_ppm <<<"$aliq")")"
 }
-# emitir_nota <fornecedor> <comprador> <linhas em JSON> [hash da nota]: a nota foi emitida há um minuto;
-# deixa o número em ID e a nota em NFE, e guarda o fornecedor e a nota de cada cobrança
-# (FORN_<id>, NFE_<id>) para o pagar.
+# emitir_nota <fornecedor> <comprador> <linhas em JSON> [hash da nota] [emissão]: a nota foi emitida
+# há um minuto (ou na data dada, ao cobrar de novo uma nota cancelada); deixa o número em ID, a nota
+# em NFE e a emissão em EMISSAO, e guarda o fornecedor e a nota de cada cobrança (FORN_<id>,
+# NFE_<id>) para o pagar.
 emitir_nota() {
   local forn=$1 comp=$2 linhas=$3
   NFE=${4:-$(nfe "$forn")}
+  EMISSAO=${5:-$(($(date +%s) - 60))}
   tx "$forn" racha.emitir --fornecedor "$(g "$forn")" --comprador "$(g "$comp")" --nfe "$NFE" \
-    --emissao $(($(date +%s) - 60)) --vencimento $(($(date +%s) + 86400)) --linhas "$linhas"
+    --emissao "$EMISSAO" --vencimento $(($(date +%s) + 86400)) --linhas "$linhas"
   ID=$RET
   printf -v "FORN_$ID" '%s' "$(g "$forn")"
   printf -v "NFE_$ID" '%s' "$NFE"
 }
-# emitir <fornecedor> <comprador> <valor> <categoria> [hash da nota]: nota de um item.
-emitir() { emitir_nota "$1" "$2" "[$(linha "$4" "$3")]" "${5:-}"; }
+# emitir <fornecedor> <comprador> <valor> <categoria> [hash da nota] [emissão]: nota de um item.
+emitir() { emitir_nota "$1" "$2" "[$(linha "$4" "$3")]" "${5:-}" "${6:-}"; }
 # pagar <comprador> <cobrança> <quantia>: o comprador informa também o fornecedor e a nota, e a
 # assinatura dele diz a quem e o que está pagando.
 pagar() {
@@ -226,11 +228,20 @@ confere_aliquotas() { # confere_aliquotas <cobrança> <ano> <CBS esperada, em st
 }
 
 echo "Racha na testnet: roteador $RACHA, TREAL $ATIVO (bash $BASH_VERSION, $(date -u +%Y-%m-%dT%H:%MZ))"
-# Para rodar de novo: as regras voltam a 2026, o atacado volta a ficar sem autorização e a loja
-# volta a ter (se uma execução anterior parou com ela suspensa, no passo 3a).
-if [[ $(ler regras.vigencia) == 2027 ]]; then
+# Preparação. A tabela das regras precisa ter o ano das notas de hoje: em 2026, a demonstração
+# volta as regras a 2026 (para mostrar a virada no passo 4); em 2027, garante a tabela que tem
+# 2027. Depois de 2027, falta a tabela do ano (a v2 vai até 2027). O atacado volta a ficar sem
+# autorização e a loja volta a ter (se uma execução anterior parou com ela suspensa, no passo 3a).
+VIG=$(ler regras.vigencia)
+if ((ANO > 2027)); then
+  echo "  ✗ as notas de hoje são de $ANO, e a tabela das regras vai até 2027: falta uma versão com $ANO" >&2
+  exit 1
+elif ((ANO == 2026 && VIG == 2027)); then
   echo "  (preparando: regras de volta a 2026, por ctg upgrade)"
   quieto env RACHA_VIGENCIA=2026 npx ctg upgrade regras "${REDE[@]}" --source fisco --expected-hash "$(sha256 target/versions/v1/regras.wasm)" --generate
+elif ((VIG < ANO)); then
+  echo "  (preparando: as notas de hoje são de $ANO; regras com a tabela de $ANO, por ctg upgrade)"
+  quieto env RACHA_VIGENCIA=2027 npx ctg upgrade regras "${REDE[@]}" --source fisco --expected-hash "$(sha256 target/versions/v2/regras.wasm)" --generate
 fi
 quieto stellar tx new set-trustline-flags --source emissor --trustor atacado --asset "TREAL:$(g emissor)" --clear-authorize "${REDE[@]}"
 quieto stellar tx new set-trustline-flags --source emissor --trustor loja --asset "TREAL:$(g emissor)" --set-authorize "${REDE[@]}"
@@ -242,7 +253,14 @@ for c in confeccao loja; do
     echo "  (preparando: $(treal "$falta") TREAL de teste para $c)"
   fi
 done
-echo "Tabela das regras até $(ler regras.vigencia); notas de $ANO, alíquota padrão $(ler regras.aliquotas --categoria Padrao --ano "$ANO")"
+ALIQ=$(ler regras.aliquotas --categoria Padrao --ano "$ANO")
+echo "Tabela das regras até $(ler regras.vigencia); notas de $ANO, alíquota padrão $ALIQ"
+# O imposto esperado em cada passo sai das alíquotas lidas na rede, para o ano das notas de hoje.
+P_CBS=$(jq -r .cbs_ppm <<<"$ALIQ")
+P_IBS=$(jq -r .ibs_ppm <<<"$ALIQ")
+cbs_de() { destacado $(($1 * UM)) "$P_CBS"; } # cbs_de <valor em TREAL>: a CBS da nota de um item
+ibs_de() { destacado $(($1 * UM)) "$P_IBS"; }
+total_de() { cobranca "$1" | jq -r '.total | tonumber'; }
 # Ponto de partida, para conferir no fim (num grafo que já rodou a demonstração, há créditos).
 ROTEADOR0=$(saldo "$RACHA")
 credito() { ler apuracao.creditos --empresa "$(g "$1")" | jq -r ".$2 | tonumber"; }
@@ -258,31 +276,33 @@ emitir fiacao confeccao 1000 Padrao
 FIO=$ID
 mostra "$FIO"
 pagar confeccao "$FIO" $((600 * UM))
-pagar confeccao "$FIO" $((410 * UM))
+pagar confeccao "$FIO" $(($(total_de "$FIO") - 600 * UM))
 tx psp racha.liquidar --id "$FIO"
 confere "a fiação recebeu" "$(diferenca "$F0" fiacao)" $((1000 * UM))
 confere_ctg "cobrança $FIO liquidada" '"estado":"Liquidada"' racha.cobranca --id "$FIO"
-confere "a Receita recebeu de CBS" "$(diferenca "$F0" rfb)" $((9 * UM))
-confere "o Comitê Gestor recebeu de IBS" "$(diferenca "$F0" cgibs)" $((1 * UM))
+confere "a Receita recebeu de CBS" "$(diferenca "$F0" rfb)" "$(cbs_de 1000)"
+confere "o Comitê Gestor recebeu de IBS" "$(diferenca "$F0" cgibs)" "$(ibs_de 1000)"
 echo "  créditos da confecção: $(creditos confeccao)"
 
 echo
 echo "== 2. A confecção vende 2.000 TREAL de camisetas à loja; o crédito dela abate o imposto"
 F0=$(foto confeccao rfb cgibs)
-# O crédito que a confecção tem agora abate até 18 de CBS e 2 de IBS (num grafo novo, 9 e 1).
+# O crédito que a confecção tem agora abate até o imposto da nota das camisetas.
 CRED=$(ler apuracao.creditos --empresa "$(g confeccao)")
 CC=$(jq -r '.cbs | tonumber' <<<"$CRED")
 CI=$(jq -r '.ibs | tonumber' <<<"$CRED")
-COMP_CBS=$((CC < 18 * UM ? CC : 18 * UM))
-COMP_IBS=$((CI < 2 * UM ? CI : 2 * UM))
+CBS2=$(cbs_de 2000)
+IBS2=$(ibs_de 2000)
+COMP_CBS=$((CC < CBS2 ? CC : CBS2))
+COMP_IBS=$((CI < IBS2 ? CI : IBS2))
 emitir confeccao loja 2000 Padrao
 CAMISETAS=$ID
 mostra "$CAMISETAS"
-pagar loja "$CAMISETAS" $((2020 * UM))
+pagar loja "$CAMISETAS" "$(total_de "$CAMISETAS")"
 tx psp racha.liquidar --id "$CAMISETAS"
 confere "a confecção recebeu (2.000 + $(treal $((COMP_CBS + COMP_IBS))) compensados)" "$(diferenca "$F0" confeccao)" $((2000 * UM + COMP_CBS + COMP_IBS))
-confere "a Receita recebeu de CBS (18 - $(treal "$COMP_CBS") de crédito)" "$(diferenca "$F0" rfb)" $((18 * UM - COMP_CBS))
-confere "o Comitê Gestor recebeu de IBS (2 - $(treal "$COMP_IBS") de crédito)" "$(diferenca "$F0" cgibs)" $((2 * UM - COMP_IBS))
+confere "a Receita recebeu de CBS ($(treal "$CBS2") - $(treal "$COMP_CBS") de crédito)" "$(diferenca "$F0" rfb)" $((CBS2 - COMP_CBS))
+confere "o Comitê Gestor recebeu de IBS ($(treal "$IBS2") - $(treal "$COMP_IBS") de crédito)" "$(diferenca "$F0" cgibs)" $((IBS2 - COMP_IBS))
 echo "  créditos da confecção: $(creditos confeccao); da loja: $(creditos loja)"
 
 echo
@@ -293,10 +313,10 @@ FALHA=$ID
 # suspende a loja no TREAL (AUTH_REVOCABLE: por exemplo, uma ordem de bloqueio). O ctg invoke
 # só envia o que a simulação aprova, então este passo usa o Stellar CLI direto.
 F="NFE_$FALHA"
-XDR=$(stellar contract invoke --id "$RACHA" --source loja "${REDE[@]}" --build-only -- pagar --id "$FALHA" --fornecedor "$(g fiacao)" --nfe "${!F}" --quantia $((303 * UM)))
+XDR=$(stellar contract invoke --id "$RACHA" --source loja "${REDE[@]}" --build-only -- pagar --id "$FALHA" --fornecedor "$(g fiacao)" --nfe "${!F}" --quantia "$(total_de "$FALHA")")
 XDR=$(stellar tx simulate --source loja "${REDE[@]}" "$XDR" 2>/dev/null)
 XDR=$(stellar tx sign --sign-with-key loja "${REDE[@]}" "$XDR" 2>/dev/null)
-echo "  ✓ loja assinou o pagamento de 303 TREAL (ainda não enviado)"
+echo "  ✓ loja assinou o pagamento de $(treal "$(total_de "$FALHA")") TREAL (ainda não enviado)"
 quieto stellar tx new set-trustline-flags --source emissor --trustor loja --asset "TREAL:$(g emissor)" --clear-authorize "${REDE[@]}"
 echo "  … o emissor suspende a loja no TREAL"
 H=$(stellar tx hash "${REDE[@]}" "$XDR" 2>/dev/null)
@@ -330,6 +350,7 @@ F0=$(foto confeccao)
 emitir fiacao confeccao 500 Padrao
 NOTA=$ID
 NOTA_NFE=$NFE
+NOTA_EMISSAO=$EMISSAO
 pagar confeccao "$NOTA" $((200 * UM))
 mostra "$NOTA"
 tx fiacao racha.cancelar --id "$NOTA" --quem "$(g fiacao)"
@@ -337,21 +358,21 @@ mostra "$NOTA"
 confere "a confecção terminou com o mesmo saldo" "$(diferenca "$F0" confeccao)" 0
 echo "  … a fiação cobra a mesma nota outra vez (cobrança nova), e a confecção paga tudo"
 F0=$(foto fiacao rfb cgibs)
-emitir fiacao confeccao 500 Padrao "$NOTA_NFE"
+emitir fiacao confeccao 500 Padrao "$NOTA_NFE" "$NOTA_EMISSAO"
 DE_NOVO=$ID
 mostra "$DE_NOVO"
-pagar confeccao "$DE_NOVO" $((505 * UM))
+pagar confeccao "$DE_NOVO" "$(total_de "$DE_NOVO")"
 tx psp racha.liquidar --id "$DE_NOVO"
 confere "a fiação recebeu" "$(diferenca "$F0" fiacao)" $((500 * UM))
-confere "a Receita recebeu de CBS" "$(diferenca "$F0" rfb)" $((45 * UM / 10))
-confere "o Comitê Gestor recebeu de IBS" "$(diferenca "$F0" cgibs)" $((5 * UM / 10))
+confere "a Receita recebeu de CBS" "$(diferenca "$F0" rfb)" "$(cbs_de 500)"
+confere "o Comitê Gestor recebeu de IBS" "$(diferenca "$F0" cgibs)" "$(ibs_de 500)"
 
 echo
 echo "== 3c. Fornecedor ainda não autorizado pelo emissor: a liquidação espera"
 F0=$(foto atacado rfb cgibs)
 emitir atacado loja 300 Padrao
 LOTE=$ID
-pagar loja "$LOTE" $((303 * UM))
+pagar loja "$LOTE" "$(total_de "$LOTE")"
 recusa psp racha.liquidar --id "$LOTE"
 mostra "$LOTE"
 echo "    o roteador guarda $(treal "$(saldo "$RACHA")") TREAL"
@@ -359,8 +380,8 @@ echo "  … o emissor autoriza o atacado no TREAL"
 quieto stellar tx new set-trustline-flags --source emissor --trustor atacado --asset "TREAL:$(g emissor)" --set-authorize "${REDE[@]}"
 tx psp racha.liquidar --id "$LOTE"
 confere "o atacado recebeu" "$(diferenca "$F0" atacado)" $((300 * UM))
-confere "a Receita recebeu de CBS" "$(diferenca "$F0" rfb)" $((27 * UM / 10))
-confere "o Comitê Gestor recebeu de IBS" "$(diferenca "$F0" cgibs)" $((3 * UM / 10))
+confere "a Receita recebeu de CBS" "$(diferenca "$F0" rfb)" "$(cbs_de 300)"
+confere "o Comitê Gestor recebeu de IBS" "$(diferenca "$F0" cgibs)" "$(ibs_de 300)"
 
 echo
 echo "== 4. Virada para 2027: ctg upgrade acrescenta o ano novo às regras, assinado pelo fisco"
@@ -374,21 +395,23 @@ echo "  … uma nota de $ANO, mista (itens na alíquota padrão e da cesta bási
 emitir_nota fiacao confeccao "[$(linha Padrao 1000 3),$(linha Zero 500 2)]"
 MISTA=$ID
 mostra "$MISTA"
-confere_aliquotas "$MISTA" "$ANO" $((9 * UM))
+confere_aliquotas "$MISTA" "$ANO" "$(cbs_de 1000)"
 confere_ctg "cobrança $MISTA: valor de 1.500,00 TREAL nas duas linhas" "\"valor\":\"$((1500 * UM))\"" racha.cobranca --id "$MISTA"
 tx fiacao racha.cancelar --id "$MISTA" --quem "$(g fiacao)"
 
 echo
 echo "== Conferência final"
 echo "  créditos: confecção $(creditos confeccao); loja $(creditos loja)"
-# A confecção ganhou 9 + 1 (fio) e 4,5 + 0,5 (nota cobrada de novo) e gastou o que compensou no
-# passo 2; a loja ganhou 18 + 2 (camisetas) e 2,7 + 0,3 (lote do atacado).
-confere_ctg "créditos da confecção: CBS $(treal $((CONF_CBS0 + 9 * UM + 45 * UM / 10 - COMP_CBS))) e IBS $(treal $((CONF_IBS0 + UM + 5 * UM / 10 - COMP_IBS)))" \
-  "{\"cbs\":\"$((CONF_CBS0 + 9 * UM + 45 * UM / 10 - COMP_CBS))\",\"ibs\":\"$((CONF_IBS0 + UM + 5 * UM / 10 - COMP_IBS))\"}" \
-  apuracao.creditos --empresa "$(g confeccao)"
-confere_ctg "créditos da loja: CBS $(treal $((LOJA_CBS0 + 18 * UM + 27 * UM / 10))) e IBS $(treal $((LOJA_IBS0 + 2 * UM + 3 * UM / 10)))" \
-  "{\"cbs\":\"$((LOJA_CBS0 + 18 * UM + 27 * UM / 10))\",\"ibs\":\"$((LOJA_IBS0 + 2 * UM + 3 * UM / 10))\"}" \
-  apuracao.creditos --empresa "$(g loja)"
+# A confecção ganhou o imposto do fio e o da nota cobrada de novo e gastou o que compensou no passo
+# 2; a loja ganhou o imposto das camisetas e o do lote do atacado.
+CONF_CBS=$((CONF_CBS0 + $(cbs_de 1000) + $(cbs_de 500) - COMP_CBS))
+CONF_IBS=$((CONF_IBS0 + $(ibs_de 1000) + $(ibs_de 500) - COMP_IBS))
+LOJA_CBS=$((LOJA_CBS0 + CBS2 + $(cbs_de 300)))
+LOJA_IBS=$((LOJA_IBS0 + IBS2 + $(ibs_de 300)))
+confere_ctg "créditos da confecção: CBS $(treal "$CONF_CBS") e IBS $(treal "$CONF_IBS")" \
+  "{\"cbs\":\"$CONF_CBS\",\"ibs\":\"$CONF_IBS\"}" apuracao.creditos --empresa "$(g confeccao)"
+confere_ctg "créditos da loja: CBS $(treal "$LOJA_CBS") e IBS $(treal "$LOJA_IBS")" \
+  "{\"cbs\":\"$LOJA_CBS\",\"ibs\":\"$LOJA_IBS\"}" apuracao.creditos --empresa "$(g loja)"
 confere "o roteador guarda o mesmo que no começo (nada parado)" "$(saldo "$RACHA")" "$ROTEADOR0"
 echo
 echo "== O grafo depois da demonstração: ctg smoke (as ligações e as regras em 2027)"

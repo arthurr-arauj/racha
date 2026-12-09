@@ -3,7 +3,8 @@
 # (o roteador) e pelo fisco (regras e apuração), e não pelos clientes: as operações de emitir,
 # pagar, liquidar e cancelar não renovam o contrato. Rode periodicamente, por exemplo num cron no
 # dia 1º e no dia 15 de cada mês: cada contrato só é renovado quando faltam menos de 30 dias de
-# vida, e então vai a 60.
+# vida, e então vai a 60. O workflow .github/workflows/renovar.yml roda isto toda segunda-feira,
+# com uma conta descartável (RACHA_RENOVA_COM): a função não exige a assinatura de ninguém.
 #
 # Fora do Caatinga: o ctg invoke não envia uma transação que a simulação considera só leitura, e
 # estender o prazo de vida não grava dado nenhum; ele não tem a opção --send=yes do Stellar CLI
@@ -16,7 +17,7 @@ precisa stellar jq curl
 HORIZON=https://horizon-testnet.stellar.org
 for par in racha:psp apuracao:fisco regras:fisco; do
   c=${par%%:*}
-  quem=${par##*:}
+  quem=${RACHA_RENOVA_COM:-${par##*:}}
   id=$(jq -r --arg c "$c" '.networks.testnet.contracts[$c].contractId' caatinga.artifacts.json)
   saida=$(stellar contract invoke --id "$id" --source "$quem" --network testnet --send=yes -- renovar 2>&1) ||
     { echo "  ✗ $c: $saida" >&2; exit 1; }
