@@ -1,5 +1,5 @@
-# npx tsx scripts/painel.ts (2026-12-09T17:43Z, depois das duas execuções da demonstração no grafo do README)
-roteador CCHI764BKN66XZUISXLJOOGBNG6NA63P6Y5BP6YA5KHKNMGOTCCPOHT5: ligado às regras, à apuração e ao TREAL? true
+# npx tsx scripts/painel.ts (2026-12-09T20:41Z, depois das duas execuções da demonstração no grafo do README)
+roteador CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G: ligado às regras, à apuração e ao TREAL? true
 cobranças 1 a 14 de 14 (as 500 mais recentes, no máximo)
 ┌─────────┬────┬─────────────┬──────┬───────────┬─────────┬────────┬───────────┬───────────┐
 │ (index) │ id │ estado      │ ano  │ valor     │ CBS     │ IBS    │ total     │ pago      │
