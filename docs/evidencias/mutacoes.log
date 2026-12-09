@@ -1,4 +1,4 @@
-# Testes de mutação (2026-12-09T18:21Z, commit 5353c7e)
+# Testes de mutação (2026-12-09T20:13Z, commit 69ecee5)
 pega        racha: emitir sem a assinatura do fornecedor
 pega        racha: aceita mais de 50 linhas
 pega        racha: aceita item de valor zero
@@ -56,6 +56,13 @@ pega        racha: liquida cobrança não quitada
 pega        racha: fornecedor sem o IBS compensado
 pega        racha: Receita recebe sem descontar o crédito
 pega        racha: aceita compensação impossível da apuração
+pega        racha: liquidação ignora a falha ao pagar o fornecedor
+pega        racha: liquidação ignora a falha ao pagar a Receita
+pega        racha: compensação de CBS sem o teto do imposto
+pega        racha: compensação de IBS sem o teto do imposto
+pega        racha: índice da nota com a data da cobrança, não a da NF-e
+pega        racha: evento da emissão sem a data da nota
+pega        racha: cobrança sem o fuso da nota
 pega        racha: ignora a falha da última transferência
 pega        racha: cancelar sem assinatura
 pega        racha: comprador desfaz no último segundo do prazo
@@ -94,6 +101,8 @@ pega        regras: ano desconhecido com alíquota de 2026
 pega        regras: consulta de alíquota volta a renovar as regras
 pega        regras: cesta básica com alíquota cheia
 pega        regras: upgrade sem renovar o código novo
+pega        regras: upgrade que não troca o código
+pega        regras: a v2 sem a tabela de 2027
 pega        regras: troca de admin sem o novo
 pega        regras: renovar não renova as regras
-97 de 97 mutações pegas pelos testes
+106 de 106 mutações pegas pelos testes
