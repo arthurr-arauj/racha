@@ -5,10 +5,17 @@
 #   1. Os três contratos, pela função renovar de cada um: a instância e, com ela, o código WASM.
 #   2. O TREAL: a instância do contrato do ativo (SAC), que o próprio SAC só estende por 7 dias a
 #      cada uso, e o saldo do roteador nele.
-#   3. As cobranças vivas (abertas, parciais e quitadas) e o índice da nota de cada uma: uma
-#      cobrança nasce com 60 dias de vida e pode vencer em até 180, e não pode ir ao arquivo antes
-#      de ser paga, liquidada ou cancelada (senão quem a usasse pagaria a restauração).
-# Cada entrada só é renovada quando faltam menos de 30 dias, e então vai a 60. Rode toda semana:
+#   3. As cobranças com dinheiro dentro (parciais e quitadas) e o índice da nota de cada uma: o
+#      dinheiro fica no roteador até a liquidação ou o cancelamento, e a cobrança não pode ir ao
+#      arquivo enquanto isso. As outras não são renovadas: a liquidada e a cancelada acabaram, e a
+#      aberta sem pagamento tem os 60 dias que quem a emitiu pagou (e cada operação nela renova);
+#      se for ao arquivo, quem a tocar depois paga a restauração, que a simulação põe na mesma
+#      transação. Assim, cobranças emitidas aos montes não custam aluguel ao PSP.
+#      As cobranças são lidas direto do livro-razão, 100 por consulta (stellar ledger entry
+#      fetch), sem simular nada: 10 mil cobranças são 100 consultas. Uma que não está mais no
+#      livro, ou que já foi ao arquivo sem dinheiro dentro, só entra na contagem.
+# Cada entrada só é renovada quando faltam menos de 30 dias, e então vai a 60
+# (RACHA_RENOVAR_ABAIXO_DE_DIAS muda os 30, para testar a renovação sem esperar). Rode toda semana:
 # o workflow .github/workflows/renovar.yml faz isso às segundas, com uma conta descartável
 # (RACHA_RENOVA_COM), porque nada disso exige a assinatura de ninguém; fora do GitHub, qualquer
 # agendador (um cron) serve.
@@ -24,7 +31,9 @@ source scripts/comum.sh
 precisa stellar jq curl
 HORIZON=https://horizon-testnet.stellar.org
 DIA=17280 # ledgers de 5 segundos
-ABAIXO_DE=$((30 * DIA))
+ABAIXO_DE_DIAS=${RACHA_RENOVAR_ABAIXO_DE_DIAS:-30}
+[[ $ABAIXO_DE_DIAS =~ ^[0-9]+$ ]] || { echo "  ✗ RACHA_RENOVAR_ABAIXO_DE_DIAS não é um número de dias" >&2; exit 1; }
+ABAIXO_DE=$((ABAIXO_DE_DIAS * DIA))
 ATE=$((60 * DIA))
 contrato() { jq -r --arg c "$1" '.networks.testnet.contracts[$c].contractId' caatinga.artifacts.json; }
 RACHA=$(contrato racha)
@@ -94,31 +103,46 @@ renova "instância do SAC" "${RACHA_RENOVA_COM:-emissor}" "$SAC"
 saldo='{"vec":[{"symbol":"Balance"},{"address":"'"$RACHA"'"}]}'
 renova "saldo do roteador no SAC" "$PSP" "$SAC" "$(chave "$saldo")"
 
-echo "3. Cobranças vivas"
-ultima=$(stellar contract invoke --id "$RACHA" --source "$PSP" --network testnet -- ultima 2>/dev/null)
-vivas=0
-nao_lidas=""
-for ((i = 1; i <= ultima; i++)); do
-  c=$(stellar contract invoke --id "$RACHA" --source "$PSP" --network testnet -- cobranca --id "$i" 2>/dev/null || echo null)
-  if [[ $c == null ]]; then
-    nao_lidas="$nao_lidas $i"
-    continue
-  fi
-  estado=$(jq -r .estado <<<"$c")
-  case $estado in
-    Aberta | Parcial | Quitada) ;;
-    *) continue ;;
-  esac
-  vivas=$((vivas + 1))
-  forn=$(jq -r .fornecedor <<<"$c")
-  nfe=$(jq -r .nfe <<<"$c")
-  cobranca='{"vec":[{"symbol":"Cobranca"},{"u64":"'"$i"'"}]}'
-  nota='{"vec":[{"symbol":"Nfe"},{"address":"'"$forn"'"},{"bytes":"'"$nfe"'"}]}'
-  renova "cobrança $i ($estado)" "$PSP" "$RACHA" "$(chave "$cobranca")"
-  renova "nota da cobrança $i" "$PSP" "$RACHA" "$(chave "$nota")"
+echo "3. Cobranças com dinheiro dentro"
+ultima=$(stellar contract invoke --id "$RACHA" --source "$PSP" --network testnet --send=no -- ultima 2>/dev/null)
+[[ $ultima =~ ^[0-9]+$ ]] || { echo "  ✗ não consegui ler a última cobrança" >&2; exit 1; }
+LOTE=100
+lidas=0 com_dinheiro=0 arquivadas=0
+for ((inicio = 1; inicio <= ultima; inicio += LOTE)); do
+  jsons=()
+  for ((i = inicio; i <= ultima && i < inicio + LOTE; i++)); do
+    jsons+=('{"vec":[{"symbol":"Cobranca"},{"u64":"'"$i"'"}]}')
+  done
+  chaves=()
+  while read -r k; do chaves+=(--key-xdr "$k"); done < <(stellar xdr encode --type ScVal "${jsons[@]}")
+  ((${#chaves[@]} == 2 * ${#jsons[@]})) || { echo "  ✗ não consegui montar as chaves das cobranças" >&2; exit 1; }
+  # Uma linha por cobrança no livro: id, estado, pago, fornecedor, nota e dias de vida (negativo
+  # se já foi ao arquivo).
+  linhas=$(stellar ledger entry fetch contract-data --contract "$RACHA" "${chaves[@]}" --network testnet |
+    jq -r '.latestLedger as $l | (.entries // [])[] | .val.contract_data as $d |
+      ($d.val.map | map({(.key.symbol): .val}) | add) as $c |
+      [$d.key.vec[1].u64, $c.estado.vec[0].symbol, $c.pago.i128, $c.fornecedor.address, $c.nfe.bytes,
+       (.liveUntilLedgerSeq - $l)] | @tsv')
+  # (A lista vai pelo descritor 3: os comandos de dentro do laço não leem dela.)
+  while IFS=$'\t' read -r id estado pago forn nfe falta <&3; do
+    [[ -n $id ]] || continue
+    lidas=$((lidas + 1))
+    ((falta >= 0)) || arquivadas=$((arquivadas + 1))
+    case $estado in
+      Aberta | Parcial | Quitada) ;;
+      *) continue ;;
+    esac
+    [[ $pago != 0 ]] || continue
+    com_dinheiro=$((com_dinheiro + 1))
+    if ((falta < 0)); then
+      echo "  ✗ cobrança $id ($estado) foi ao arquivo com dinheiro dentro: restaure com stellar contract restore" >&2
+      exit 1
+    fi
+    cobranca='{"vec":[{"symbol":"Cobranca"},{"u64":"'"$id"'"}]}'
+    nota='{"vec":[{"symbol":"Nfe"},{"address":"'"$forn"'"},{"bytes":"'"$nfe"'"}]}'
+    renova "cobrança $id ($estado, $(awk -v p="$pago" 'BEGIN { printf "%.2f", p / 1e7 }') TREAL dentro)" "$PSP" "$RACHA" "$(chave "$cobranca")"
+    renova "nota da cobrança $id" "$PSP" "$RACHA" "$(chave "$nota")"
+  done 3<<<"$linhas"
 done
-echo "  $vivas viva(s) entre as $ultima cobranças (as liquidadas e as canceladas não precisam de renovação)"
-if [[ -n $nao_lidas ]]; then
-  echo "  ✗ cobranças que não se leem (arquivadas?):$nao_lidas" >&2
-  exit 1
-fi
+echo "  $com_dinheiro com dinheiro dentro entre as $ultima cobranças; $lidas no livro-razão, $arquivadas delas já no arquivo"
+echo "  (as liquidadas, as canceladas e as abertas sem pagamento não são renovadas; as que não estão no livro também não)"
