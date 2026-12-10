@@ -4,8 +4,11 @@
 
 Projeto do Arthur Araújo para a trilha **Payments & Real-World Assets** do Latam Caatinga Bounties. Feito com ajuda do Claude Code (Anthropic).
 
+**Vídeo da demonstração (2:25):** https://youtu.be/e3vvPAL5UlQ
+
 > **English summary**
 >
+> - **Video (2:25, narrated in Portuguese):** https://youtu.be/e3vvPAL5UlQ
 > - **What it is.** Brazil's tax-reform *split payment* (CBS and IBS, Complementary Law 214/2025) for B2B payments on Stellar testnet. A supplier bills an invoice; the buyer pays it, at once or in parts, in TREAL, a test asset that requires issuer authorization, used through its Stellar Asset Contract; settlement splits the money between the supplier, the federal revenue and the IBS committee in one transaction, after offsetting the supplier's tax credits, and books the buyer's credit.
 > - **Contracts.** `regras` (tax rates per year and category, upgraded in place with `ctg upgrade` to add 2027), `apuracao` (the credits ledger, written only by authorized payment providers) and `racha` (the router: charges, escrowed payments, settlement and cancellation, with no admin and no upgrade). The tax stated on each invoice item is checked against the rates of the invoice's year, as the NF-e rounds it.
 > - **Failures and partial states.** A payment the asset rejects fails on-chain and changes nothing; partial payments stay escrowed; cancelling refunds the buyer; a settlement that cannot pay any party reverts as a whole and can be retried; if nobody settles a paid charge within 7 days, the buyer can cancel it and take the money back. All cases: [`docs/FALHAS.md`](docs/FALHAS.md).
@@ -14,7 +17,7 @@ Projeto do Arthur Araújo para a trilha **Payments & Real-World Assets** do Lata
 
 ## Para avaliar em dez minutos
 
-1. O vídeo da demonstração (2:25) e este README até [Na testnet](#na-testnet).
+1. O [vídeo da demonstração](https://youtu.be/e3vvPAL5UlQ) (2:25) e este README até [Na testnet](#na-testnet).
 2. [`docs/CONFORMIDADE.md`](docs/CONFORMIDADE.md): uma página com o que o Racha faz da lei, os sete desvios declarados, as premissas e os riscos.
 3. [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md): as 21 transações da demonstração na testnet, com o resultado e a taxa de cada uma, inclusive a que falha de propósito.
 4. O roteador, [`contracts/racha/src/lib.rs`](contracts/racha/src/lib.rs): `emitir` confere o imposto item a item, `liquidar` divide o pagamento em três partes.
