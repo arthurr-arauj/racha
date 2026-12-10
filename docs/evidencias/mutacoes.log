@@ -1,4 +1,4 @@
-# Testes de mutação (2026-12-10T02:21Z, commit f38f841)
+# Testes de mutação (2026-12-10T03:57Z, commit 0ac3dc7)
 pega        racha: emitir sem a assinatura do fornecedor
 pega        racha: emitir com uma assinatura do fornecedor que não cobre os argumentos
 pega        racha: aceita mais de 50 linhas

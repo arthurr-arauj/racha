@@ -1,639 +1,636 @@
-# CI do GitHub Actions, execução 48462606494 do commit 15c82a9: success (https://github.com/arthurr-arauj/racha/actions/runs/48462606494)
-# Registro completo do job, como o GitHub o entrega (os tokens aparecem mascarados como ***). O grafo e o código são os do README.
-
-﻿2026-12-10T03:12:58.3601199Z Current runner version: '2.338.2'
-2026-12-10T03:12:58.3629552Z ##[group]Runner Image Provisioner
-2026-12-10T03:12:58.3630486Z Hosted Compute Agent
-2026-12-10T03:12:58.3631120Z Version: 20261111.635
-2026-12-10T03:12:58.3631731Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
-2026-12-10T03:12:58.3632424Z Build Date: 2026-11-11T01:49:01Z
-2026-12-10T03:12:58.3633103Z Worker ID: {bc48be98-805e-4350-9342-a6fc1fbcb079}
-2026-12-10T03:12:58.3633850Z Region: us-west-2
-2026-12-10T03:12:58.3634409Z Cloud: AWS
-2026-12-10T03:12:58.3634899Z ##[endgroup]
-2026-12-10T03:12:58.3636480Z ##[group]Operating System
-2026-12-10T03:12:58.3637603Z Ubuntu
-2026-12-10T03:12:58.3638139Z 24.04.5
-2026-12-10T03:12:58.3638640Z LTS
-2026-12-10T03:12:58.3639130Z ##[endgroup]
-2026-12-10T03:12:58.3639655Z ##[group]Runner Image
-2026-12-10T03:12:58.3640266Z Image: ubuntu-24.04
-2026-12-10T03:12:58.3640869Z Version: 20261129.29.1
-2026-12-10T03:12:58.3642348Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
-2026-12-10T03:12:58.3643889Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
-2026-12-10T03:12:58.3644866Z ##[endgroup]
-2026-12-10T03:12:58.3645951Z ##[group]GITHUB_TOKEN Permissions
-2026-12-10T03:12:58.3648548Z Contents: read
-2026-12-10T03:12:58.3649135Z Metadata: read
-2026-12-10T03:12:58.3649732Z ##[endgroup]
-2026-12-10T03:12:58.3652300Z Secret source: Actions
-2026-12-10T03:12:58.3653264Z Cache mode: write
-2026-12-10T03:12:58.3653989Z Prepare workflow directory
-2026-12-10T03:12:58.4004475Z Prepare all required actions
-2026-12-10T03:12:58.4059206Z Getting action download info
-2026-12-10T03:12:58.8842891Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
-2026-12-10T03:13:00.6747671Z Download action repository 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
-2026-12-10T03:13:01.0677935Z Complete job name: Contratos, testes e o grafo na testnet
-2026-12-10T03:13:01.1372395Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-2026-12-10T03:13:01.1373311Z with:
-2026-12-10T03:13:01.1373769Z   repository: arthurr-arauj/racha
-2026-12-10T03:13:01.1377320Z   token: ***
-2026-12-10T03:13:01.1377752Z   ssh-strict: true
-2026-12-10T03:13:01.1378167Z   ssh-user: git
-2026-12-10T03:13:01.1378605Z   persist-credentials: true
-2026-12-10T03:13:01.1379083Z   clean: true
-2026-12-10T03:13:01.1379505Z   sparse-checkout-cone-mode: true
-2026-12-10T03:13:01.1380009Z   fetch-depth: 1
-2026-12-10T03:13:01.1380459Z   fetch-tags: false
-2026-12-10T03:13:01.1380881Z   show-progress: true
-2026-12-10T03:13:01.1381334Z   lfs: false
-2026-12-10T03:13:01.1381750Z   submodules: false
-2026-12-10T03:13:01.1382188Z   set-safe-directory: true
-2026-12-10T03:13:01.1382658Z   allow-unsafe-pr-checkout: false
-2026-12-10T03:13:01.1383298Z ##[endgroup]
-2026-12-10T03:13:04.6601407Z Syncing repository: arthurr-arauj/racha
-2026-12-10T03:13:04.6603053Z ##[group]Getting Git version info
-2026-12-10T03:13:04.6603443Z Working directory is '/home/runner/work/racha/racha'
-2026-12-10T03:13:04.6604252Z [command]/usr/bin/git version
-2026-12-10T03:13:05.0071437Z git version 2.56.1
-2026-12-10T03:13:05.0088333Z ##[endgroup]
-2026-12-10T03:13:05.0100746Z Temporarily overriding HOME='/home/runner/work/_temp/8672a5de-6efe-44a2-9f5f-79393f9dcaec' before making global git config changes
-2026-12-10T03:13:05.0102739Z Adding repository directory to the temporary git global config as a safe directory
-2026-12-10T03:13:05.0105973Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/racha/racha
-2026-12-10T03:13:05.0595468Z Deleting the contents of '/home/runner/work/racha/racha'
-2026-12-10T03:13:05.0604474Z ##[group]Initializing the repository
-2026-12-10T03:13:05.0605627Z [command]/usr/bin/git init /home/runner/work/racha/racha
-2026-12-10T03:13:05.1703834Z hint: Using 'master' as the name for the initial branch. This default branch name
-2026-12-10T03:13:05.1705348Z hint: will change to "main" in Git 3.0. To configure the initial branch name
-2026-12-10T03:13:05.1705979Z hint: to use in all of your new repositories, which will suppress this warning,
-2026-12-10T03:13:05.1706940Z hint: call:
-2026-12-10T03:13:05.1707468Z hint:
-2026-12-10T03:13:05.1707980Z hint: 	git config --global init.defaultBranch <name>
-2026-12-10T03:13:05.1708372Z hint:
-2026-12-10T03:13:05.1708725Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
-2026-12-10T03:13:05.1709239Z hint: 'development'. The just-created branch can be renamed via this command:
-2026-12-10T03:13:05.1709610Z hint:
-2026-12-10T03:13:05.1710063Z hint: 	git branch -m <name>
-2026-12-10T03:13:05.1710389Z hint:
-2026-12-10T03:13:05.1710757Z hint: Disable this message with "git config set advice.defaultBranchName false"
-2026-12-10T03:13:05.1714930Z Initialized empty Git repository in /home/runner/work/racha/racha/.git/
-2026-12-10T03:13:05.1725655Z [command]/usr/bin/git remote add origin https://github.com/arthurr-arauj/racha
-2026-12-10T03:13:05.1780566Z ##[endgroup]
-2026-12-10T03:13:05.1781415Z ##[group]Disabling automatic garbage collection
-2026-12-10T03:13:05.1783875Z [command]/usr/bin/git config --local gc.auto 0
-2026-12-10T03:13:05.1811314Z ##[endgroup]
-2026-12-10T03:13:05.1812083Z ##[group]Setting up auth
-2026-12-10T03:13:05.1817016Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
-2026-12-10T03:13:05.1846399Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
-2026-12-10T03:13:05.5756815Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
-2026-12-10T03:13:05.5784332Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
-2026-12-10T03:13:05.5937263Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-10T03:13:05.5972113Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-2026-12-10T03:13:05.6115896Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
-2026-12-10T03:13:05.6145438Z ##[endgroup]
-2026-12-10T03:13:05.6146139Z ##[group]Fetching the repository
-2026-12-10T03:13:05.6155990Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +15c82a9554c0357a809c9f8c0fe8bbd4d7bdf9eb:refs/remotes/origin/main
-2026-12-10T03:13:06.1184295Z From https://github.com/arthurr-arauj/racha
-2026-12-10T03:13:06.1185601Z  * [new ref]         15c82a9554c0357a809c9f8c0fe8bbd4d7bdf9eb -> origin/main
-2026-12-10T03:13:06.1192185Z ##[endgroup]
-2026-12-10T03:13:06.1193069Z ##[group]Determining the checkout info
-2026-12-10T03:13:06.1193991Z ##[endgroup]
-2026-12-10T03:13:06.1196459Z [command]/usr/bin/git sparse-checkout disable
-2026-12-10T03:13:06.1279332Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
-2026-12-10T03:13:06.1334259Z ##[group]Checking out the ref
-2026-12-10T03:13:06.1335217Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
-2026-12-10T03:13:06.1468390Z Switched to a new branch 'main'
-2026-12-10T03:13:06.1479206Z branch 'main' set up to track 'origin/main'.
-2026-12-10T03:13:06.1494540Z ##[endgroup]
-2026-12-10T03:13:06.1540451Z [command]/usr/bin/git log -1 --format=%H
-2026-12-10T03:13:06.1577574Z 15c82a9554c0357a809c9f8c0fe8bbd4d7bdf9eb
-2026-12-10T03:13:06.1812206Z ##[group]Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-2026-12-10T03:13:06.1812561Z with:
-2026-12-10T03:13:06.1812764Z   node-version: 22
-2026-12-10T03:13:06.1813000Z   cache: npm
-2026-12-10T03:13:06.1813246Z   always-auth: false
-2026-12-10T03:13:06.1813492Z   check-latest: false
-2026-12-10T03:13:06.1815375Z   token: ***
-2026-12-10T03:13:06.1815589Z ##[endgroup]
-2026-12-10T03:13:06.5029631Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
-2026-12-10T03:13:06.5038073Z (node:2075) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
-2026-12-10T03:13:06.5039335Z ##[group]Environment details
-2026-12-10T03:13:06.5042163Z (Use `node --trace-deprecation ...` to show where the warning was created)
-2026-12-10T03:13:11.2347772Z node: v22.23.5
-2026-12-10T03:13:11.2348755Z npm: 10.9.9
-2026-12-10T03:13:11.2349142Z yarn: 1.22.22
-2026-12-10T03:13:11.2350523Z ##[endgroup]
-2026-12-10T03:13:11.2382090Z [command]/opt/hostedtoolcache/node/22.23.5/x64/bin/npm config get cache
-2026-12-10T03:13:11.6205707Z /home/runner/.npm
-2026-12-10T03:13:11.9462777Z Cache hit for: node-cache-Linux-x64-npm-58f172d11e626d34db226570f9b0d4e6136a2bd33d267bb808a171051e220851
-2026-12-10T03:13:11.9548195Z (node:2075) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
-2026-12-10T03:13:13.2812586Z Received 292912 of 17070128 (1.7%), 0.3 MBs/sec
-2026-12-10T03:13:14.0705239Z Received 17070128 of 17070128 (100.0%), 9.1 MBs/sec
-2026-12-10T03:13:14.0707133Z Cache Size: ~16 MB (17070128 B)
-2026-12-10T03:13:14.0723434Z [command]/usr/bin/tar -xf /home/runner/work/_temp/17ada467-51ad-4c76-9e53-66c11197942b/cache.tzst -P -C /home/runner/work/racha/racha --use-compress-program unzstd
-2026-12-10T03:13:14.1002426Z Cache restored successfully
-2026-12-10T03:13:14.1010572Z Cache restored from key: node-cache-Linux-x64-npm-58f172d11e626d34db226570f9b0d4e6136a2bd33d267bb808a171051e220851
-2026-12-10T03:13:14.2712647Z ##[group]Run rustup toolchain install 1.100.1 --profile minimal --target wasm32v1-none
-2026-12-10T03:13:14.2713284Z [36;1mrustup toolchain install 1.100.1 --profile minimal --target wasm32v1-none[0m
-2026-12-10T03:13:14.2713737Z [36;1mrustup default 1.100.1[0m
-2026-12-10T03:13:14.9938586Z shell: /usr/bin/bash -e {0}
-2026-12-10T03:13:14.9938966Z ##[endgroup]
-2026-12-10T03:13:16.1467611Z info: syncing channel updates for 1.100.1-x86_64-unknown-linux-gnu
-2026-12-10T03:13:16.4786154Z info: latest update on 2026-11-27 for version 1.100.1 (20ddd0171 2026-11-25)
-2026-12-10T03:13:16.4786972Z info: downloading 4 components
-2026-12-10T03:13:24.8418729Z 
-2026-12-10T03:13:24.8491908Z   1.100.1-x86_64-unknown-linux-gnu installed - rustc 1.100.1 (20ddd0171 2026-11-25)
-2026-12-10T03:13:24.8494601Z 
-2026-12-10T03:13:24.8655631Z info: using existing install for 1.100.1-x86_64-unknown-linux-gnu
-2026-12-10T03:13:24.8688838Z info: default toolchain set to 1.100.1-x86_64-unknown-linux-gnu
-2026-12-10T03:13:24.8689448Z 
-2026-12-10T03:13:24.8742754Z   1.100.1-x86_64-unknown-linux-gnu unchanged - rustc 1.100.1 (20ddd0171 2026-11-25)
-2026-12-10T03:13:24.8754963Z info: note that the toolchain '1.100.1-x86_64-unknown-linux-gnu' is currently in use (overridden by '/home/runner/work/racha/racha/rust-toolchain.toml')
-2026-12-10T03:13:24.8755728Z 
-2026-12-10T03:13:24.8809627Z ##[group]Run curl -fsSL -o /tmp/stellar.tar.gz https://github.com/stellar/stellar-cli/releases/download/v28.0.0/stellar-cli-28.0.0-x86_64-unknown-linux-gnu.tar.gz
-2026-12-10T03:13:24.8811038Z [36;1mcurl -fsSL -o /tmp/stellar.tar.gz https://github.com/stellar/stellar-cli/releases/download/v28.0.0/stellar-cli-28.0.0-x86_64-unknown-linux-gnu.tar.gz[0m
-2026-12-10T03:13:24.8812277Z [36;1mecho "207544486734fccb4df1afc4a7745478f9f1e21688b2f9506f0ef36f60ce3fdc  /tmp/stellar.tar.gz" | sha256sum -c -[0m
-2026-12-10T03:13:24.8813018Z [36;1mmkdir -p "$HOME/.local/bin"[0m
-2026-12-10T03:13:24.8813501Z [36;1mtar -xzf /tmp/stellar.tar.gz -C "$HOME/.local/bin" stellar[0m
-2026-12-10T03:13:24.8814002Z [36;1mecho "$HOME/.local/bin" >> "$GITHUB_PATH"[0m
-2026-12-10T03:13:24.8848017Z shell: /usr/bin/bash -e {0}
-2026-12-10T03:13:24.8848365Z ##[endgroup]
-2026-12-10T03:13:25.3654531Z /tmp/stellar.tar.gz: OK
-2026-12-10T03:13:26.0062467Z ##[group]Run npm ci
-2026-12-10T03:13:26.0062750Z [36;1mnpm ci[0m
-2026-12-10T03:13:26.0093759Z shell: /usr/bin/bash -e {0}
-2026-12-10T03:13:26.0094083Z ##[endgroup]
-2026-12-10T03:13:29.4040298Z 
-2026-12-10T03:13:29.4041869Z added 84 packages, and audited 85 packages in 3s
-2026-12-10T03:13:29.4042936Z 
-2026-12-10T03:13:29.4049453Z 31 packages are looking for funding
-2026-12-10T03:13:29.4050170Z   run `npm fund` for details
-2026-12-10T03:13:29.4101388Z 
-2026-12-10T03:13:29.4102400Z 2 high severity vulnerabilities
-2026-12-10T03:13:29.4102860Z 
-2026-12-10T03:13:29.4103322Z To address all issues (including breaking changes), run:
-2026-12-10T03:13:29.4103985Z   npm audit fix --force
-2026-12-10T03:13:29.4104368Z 
-2026-12-10T03:13:29.4104693Z Run `npm audit` for details.
-2026-12-10T03:13:29.4351059Z ##[group]Run npm run build
-2026-12-10T03:13:29.4351486Z [36;1mnpm run build[0m
-2026-12-10T03:13:29.4391493Z shell: /usr/bin/bash -e {0}
-2026-12-10T03:13:29.4391932Z ##[endgroup]
-2026-12-10T03:13:29.5181259Z 
-2026-12-10T03:13:29.5188501Z > racha@0.1.0 build
-2026-12-10T03:13:29.5189460Z > ctg build && bash scripts/build-versions.sh && ctg build
-2026-12-10T03:13:29.5190017Z 
-2026-12-10T03:14:05.2648419Z ✔ Contract built: regras
-2026-12-10T03:14:05.2649757Z ℹ   WASM: ./target/wasm32v1-none/release/regras.wasm
-2026-12-10T03:14:05.7258143Z ✔ Contract built: apuracao
-2026-12-10T03:14:05.7259212Z ℹ   WASM: ./target/wasm32v1-none/release/apuracao.wasm
-2026-12-10T03:14:06.4880224Z ✔ Contract built: racha
-2026-12-10T03:14:06.4881312Z ℹ   WASM: ./target/wasm32v1-none/release/racha.wasm
-2026-12-10T03:14:07.0233012Z target/versions/v1:
-2026-12-10T03:14:07.4668408Z regras.wasm
-2026-12-10T03:14:07.4668629Z 
-2026-12-10T03:14:07.4668915Z target/versions/v2:
-2026-12-10T03:14:07.4669515Z regras.wasm
-2026-12-10T03:14:07.4670131Z ✔ Contract built: regras
-2026-12-10T03:14:07.4670872Z ℹ   WASM: ./target/wasm32v1-none/release/regras.wasm
-2026-12-10T03:14:07.7004605Z ✔ Contract built: apuracao
-2026-12-10T03:14:07.7005911Z ℹ   WASM: ./target/wasm32v1-none/release/apuracao.wasm
-2026-12-10T03:14:08.0033896Z ✔ Contract built: racha
-2026-12-10T03:14:08.0035039Z ℹ   WASM: ./target/wasm32v1-none/release/racha.wasm
-2026-12-10T03:14:08.0247382Z ##[group]Run cargo test
-2026-12-10T03:14:08.0247820Z [36;1mcargo test[0m
-2026-12-10T03:14:08.0290053Z shell: /usr/bin/bash -e {0}
-2026-12-10T03:14:08.0290544Z ##[endgroup]
-2026-12-10T03:14:08.1363573Z    Compiling proc-macro2 v1.0.107
-2026-12-10T03:14:08.1367522Z    Compiling unicode-ident v1.0.27
-2026-12-10T03:14:08.1912232Z    Compiling quote v1.0.47
-2026-12-10T03:14:08.2978633Z    Compiling version_check v0.9.5
-2026-12-10T03:14:08.4498516Z    Compiling cfg-if v1.0.5
-2026-12-10T03:14:08.4678484Z    Compiling serde_core v1.0.229
-2026-12-10T03:14:08.9459388Z    Compiling syn v2.0.119
-2026-12-10T03:14:10.2818154Z    Compiling syn v3.0.10
-2026-12-10T03:14:12.4740619Z    Compiling zmij v1.0.23
-2026-12-10T03:14:12.5698129Z    Compiling typenum v1.20.1
-2026-12-10T03:14:13.1970814Z    Compiling serde v1.0.229
-2026-12-10T03:14:13.3272996Z    Compiling serde_json v1.0.157
-2026-12-10T03:14:13.6168209Z    Compiling itoa v1.0.19
-2026-12-10T03:14:13.6968478Z    Compiling serde_derive v1.0.229
-2026-12-10T03:14:13.7097308Z    Compiling memchr v2.8.4
-2026-12-10T03:14:15.1378594Z    Compiling zeroize_derive v1.5.0
-2026-12-10T03:14:15.4161398Z    Compiling zeroize v1.9.2
-2026-12-10T03:14:15.5009043Z    Compiling generic-array v0.14.9
-2026-12-10T03:14:15.5948477Z    Compiling subtle v2.6.1
-2026-12-10T03:14:16.0418617Z    Compiling libc v0.2.191
-2026-12-10T03:14:16.2088983Z    Compiling const-oid v0.9.6
-2026-12-10T03:14:16.2548541Z    Compiling autocfg v1.5.1
-2026-12-10T03:14:16.4772207Z    Compiling crate-git-revision v0.0.6
-2026-12-10T03:14:16.5890827Z    Compiling crypto-common v0.1.6
-2026-12-10T03:14:16.6128443Z    Compiling block-buffer v0.10.4
-2026-12-10T03:14:16.6800817Z    Compiling digest v0.10.7
-2026-12-10T03:14:16.7848248Z    Compiling strsim v0.11.1
-2026-12-10T03:14:16.9548013Z    Compiling ident_case v1.0.1
-2026-12-10T03:14:16.9800236Z    Compiling semver v1.0.28
-2026-12-10T03:14:17.0919802Z    Compiling getrandom v0.2.17
-2026-12-10T03:14:17.1956091Z    Compiling rand_core v0.6.4
-2026-12-10T03:14:17.1998161Z    Compiling num-traits v0.2.19
-2026-12-10T03:14:17.2509137Z    Compiling cpufeatures v0.2.17
-2026-12-10T03:14:17.2899765Z    Compiling darling_core v0.24.1
-2026-12-10T03:14:17.4389060Z    Compiling zerocopy v0.8.66
-2026-12-10T03:14:18.1381923Z    Compiling schemars v0.8.22
-2026-12-10T03:14:19.5383642Z    Compiling darling_macro v0.24.1
-2026-12-10T03:14:19.7078529Z    Compiling darling v0.24.1
-2026-12-10T03:14:19.7318628Z    Compiling dyn-clone v1.0.20
-2026-12-10T03:14:20.9888663Z    Compiling serde_with_macros v3.25.0
-2026-12-10T03:14:21.6103227Z    Compiling stellar-strkey v0.0.13
-2026-12-10T03:14:21.6798760Z    Compiling paste v1.0.15
-2026-12-10T03:14:21.7732524Z    Compiling data-encoding v2.11.1
-2026-12-10T03:14:22.3878519Z    Compiling ppv-lite86 v0.2.21
-2026-12-10T03:14:22.5238121Z    Compiling rustc_version v0.4.1
-2026-12-10T03:14:22.6022783Z    Compiling hex v0.4.3
-2026-12-10T03:14:22.6658243Z    Compiling rand_chacha v0.3.1
-2026-12-10T03:14:23.0638070Z    Compiling num-integer v0.1.47
-2026-12-10T03:14:23.1478867Z    Compiling stellar-xdr v27.0.0
-2026-12-10T03:14:23.2152368Z    Compiling cfg_eval v0.1.2
-2026-12-10T03:14:23.2678537Z    Compiling ethnum v1.5.3
-2026-12-10T03:14:23.3448948Z    Compiling escape-bytes v0.1.1
-2026-12-10T03:14:23.4014074Z    Compiling num-bigint v0.4.8
-2026-12-10T03:14:23.8010461Z    Compiling sha2 v0.10.9
-2026-12-10T03:14:24.0368368Z    Compiling rand v0.8.8
-2026-12-10T03:14:24.4138621Z    Compiling serde_with v3.25.0
-2026-12-10T03:14:24.7473430Z    Compiling enum-ordinalize-derive v4.4.2
-2026-12-10T03:14:25.0367396Z    Compiling enum-ordinalize v4.4.2
-2026-12-10T03:14:26.1728341Z    Compiling ark-std v0.5.0
-2026-12-10T03:14:26.2770918Z    Compiling ff v0.13.1
-2026-12-10T03:14:26.3278615Z    Compiling der v0.7.10
-2026-12-10T03:14:26.9878988Z    Compiling ark-serialize-derive v0.5.0
-2026-12-10T03:14:27.1848282Z    Compiling ahash v0.8.16
-2026-12-10T03:14:27.2588248Z    Compiling either v1.19.0
-2026-12-10T03:14:27.3621774Z    Compiling arrayvec v0.7.9
-2026-12-10T03:14:27.4670243Z    Compiling equivalent v1.0.3
-2026-12-10T03:14:27.4877191Z    Compiling hashbrown v0.17.2
-2026-12-10T03:14:27.9007438Z    Compiling base16ct v0.2.0
-2026-12-10T03:14:28.0841498Z    Compiling itertools v0.13.0
-2026-12-10T03:14:29.1688380Z    Compiling sec1 v0.7.3
-2026-12-10T03:14:29.3068614Z    Compiling indexmap v2.14.2
-2026-12-10T03:14:29.7569422Z    Compiling ark-serialize v0.5.0
-2026-12-10T03:14:30.6483968Z    Compiling group v0.13.0
-2026-12-10T03:14:30.6858713Z    Compiling educe v0.6.0
-2026-12-10T03:14:32.3508470Z    Compiling ark-ff-macros v0.5.0
-2026-12-10T03:14:32.8269227Z    Compiling crypto-bigint v0.5.5
-2026-12-10T03:14:33.7742529Z    Compiling signature v2.2.0
-2026-12-10T03:14:34.0608928Z    Compiling ark-ff-asm v0.5.0
-2026-12-10T03:14:34.3048984Z    Compiling allocator-api2 v0.2.22
-2026-12-10T03:14:34.5159599Z    Compiling base64 v0.22.1
-2026-12-10T03:14:34.7148760Z    Compiling libm v0.2.16
-2026-12-10T03:14:34.8344252Z    Compiling once_cell v1.21.4
-2026-12-10T03:14:35.0095365Z    Compiling hashbrown v0.15.5
-2026-12-10T03:14:35.3970299Z    Compiling ark-ff v0.5.0
-2026-12-10T03:14:38.6133626Z    Compiling elliptic-curve v0.13.8
-2026-12-10T03:14:38.7898483Z    Compiling wasmparser v0.116.1
-2026-12-10T03:14:39.9978510Z    Compiling hmac v0.12.1
-2026-12-10T03:14:40.0527225Z    Compiling hybrid-array v0.4.15
-2026-12-10T03:14:40.3978299Z    Compiling thiserror v1.0.69
-2026-12-10T03:14:40.5268563Z    Compiling rfc6979 v0.4.0
-2026-12-10T03:14:40.5651055Z    Compiling soroban-env-macros v27.0.1
-2026-12-10T03:14:41.9788483Z    Compiling ark-poly v0.5.0
-2026-12-10T03:14:43.5838452Z    Compiling curve25519-dalek v4.1.3
-2026-12-10T03:14:43.7416345Z    Compiling thiserror-impl v1.0.69
-2026-12-10T03:14:43.7594919Z    Compiling derive_arbitrary v1.3.2
-2026-12-10T03:14:44.1301358Z    Compiling num-derive v0.4.2
-2026-12-10T03:14:44.4477819Z    Compiling curve25519-dalek-derive v0.1.1
-2026-12-10T03:14:44.6580256Z    Compiling static_assertions v1.1.0
-2026-12-10T03:14:44.6778563Z    Compiling indexmap-nostd v0.4.0
-2026-12-10T03:14:44.7260116Z    Compiling downcast-rs v1.2.1
-2026-12-10T03:14:44.7481717Z    Compiling wasmi_core v0.13.0
-2026-12-10T03:14:44.7898473Z    Compiling wasmparser-nostd v0.100.2
-2026-12-10T03:14:45.0901910Z    Compiling arbitrary v1.3.2
-2026-12-10T03:14:45.6411626Z    Compiling ark-ec v0.5.0
-2026-12-10T03:14:46.8338116Z    Compiling ecdsa v0.16.9
-2026-12-10T03:14:47.0847171Z    Compiling crypto-common v0.2.2
-2026-12-10T03:14:47.9408069Z    Compiling block-buffer v0.12.2
-2026-12-10T03:14:48.6773009Z    Compiling curve25519-dalek v5.1.0
-2026-12-10T03:14:48.7676115Z    Compiling soroban-env-common v27.0.1
-2026-12-10T03:14:48.8372506Z    Compiling fnv v1.0.7
-2026-12-10T03:14:48.8618069Z    Compiling prettyplease v0.2.37
-2026-12-10T03:14:48.9257603Z    Compiling wasmi_arena v0.4.1
-2026-12-10T03:14:48.9970719Z    Compiling smallvec v1.16.6
-2026-12-10T03:14:49.1180381Z    Compiling spin v0.9.9
-2026-12-10T03:14:49.1858866Z    Compiling soroban-wasmi v0.31.1-soroban.20.0.1
-2026-12-10T03:14:52.6199191Z    Compiling darling_core v0.20.11
-2026-12-10T03:14:54.4009201Z    Compiling digest v0.11.3
-2026-12-10T03:14:55.3915883Z    Compiling primeorder v0.13.6
-2026-12-10T03:14:55.5319060Z    Compiling ed25519 v2.2.3
-2026-12-10T03:14:55.6787234Z    Compiling keccak v0.1.6
-2026-12-10T03:14:55.8082448Z    Compiling heapless v0.8.0
-2026-12-10T03:14:55.9088433Z    Compiling cpufeatures v0.3.1
-2026-12-10T03:14:55.9298035Z    Compiling byteorder v1.5.1
-2026-12-10T03:14:56.0138471Z    Compiling soroban-env-host v27.0.1
-2026-12-10T03:14:56.0868877Z    Compiling hash32 v0.3.1
-2026-12-10T03:14:56.8785243Z    Compiling sha3 v0.10.9
-2026-12-10T03:14:57.0475368Z    Compiling ed25519-dalek v2.2.0
-2026-12-10T03:14:57.1968165Z    Compiling p256 v0.13.2
-2026-12-10T03:14:57.4318154Z    Compiling darling_macro v0.20.11
-2026-12-10T03:14:58.1138403Z    Compiling k256 v0.13.4
-2026-12-10T03:14:58.5246329Z    Compiling ark-bls12-381 v0.5.0
-2026-12-10T03:14:59.4678360Z    Compiling ark-bn254 v0.5.0
-2026-12-10T03:15:00.1690096Z    Compiling soroban-spec v27.0.6
-2026-12-10T03:15:00.4054190Z    Compiling soroban-builtin-sdk-macros v27.0.1
-2026-12-10T03:15:00.7663506Z    Compiling stellar-strkey v0.0.16
-2026-12-10T03:15:00.8323583Z    Compiling crate-git-revision v0.0.9
-2026-12-10T03:15:00.9515996Z    Compiling hex-literal v0.4.1
-2026-12-10T03:15:00.9804910Z    Compiling dtor-proc-macro v0.0.6
-2026-12-10T03:15:01.0913702Z    Compiling stable_deref_trait v1.2.1
-2026-12-10T03:15:01.4068161Z    Compiling dtor v0.1.1
-2026-12-10T03:15:01.4266166Z    Compiling soroban-sdk v27.0.6
-2026-12-10T03:15:01.5129873Z    Compiling soroban-spec-rust v27.0.6
-2026-12-10T03:15:01.8568589Z    Compiling darling v0.20.11
-2026-12-10T03:15:03.1019411Z    Compiling macro-string v0.1.4
-2026-12-10T03:15:03.2538202Z    Compiling heck v0.5.0
-2026-12-10T03:15:03.3447645Z    Compiling ctor-proc-macro v0.0.6
-2026-12-10T03:15:03.4570628Z    Compiling ctor v0.5.0
-2026-12-10T03:15:03.4787320Z    Compiling soroban-sdk-macros v27.0.6
-2026-12-10T03:15:06.0518586Z    Compiling bytes-lit v0.0.6
-2026-12-10T03:15:06.1847999Z    Compiling visibility v0.1.1
-2026-12-10T03:15:14.6867826Z    Compiling soroban-ledger-snapshot v27.0.6
-2026-12-10T03:15:22.3817993Z    Compiling regras v0.1.0 (/home/runner/work/racha/racha/contracts/regras)
-2026-12-10T03:15:22.3819158Z    Compiling apuracao v0.1.0 (/home/runner/work/racha/racha/contracts/apuracao)
-2026-12-10T03:15:23.5928801Z    Compiling racha v0.1.0 (/home/runner/work/racha/racha/contracts/racha)
-2026-12-10T03:15:25.3013956Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 17s
-2026-12-10T03:15:25.3105236Z      Running unittests src/lib.rs (target/debug/build/apuracao/6de60a34bd336dce/out/apuracao-6de60a34bd336dce)
-2026-12-10T03:15:25.3120680Z 
-2026-12-10T03:15:25.3121695Z running 17 tests
-2026-12-10T03:15:25.3167861Z test test::autorizar_psp_e_idempotente ... ok
-2026-12-10T03:15:25.3207997Z test test::compensacao_de_cada_tributo_limitada_ao_da_nota ... ok
-2026-12-10T03:15:25.3230892Z test test::credito_de_cbs_nao_abate_ibs ... ok
-2026-12-10T03:15:25.3268470Z test test::credito_esgotado_continua_gravado ... ok
-2026-12-10T03:15:25.3307937Z test test::eventos_da_compensacao_e_do_credito ... ok
-2026-12-10T03:15:25.3335457Z test test::extinguir_renova_a_autorizacao_do_psp ... ok
-2026-12-10T03:15:25.3357746Z test test::extinguir_compensa_pelo_menor_e_credita_o_comprador_inteiro ... ok
-2026-12-10T03:15:25.3397563Z test test::imposto_zero_nao_grava_credito ... ok
-2026-12-10T03:15:25.3427504Z test test::fisco_revoga_psp ... ok
-2026-12-10T03:15:25.3457825Z test test::psp_nao_autorizado_nao_extingue ... ok
-2026-12-10T03:15:25.3477791Z test test::nota_so_com_cbs_ou_so_com_ibs_gera_credito ... ok
-2026-12-10T03:15:25.3487582Z test test::sem_compensacao_nao_grava_o_fornecedor ... ok
-2026-12-10T03:15:25.3507620Z test test::renovar_estende_a_apuracao_e_a_extincao_nao ... ok
-2026-12-10T03:15:25.3520739Z test test::so_o_proprio_psp_assina_a_extincao ... ok
-2026-12-10T03:15:25.3523549Z test test::so_o_fisco_autoriza_psp ... ok
-2026-12-10T03:15:25.3566515Z test test::valores_negativos_e_mesma_empresa_recusados ... ok
-2026-12-10T03:15:25.3571674Z test test::troca_de_admin_exige_o_atual_e_o_novo ... ok
-2026-12-10T03:15:25.3572012Z 
-2026-12-10T03:15:25.3572498Z test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
-2026-12-10T03:15:25.3572988Z 
-2026-12-10T03:15:25.3577245Z      Running unittests src/lib.rs (target/debug/build/racha/a41fd44347693d50/out/racha-a41fd44347693d50)
-2026-12-10T03:15:25.3591544Z 
-2026-12-10T03:15:25.3592044Z running 63 tests
-2026-12-10T03:15:25.3595568Z test test::ano_da_nota_no_fuso_dela ... ok
-2026-12-10T03:15:25.4088409Z test test::ano_da_nota_confere_com_o_calendario_de_2020_a_2400 ... ok
-2026-12-10T03:15:25.4588688Z test test::cada_assinatura_cobre_todos_os_argumentos ... ok
-2026-12-10T03:15:25.4638256Z test test::apuracao_que_devolve_compensacao_impossivel_e_recusada ... ok
-2026-12-10T03:15:25.5059185Z test test::cancelar_exige_a_assinatura_de_quem_cancela ... ok
-2026-12-10T03:15:25.5062164Z test test::cancelamento_devolve_o_pago ... ok
-2026-12-10T03:15:25.5518713Z test test::categoria_zero_liquida_sem_gravar_credito ... ok
-2026-12-10T03:15:25.5598084Z test test::comprador_nao_desfaz_quitada_liquidavel ... ok
-2026-12-10T03:15:25.5988655Z test test::comprador_so_cancela_depois_do_vencimento ... ok
-2026-12-10T03:15:25.6063912Z test test::devolucao_recusada_nao_muda_nada ... ok
-2026-12-10T03:15:25.6414023Z test test::emissao_invalida_recusada ... ok
-2026-12-10T03:15:25.6609121Z test test::emite_com_as_aliquotas_vigentes ... ok
-2026-12-10T03:15:25.6908909Z test test::estranho_nao_paga_nem_cancela ... ok
-2026-12-10T03:15:25.6909659Z test test::eventos_do_pagamento_e_do_cancelamento ... ok
-2026-12-10T03:15:25.7330520Z test test::fornecedor_cancela_quitada_antes_da_liquidacao ... ok
-2026-12-10T03:15:25.7679500Z test test::eventos_trazem_a_nota_e_a_liquidacao ... ok
-2026-12-10T03:15:25.7937148Z test test::fornecedor_nao_autorizado_faz_a_liquidacao_esperar ... ok
-2026-12-10T03:15:25.7938588Z test test::ibs_estadual_e_municipal_de_2027_arredondados_cada_um ... ok
-2026-12-10T03:15:25.8390142Z test test::imposto_destacado_na_nota_conferido_com_a_aliquota ... ok
-2026-12-10T03:15:25.8668506Z test test::itens_baratos_conferidos_um_a_um ... ok
-2026-12-10T03:15:25.8781166Z test test::itens_declarados_a_mais_nao_zeram_o_imposto ... ok
-2026-12-10T03:15:25.8798029Z test test::ligado_confere_os_enderecos ... ok
-2026-12-10T03:15:25.9442045Z test test::linhas_invalidas_recusadas ... ok
-2026-12-10T03:15:25.9698717Z test test::liquida_com_compensacao_do_credito_do_fornecedor ... ok
-2026-12-10T03:15:25.9767367Z test test::liquida_em_tres_partes ... ok
-2026-12-10T03:15:26.0381677Z test test::liquidacao_que_falha_no_meio_desfaz_tudo ... ok
-2026-12-10T03:15:26.0909097Z test test::liquidacao_com_o_fornecedor_ou_a_receita_suspensos_desfaz_tudo ... ok
-2026-12-10T03:15:26.1168925Z test test::liquidada_nao_e_cancelada_nem_toca_no_dinheiro_das_outras ... ok
-2026-12-10T03:15:26.1449287Z test test::liquidar_antes_de_quitar_ou_duas_vezes_recusado ... ok
-2026-12-10T03:15:26.1457581Z test test::liquidar_dispensa_assinatura ... ok
-2026-12-10T03:15:26.1621977Z test test::nfe_repetida_recusada ... ok
-2026-12-10T03:15:26.2139289Z test test::nota_cancelada_depois_de_90_dias_volta_com_a_mesma_data ... ok
-2026-12-10T03:15:26.2247483Z test test::nota_cancelada_pode_ser_cobrada_de_novo ... ok
-2026-12-10T03:15:26.2500632Z test test::nota_cancelada_so_volta_igual ... ok
-2026-12-10T03:15:26.2618333Z test test::nota_com_varios_itens_aceita_o_arredondamento_por_item ... ok
-2026-12-10T03:15:26.2888731Z test test::nota_de_centavos_aceita_o_arredondamento_da_nfe ... ok
-2026-12-10T03:15:26.3242807Z test test::nota_de_manaus_na_virada_usa_o_fuso_dela ... ok
-2026-12-10T03:15:26.3318539Z test test::nota_do_futuro_ou_de_mais_de_90_dias_recusada ... ok
-2026-12-10T03:15:26.3818204Z test test::nota_mista_numa_cobranca_so ... ok
-2026-12-10T03:15:26.3868553Z test test::o_ano_da_nota_define_as_aliquotas ... ok
-2026-12-10T03:15:26.4328628Z test test::outro_fornecedor_nao_bloqueia_a_nota ... ok
-2026-12-10T03:15:26.4792387Z test test::paga_em_partes_e_recusa_acima_do_total ... ok
-2026-12-10T03:15:26.4793366Z test test::o_maximo_de_linhas_cabe_no_limite_de_eventos_da_rede ... ok
-2026-12-10T03:15:26.5239080Z test test::pagamento_sem_saldo_nao_muda_nada ... ok
-2026-12-10T03:15:26.5255522Z test test::pagamento_renova_o_prazo_do_indice_da_nota ... ok
-2026-12-10T03:15:26.5625624Z test test::pagar_depois_do_vencimento_recusado ... ok
-2026-12-10T03:15:26.5698012Z test test::pagar_confere_o_fornecedor_e_a_nota ... ok
-2026-12-10T03:15:26.6083541Z test test::prazos_nas_fronteiras ... ok
-2026-12-10T03:15:26.6109173Z test test::psp_nao_autorizado_bloqueia_a_liquidacao ... ok
-2026-12-10T03:15:26.6520527Z test test::quantia_enorme_da_acima_do_total ... ok
-2026-12-10T03:15:26.6631409Z test test::psp_revogado_pelo_fisco_faz_a_liquidacao_esperar ... ok
-2026-12-10T03:15:26.6978805Z test test::quitada_parada_volta_em_7_dias_mesmo_com_vencimento_longe ... ok
-2026-12-10T03:15:26.7092763Z test test::quitada_que_nao_liquida_pode_ser_cancelada ... ok
-2026-12-10T03:15:26.7378335Z test test::reduzida_e_zero ... ok
-2026-12-10T03:15:26.7427923Z test test::regras_que_recusam_por_outro_motivo ... ok
-2026-12-10T03:15:26.7828516Z test test::renovar_estende_o_roteador_e_as_operacoes_de_cliente_nao ... ok
-2026-12-10T03:15:26.8088484Z test test::roteador_suspenso_congela_sem_mudar_nada ... ok
-2026-12-10T03:15:26.8412861Z test test::so_o_fornecedor_emite ... ok
-2026-12-10T03:15:26.8844963Z test test::ultima_diz_quantas_cobrancas_o_roteador_emitiu ... ok
-2026-12-10T03:15:26.9228910Z test test::valor_acima_do_limite_do_ativo_recusado ... ok
-2026-12-10T03:15:26.9588831Z test test::valor_minimo_arredonda_para_baixo ... ok
-2026-12-10T03:15:26.9938760Z test test::vencimento_no_teto_aceito ... ok
-2026-12-10T03:15:43.8249669Z test test::saldo_do_roteador_e_sempre_o_que_ele_guarda ... ok
-2026-12-10T03:15:43.8250268Z 
-2026-12-10T03:15:43.8250902Z test result: ok. 63 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.47s
-2026-12-10T03:15:43.8251333Z 
-2026-12-10T03:15:43.8260634Z      Running unittests src/lib.rs (target/debug/build/regras/c342d3fffd1c99d6/out/regras-c342d3fffd1c99d6)
-2026-12-10T03:15:43.8275284Z 
-2026-12-10T03:15:43.8276100Z running 7 tests
-2026-12-10T03:15:43.8313339Z test test::aliquotas_de_2026_na_v1 ... ok
-2026-12-10T03:15:43.8409667Z test test::renovar_e_upgrade_no_codigo_nativo ... ok
-2026-12-10T03:15:43.8427948Z test test::renovar_estende_as_regras_e_o_codigo_e_a_consulta_nao ... ok
-2026-12-10T03:15:43.8487865Z test test::troca_de_admin_exige_o_atual_e_o_novo ... ok
-2026-12-10T03:15:43.8570051Z test test::so_o_fisco_atualiza ... ok
-2026-12-10T03:15:43.8599692Z test test::upgrade_ja_renova_o_codigo_novo ... ok
-2026-12-10T03:15:43.8698487Z test test::upgrade_no_lugar_vira_2027_e_mantem_o_admin ... ok
-2026-12-10T03:15:43.8699210Z 
-2026-12-10T03:15:43.8699962Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
-2026-12-10T03:15:43.8700446Z 
-2026-12-10T03:15:43.8782897Z ##[group]Run cargo test -p regras --features v2
-2026-12-10T03:15:43.8783377Z [36;1mcargo test -p regras --features v2[0m
-2026-12-10T03:15:43.8812631Z shell: /usr/bin/bash -e {0}
-2026-12-10T03:15:43.8813026Z ##[endgroup]
-2026-12-10T03:15:43.9772983Z    Compiling regras v0.1.0 (/home/runner/work/racha/racha/contracts/regras)
-2026-12-10T03:15:44.7735314Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.86s
-2026-12-10T03:15:44.7829327Z      Running unittests src/lib.rs (target/debug/build/regras/394dafe06c948a87/out/regras-394dafe06c948a87)
-2026-12-10T03:15:44.7843980Z 
-2026-12-10T03:15:44.7844940Z running 7 tests
-2026-12-10T03:15:44.7884230Z test test::aliquotas_de_2027_na_v2 ... ok
-2026-12-10T03:15:44.7941317Z test test::renovar_e_upgrade_no_codigo_nativo ... ok
-2026-12-10T03:15:44.7979755Z test test::renovar_estende_as_regras_e_o_codigo_e_a_consulta_nao ... ok
-2026-12-10T03:15:44.8051493Z test test::troca_de_admin_exige_o_atual_e_o_novo ... ok
-2026-12-10T03:15:44.8138169Z test test::so_o_fisco_atualiza ... ok
-2026-12-10T03:15:44.8196009Z test test::upgrade_ja_renova_o_codigo_novo ... ok
-2026-12-10T03:15:44.8254634Z test test::upgrade_no_lugar_vira_2027_e_mantem_o_admin ... ok
-2026-12-10T03:15:44.8255239Z 
-2026-12-10T03:15:44.8255677Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
-2026-12-10T03:15:44.8256098Z 
-2026-12-10T03:15:44.8320611Z ##[group]Run shellcheck -x scripts/*.sh
-2026-12-10T03:15:44.8321053Z [36;1mshellcheck -x scripts/*.sh[0m
-2026-12-10T03:15:44.8350505Z shell: /usr/bin/bash -e {0}
-2026-12-10T03:15:44.8350798Z ##[endgroup]
-2026-12-10T03:15:46.4449963Z ##[group]Run stellar keys generate ci
-2026-12-10T03:15:46.4450338Z [36;1mstellar keys generate ci[0m
-2026-12-10T03:15:46.4450630Z [36;1mfor i in 1 2 3; do[0m
-2026-12-10T03:15:46.4450951Z [36;1m  stellar keys fund ci --network testnet && exit 0[0m
-2026-12-10T03:15:46.4451276Z [36;1m  sleep 15[0m
-2026-12-10T03:15:46.4451536Z [36;1mdone[0m
-2026-12-10T03:15:46.4451758Z [36;1mexit 1[0m
-2026-12-10T03:15:46.4480438Z shell: /usr/bin/bash -e {0}
-2026-12-10T03:15:46.4480851Z ##[endgroup]
-2026-12-10T03:15:46.4584906Z ✅ Key saved with alias ci in "/home/runner/.config/stellar/identity/ci.toml"
-2026-12-10T03:15:51.2029292Z ✅ Account ci funded on "Test SDF Network ; September 2015"
-2026-12-10T03:15:51.2073163Z ##[group]Run npx ctg regression --network testnet --source ci --skip-test --skip-deploy --skip-generate
-2026-12-10T03:15:51.2073975Z [36;1mnpx ctg regression --network testnet --source ci --skip-test --skip-deploy --skip-generate[0m
-2026-12-10T03:15:51.2116217Z shell: /usr/bin/bash -e {0}
-2026-12-10T03:15:51.2117086Z ##[endgroup]
-2026-12-10T03:15:51.5949161Z ℹ Network: testnet (flag)
-2026-12-10T03:15:51.5951634Z ℹ Building contracts...
-2026-12-10T03:15:52.4068656Z ℹ Running smoke reads...
-2026-12-10T03:15:54.0674535Z ✔ Regression recipe complete
-2026-12-10T03:15:54.1014501Z ##[group]Run npx ctg ci run --network testnet --source ci
-2026-12-10T03:15:54.1014998Z [36;1mnpx ctg ci run --network testnet --source ci[0m
-2026-12-10T03:15:54.1044618Z shell: /usr/bin/bash -e {0}
-2026-12-10T03:15:54.1045008Z ##[endgroup]
-2026-12-10T03:15:54.4856037Z ℹ CI target network: testnet (flag)
-2026-12-10T03:15:54.4857263Z ℹ CI: doctor
-2026-12-10T03:15:54.6825551Z ℹ Caatinga Doctor
-2026-12-10T03:15:54.6825861Z 
-2026-12-10T03:15:54.8281187Z ℹ ✓ Node.js 22.23.5
-2026-12-10T03:15:54.8281970Z ℹ ✓ Stellar CLI 28.0.0
-2026-12-10T03:15:54.8282611Z ℹ ✓ @stellar/stellar-sdk 17.5.0 (1 warning)
-2026-12-10T03:15:54.8283653Z ℹ   ! STELLAR_SDK_UNTESTED_VERSION: @stellar/stellar-sdk 17.5.0 is newer than the last-tested 16.0.1; binding output may differ.
-2026-12-10T03:15:54.8284491Z ℹ ✓ rustc 1.100.1 (20ddd0171 2026-11-25)
-2026-12-10T03:15:54.8285264Z ℹ ✓ wasm32v1-none target installed
-2026-12-10T03:15:54.8286278Z ℹ ✓ Project dependencies installed
-2026-12-10T03:15:54.8287276Z ℹ ✓ caatinga.config.ts found
-2026-12-10T03:15:54.8287770Z ℹ ✓ caatinga.artifacts.json found
-2026-12-10T03:15:54.8288226Z ℹ ✓ network testnet found
-2026-12-10T03:15:54.8296173Z ℹ ✓ source identity (skipped — no --source provided)
-2026-12-10T03:15:55.3548775Z 
-2026-12-10T03:15:55.3550306Z ℹ Network: testnet (flag)
-2026-12-10T03:15:55.3597454Z 
-2026-12-10T03:15:55.3618272Z ℹ Deploy coverage (testnet):
-2026-12-10T03:15:55.3619711Z ℹ ✓ regras — CDWWKLZHRDV452X44GNHVOSIEGTMZXLUWUTFVUDYOWDLNHCYMLSTJBFA
-2026-12-10T03:15:55.3622374Z ℹ ✓ apuracao — CB2XOHMY4WSVVKADUQ6T4LYZEMWLOKVIR5PQZUO2DND3BTDUO5COGPEZ
-2026-12-10T03:15:55.3623304Z ℹ ✓ racha — CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G
-2026-12-10T03:15:55.3655392Z 
-2026-12-10T03:15:55.3668203Z ℹ Bindings (testnet):
-2026-12-10T03:15:55.3680361Z ℹ ✓ regras — bindings fresh
-2026-12-10T03:15:55.3681016Z ℹ ✓ apuracao — bindings fresh
-2026-12-10T03:15:55.3681693Z ℹ ✓ racha — bindings fresh
-2026-12-10T03:15:55.3729160Z 
-2026-12-10T03:15:55.3730050Z ℹ Version matrix (minimum):
-2026-12-10T03:15:55.3730780Z ℹ   Stellar CLI: >= 23 (28 recommended)
-2026-12-10T03:15:55.3731578Z ℹ   @stellar/stellar-sdk: >= 13
-2026-12-10T03:15:55.3736265Z ℹ   soroban-sdk (from contract Cargo.toml):
-2026-12-10T03:15:55.3737473Z ℹ     regras: (not found in contracts/regras/Cargo.toml)
-2026-12-10T03:15:55.3738283Z ℹ     apuracao: (not found in contracts/apuracao/Cargo.toml)
-2026-12-10T03:15:55.3739017Z ℹ     racha: (not found in contracts/racha/Cargo.toml)
-2026-12-10T03:15:55.3739391Z 
-2026-12-10T03:15:55.3739642Z ℹ Status: ready
-2026-12-10T03:15:55.3740156Z ℹ Production checklist: docs/production-readiness.md
-2026-12-10T03:15:55.3740773Z ℹ Known networks: testnet, mainnet
-2026-12-10T03:15:55.3801162Z 
-2026-12-10T03:15:55.3802333Z ℹ CI: smoke
-2026-12-10T03:15:55.5753689Z ℹ Network: testnet (flag)
-2026-12-10T03:15:56.9248609Z ✔ apuracao.e_psp
-2026-12-10T03:15:56.9249430Z ✔ racha.ligado
-2026-12-10T03:15:56.9250027Z ✔ regras.admin
-2026-12-10T03:15:56.9250491Z ✔ apuracao.admin
-2026-12-10T03:15:56.9251038Z ✔ regras.vigencia
-2026-12-10T03:15:56.9251514Z ✔ Smoke passed (5 reads)
-2026-12-10T03:15:56.9303300Z ✔ CI recipe complete
-2026-12-10T03:15:56.9485712Z ##[group]Run npx ctg status --network testnet --strict
-2026-12-10T03:15:56.9486339Z [36;1mnpx ctg status --network testnet --strict[0m
-2026-12-10T03:15:56.9521742Z shell: /usr/bin/bash -e {0}
-2026-12-10T03:15:56.9522088Z ##[endgroup]
-2026-12-10T03:15:57.3338236Z ✔ Project: racha
-2026-12-10T03:15:57.3338947Z 
-2026-12-10T03:15:57.3339521Z ℹ Network: testnet (flag)
-2026-12-10T03:15:57.3340961Z ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
-2026-12-10T03:15:57.3341844Z ℹ ────────  ───────────  ─────────  ────────  ────────  ────────────────
-2026-12-10T03:15:57.3342757Z ℹ regras    CDWWK…JBFA   954d8cb3   ✓         fresh     —
-2026-12-10T03:15:57.3343474Z ℹ apuracao  CB2XO…GPEZ   1592c912   ✓         fresh     —
-2026-12-10T03:15:57.3344352Z ℹ racha     CC7X2…ZA4G   8224938a   ✓         fresh     regras, apuracao
-2026-12-10T03:15:57.3519416Z ##[group]Run npx tsx scripts/painel.ts
-2026-12-10T03:15:57.3519887Z [36;1mnpx tsx scripts/painel.ts[0m
-2026-12-10T03:15:57.3558445Z shell: /usr/bin/bash -e {0}
-2026-12-10T03:15:57.3558873Z ##[endgroup]
-2026-12-10T03:15:58.4214222Z roteador CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G: ligado às regras, à apuração e ao TREAL? true
-2026-12-10T03:15:58.6427690Z cobranças 1 a 15: 8 Liquidada, 6 Cancelada, 1 Parcial
-2026-12-10T03:15:58.6458333Z ┌─────────┬────┬─────────────┬──────┬───────────┬─────────┬────────┬───────────┬───────────┐
-2026-12-10T03:15:58.6459681Z │ (index) │ id │ estado      │ ano  │ valor     │ CBS     │ IBS    │ total     │ pago      │
-2026-12-10T03:15:58.6460823Z ├─────────┼────┼─────────────┼──────┼───────────┼─────────┼────────┼───────────┼───────────┤
-2026-12-10T03:15:58.6461798Z │ 0       │ 1  │ 'Liquidada' │ 2026 │ '1000.00' │ '9.00'  │ '1.00' │ '1010.00' │ '1010.00' │
-2026-12-10T03:15:58.6462926Z │ 1       │ 2  │ 'Liquidada' │ 2026 │ '2000.00' │ '18.00' │ '2.00' │ '2020.00' │ '2020.00' │
-2026-12-10T03:15:58.6464306Z │ 2       │ 3  │ 'Cancelada' │ 2026 │ '300.00'  │ '2.70'  │ '0.30' │ '303.00'  │ '0.00'    │
-2026-12-10T03:15:58.6465259Z │ 3       │ 4  │ 'Cancelada' │ 2026 │ '500.00'  │ '4.50'  │ '0.50' │ '505.00'  │ '0.00'    │
-2026-12-10T03:15:58.6466203Z │ 4       │ 5  │ 'Liquidada' │ 2026 │ '500.00'  │ '4.50'  │ '0.50' │ '505.00'  │ '505.00'  │
-2026-12-10T03:15:58.6467301Z │ 5       │ 6  │ 'Liquidada' │ 2026 │ '300.00'  │ '2.70'  │ '0.30' │ '303.00'  │ '303.00'  │
-2026-12-10T03:15:58.6468171Z │ 6       │ 7  │ 'Cancelada' │ 2026 │ '1500.00' │ '9.00'  │ '1.00' │ '1510.00' │ '0.00'    │
-2026-12-10T03:15:58.6469004Z │ 7       │ 8  │ 'Liquidada' │ 2026 │ '1000.00' │ '9.00'  │ '1.00' │ '1010.00' │ '1010.00' │
-2026-12-10T03:15:58.6469910Z │ 8       │ 9  │ 'Liquidada' │ 2026 │ '2000.00' │ '18.00' │ '2.00' │ '2020.00' │ '2020.00' │
-2026-12-10T03:15:58.6470726Z │ 9       │ 10 │ 'Cancelada' │ 2026 │ '300.00'  │ '2.70'  │ '0.30' │ '303.00'  │ '0.00'    │
-2026-12-10T03:15:58.6471647Z │ 10      │ 11 │ 'Cancelada' │ 2026 │ '500.00'  │ '4.50'  │ '0.50' │ '505.00'  │ '0.00'    │
-2026-12-10T03:15:58.6472546Z │ 11      │ 12 │ 'Liquidada' │ 2026 │ '500.00'  │ '4.50'  │ '0.50' │ '505.00'  │ '505.00'  │
-2026-12-10T03:15:58.6473465Z │ 12      │ 13 │ 'Liquidada' │ 2026 │ '300.00'  │ '2.70'  │ '0.30' │ '303.00'  │ '303.00'  │
-2026-12-10T03:15:58.6474301Z │ 13      │ 14 │ 'Cancelada' │ 2026 │ '1500.00' │ '9.00'  │ '1.00' │ '1510.00' │ '0.00'    │
-2026-12-10T03:15:58.6475107Z │ 14      │ 15 │ 'Parcial'   │ 2026 │ '100.00'  │ '0.90'  │ '0.10' │ '101.00'  │ '40.00'   │
-2026-12-10T03:15:58.6475986Z └─────────┴────┴─────────────┴──────┴───────────┴─────────┴────────┴───────────┴───────────┘
-2026-12-10T03:15:58.7546018Z crédito de GABNBY…S4WX: CBS 0.00 e IBS 0.00
-2026-12-10T03:15:58.8600234Z crédito de GC7IB3…YNAE: CBS 4.50 e IBS 0.50
-2026-12-10T03:15:58.9689326Z crédito de GDPFOV…MCYT: CBS 41.40 e IBS 4.60
-2026-12-10T03:15:59.0954726Z crédito de GAOYYX…2QMP: CBS 0.00 e IBS 0.00
-2026-12-10T03:15:59.3804793Z saldo do roteador no TREAL: 40.00; guardado nas 1 cobranças com dinheiro dentro: 40.00
-2026-12-10T03:15:59.3807395Z prazo de vida no ledger 6169781:
-2026-12-10T03:15:59.3816827Z ┌─────────┬────────────────────────────┬───────────────────┬────────┐
-2026-12-10T03:15:59.3817813Z │ (index) │ entrada                    │ vive até o ledger │ dias   │
-2026-12-10T03:15:59.3827709Z ├─────────┼────────────────────────────┼───────────────────┼────────┤
-2026-12-10T03:15:59.3828453Z │ 0       │ 'instância de regras'      │ 7201071           │ '59.7' │
-2026-12-10T03:15:59.3829156Z │ 1       │ 'instância de apuracao'    │ 7201072           │ '59.7' │
-2026-12-10T03:15:59.3829741Z │ 2       │ 'instância de racha'       │ 7205197           │ '59.9' │
-2026-12-10T03:15:59.3830490Z │ 3       │ 'instância do SAC (TREAL)' │ 7205852           │ '60.0' │
-2026-12-10T03:15:59.3831206Z │ 4       │ 'saldo do roteador no SAC' │ 7205853           │ '60.0' │
-2026-12-10T03:15:59.3832645Z │ 5       │ 'cobrança 15 (Parcial)'    │ 7205855           │ '60.0' │
-2026-12-10T03:15:59.3833250Z │ 6       │ 'nota da cobrança 15'      │ 7205856           │ '60.0' │
-2026-12-10T03:15:59.3845648Z │ 7       │ 'código de regras'         │ 7205762           │ '60.0' │
-2026-12-10T03:15:59.3846239Z │ 8       │ 'código de apuracao'       │ 7189146           │ '59.0' │
-2026-12-10T03:15:59.3847099Z │ 9       │ 'código de racha'          │ 7201074           │ '59.7' │
-2026-12-10T03:15:59.3847840Z └─────────┴────────────────────────────┴───────────────────┴────────┘
-2026-12-10T03:15:59.3858823Z ✓ ligações conferidas, saldo do roteador igual ao guardado, nenhuma quitada há mais de 7 dias sem liquidação e tudo o que guarda dinheiro com 14 dias de vida ou mais
-2026-12-10T03:15:59.4147024Z Post job cleanup.
-2026-12-10T03:15:59.5134367Z (node:6360) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
-2026-12-10T03:15:59.5135965Z (Use `node --trace-deprecation ...` to show where the warning was created)
-2026-12-10T03:15:59.5137717Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-58f172d11e626d34db226570f9b0d4e6136a2bd33d267bb808a171051e220851, not saving cache.
-2026-12-10T03:15:59.5266892Z Post job cleanup.
-2026-12-10T03:15:59.6047867Z [command]/usr/bin/git version
-2026-12-10T03:15:59.6103970Z git version 2.56.1
-2026-12-10T03:15:59.6164564Z Temporarily overriding HOME='/home/runner/work/_temp/510ed439-0eda-42c3-a885-373550d5026f' before making global git config changes
-2026-12-10T03:15:59.6166059Z Adding repository directory to the temporary git global config as a safe directory
-2026-12-10T03:15:59.6167174Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/racha/racha
-2026-12-10T03:15:59.6222166Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
-2026-12-10T03:15:59.6278791Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
-2026-12-10T03:15:59.6532960Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
-2026-12-10T03:15:59.6602983Z http.https://github.com/.extraheader
-2026-12-10T03:15:59.6632908Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
-2026-12-10T03:15:59.6977594Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
-2026-12-10T03:15:59.7130863Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-10T03:15:59.7165800Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-2026-12-10T03:15:59.7433262Z Cleaning up orphan processes
-2026-12-10T03:15:59.7651729Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+# CI do GitHub Actions, execução 48469457731 do commit 9db7cbd: success (https://github.com/arthurr-arauj/racha/actions/runs/48469457731)
+# Registro completo do job, como o GitHub o entrega (os tokens aparecem mascarados como ***). O grafo e o código são os do README; o ctg regression roda os testes (npm test) pelo pnpm de duas linhas do passo.
+﻿2026-12-10T04:06:41.8722478Z Current runner version: '2.338.2'
+2026-12-10T04:06:41.8758405Z ##[group]Runner Image Provisioner
+2026-12-10T04:06:41.8759664Z Hosted Compute Agent
+2026-12-10T04:06:41.8760724Z Version: 20261111.635
+2026-12-10T04:06:41.8762047Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-10T04:06:41.8763459Z Build Date: 2026-11-11T01:49:01Z
+2026-12-10T04:06:41.8764555Z Worker ID: {2ed8d2ba-3cac-489e-9927-52cd0f1120c4}
+2026-12-10T04:06:41.8765664Z Region: southcentralus
+2026-12-10T04:06:41.8767346Z Cloud: Azure
+2026-12-10T04:06:41.8768343Z ##[endgroup]
+2026-12-10T04:06:41.8770740Z ##[group]Operating System
+2026-12-10T04:06:41.8771986Z Ubuntu
+2026-12-10T04:06:41.8772806Z 24.04.5
+2026-12-10T04:06:41.8773728Z LTS
+2026-12-10T04:06:41.8774600Z ##[endgroup]
+2026-12-10T04:06:41.8775591Z ##[group]Runner Image
+2026-12-10T04:06:41.8776563Z Image: ubuntu-24.04
+2026-12-10T04:06:41.8777455Z Version: 20261129.29.1
+2026-12-10T04:06:41.8779522Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-10T04:06:41.8782816Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-10T04:06:41.8784652Z ##[endgroup]
+2026-12-10T04:06:41.8786325Z ##[group]GITHUB_TOKEN Permissions
+2026-12-10T04:06:41.8789572Z Contents: read
+2026-12-10T04:06:41.8790512Z Metadata: read
+2026-12-10T04:06:41.8791751Z ##[endgroup]
+2026-12-10T04:06:41.8794873Z Secret source: Actions
+2026-12-10T04:06:41.8796530Z Cache mode: write
+2026-12-10T04:06:41.8797708Z Prepare workflow directory
+2026-12-10T04:06:41.9493514Z Prepare all required actions
+2026-12-10T04:06:41.9698087Z Getting action download info
+2026-12-10T04:06:42.3903050Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-10T04:06:42.5267960Z Download action repository 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-10T04:06:42.7358448Z Complete job name: Contratos, testes e o grafo na testnet
+2026-12-10T04:06:42.8264877Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-10T04:06:42.8266402Z with:
+2026-12-10T04:06:42.8267119Z   repository: arthurr-arauj/racha
+2026-12-10T04:06:42.8274562Z   token: ***
+2026-12-10T04:06:42.8275284Z   ssh-strict: true
+2026-12-10T04:06:42.8275971Z   ssh-user: git
+2026-12-10T04:06:42.8276654Z   persist-credentials: true
+2026-12-10T04:06:42.8277421Z   clean: true
+2026-12-10T04:06:42.8278108Z   sparse-checkout-cone-mode: true
+2026-12-10T04:06:42.8278888Z   fetch-depth: 1
+2026-12-10T04:06:42.8279570Z   fetch-tags: false
+2026-12-10T04:06:42.8280274Z   show-progress: true
+2026-12-10T04:06:42.8281117Z   lfs: false
+2026-12-10T04:06:42.8282010Z   submodules: false
+2026-12-10T04:06:42.8282732Z   set-safe-directory: true
+2026-12-10T04:06:42.8283583Z   allow-unsafe-pr-checkout: false
+2026-12-10T04:06:42.8284786Z ##[endgroup]
+2026-12-10T04:06:43.1197381Z Syncing repository: arthurr-arauj/racha
+2026-12-10T04:06:43.1208764Z ##[group]Getting Git version info
+2026-12-10T04:06:43.1210400Z Working directory is '/home/runner/work/racha/racha'
+2026-12-10T04:06:43.1410556Z [command]/usr/bin/git version
+2026-12-10T04:06:43.1473727Z git version 2.56.1
+2026-12-10T04:06:43.1480275Z ##[endgroup]
+2026-12-10T04:06:43.1497419Z Temporarily overriding HOME='/home/runner/work/_temp/5acb958a-a799-4b40-8987-f90038754b9e' before making global git config changes
+2026-12-10T04:06:43.1500276Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T04:06:43.1505739Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/racha/racha
+2026-12-10T04:06:43.1642425Z Deleting the contents of '/home/runner/work/racha/racha'
+2026-12-10T04:06:43.1653148Z ##[group]Initializing the repository
+2026-12-10T04:06:43.1657932Z [command]/usr/bin/git init /home/runner/work/racha/racha
+2026-12-10T04:06:43.1816031Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-10T04:06:43.1834553Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-10T04:06:43.1852903Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-10T04:06:43.1860920Z hint: call:
+2026-12-10T04:06:43.1865399Z hint:
+2026-12-10T04:06:43.1866624Z hint: 	git config --global init.defaultBranch <name>
+2026-12-10T04:06:43.1868852Z hint:
+2026-12-10T04:06:43.1870072Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-10T04:06:43.1872981Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-10T04:06:43.1874529Z hint:
+2026-12-10T04:06:43.1876660Z hint: 	git branch -m <name>
+2026-12-10T04:06:43.1884211Z hint:
+2026-12-10T04:06:43.1885272Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-10T04:06:43.1886743Z Initialized empty Git repository in /home/runner/work/racha/racha/.git/
+2026-12-10T04:06:43.1889265Z [command]/usr/bin/git remote add origin https://github.com/arthurr-arauj/racha
+2026-12-10T04:06:43.1933107Z ##[endgroup]
+2026-12-10T04:06:43.1955540Z ##[group]Disabling automatic garbage collection
+2026-12-10T04:06:43.1957177Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-10T04:06:43.2009703Z ##[endgroup]
+2026-12-10T04:06:43.2022987Z ##[group]Setting up auth
+2026-12-10T04:06:43.2035128Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T04:06:43.2092191Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T04:06:43.2764245Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T04:06:43.2797329Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T04:06:43.3084287Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T04:06:43.3126587Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T04:06:43.3402691Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-10T04:06:43.3457819Z ##[endgroup]
+2026-12-10T04:06:43.3459852Z ##[group]Fetching the repository
+2026-12-10T04:06:43.3472246Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9db7cbd148ae06c171081d2eb6b1d19e64741cb6:refs/remotes/origin/main
+2026-12-10T04:06:43.8529919Z From https://github.com/arthurr-arauj/racha
+2026-12-10T04:06:43.8532511Z  * [new ref]         9db7cbd148ae06c171081d2eb6b1d19e64741cb6 -> origin/main
+2026-12-10T04:06:43.8536320Z ##[endgroup]
+2026-12-10T04:06:43.8537875Z ##[group]Determining the checkout info
+2026-12-10T04:06:43.8539533Z ##[endgroup]
+2026-12-10T04:06:43.8540598Z [command]/usr/bin/git sparse-checkout disable
+2026-12-10T04:06:43.8599418Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-10T04:06:43.8661721Z ##[group]Checking out the ref
+2026-12-10T04:06:43.8663641Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-10T04:06:43.8804393Z Switched to a new branch 'main'
+2026-12-10T04:06:43.8812534Z branch 'main' set up to track 'origin/main'.
+2026-12-10T04:06:43.8819082Z ##[endgroup]
+2026-12-10T04:06:43.8877600Z [command]/usr/bin/git log -1 --format=%H
+2026-12-10T04:06:43.8918393Z 9db7cbd148ae06c171081d2eb6b1d19e64741cb6
+2026-12-10T04:06:43.9254690Z ##[group]Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+2026-12-10T04:06:43.9255702Z with:
+2026-12-10T04:06:43.9256161Z   node-version: 22
+2026-12-10T04:06:43.9256642Z   cache: npm
+2026-12-10T04:06:43.9257094Z   always-auth: false
+2026-12-10T04:06:43.9257599Z   check-latest: false
+2026-12-10T04:06:43.9262199Z   token: ***
+2026-12-10T04:06:43.9262660Z ##[endgroup]
+2026-12-10T04:06:44.0945889Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-10T04:06:44.0950512Z ##[group]Environment details
+2026-12-10T04:06:44.0956306Z (node:2127) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-10T04:06:44.0966734Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-10T04:06:44.6794023Z node: v22.23.5
+2026-12-10T04:06:44.6806984Z npm: 10.9.9
+2026-12-10T04:06:44.6808301Z yarn: 1.22.22
+2026-12-10T04:06:44.6811688Z ##[endgroup]
+2026-12-10T04:06:44.6825532Z [command]/opt/hostedtoolcache/node/22.23.5/x64/bin/npm config get cache
+2026-12-10T04:06:44.8011678Z /home/runner/.npm
+2026-12-10T04:06:44.9983018Z Cache hit for: node-cache-Linux-x64-npm-58f172d11e626d34db226570f9b0d4e6136a2bd33d267bb808a171051e220851
+2026-12-10T04:06:45.0107376Z (node:2127) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-10T04:06:45.6988682Z Received 17070128 of 17070128 (100.0%), 29.8 MBs/sec
+2026-12-10T04:06:45.6989774Z Cache Size: ~16 MB (17070128 B)
+2026-12-10T04:06:45.7016196Z [command]/usr/bin/tar -xf /home/runner/work/_temp/09dcdd5d-5dfe-40d0-975f-2f37f2865b31/cache.tzst -P -C /home/runner/work/racha/racha --use-compress-program unzstd
+2026-12-10T04:06:45.7634845Z Cache restored successfully
+2026-12-10T04:06:45.7650890Z Cache restored from key: node-cache-Linux-x64-npm-58f172d11e626d34db226570f9b0d4e6136a2bd33d267bb808a171051e220851
+2026-12-10T04:06:45.7886356Z ##[group]Run rustup toolchain install 1.100.1 --profile minimal --target wasm32v1-none
+2026-12-10T04:06:45.7887091Z [36;1mrustup toolchain install 1.100.1 --profile minimal --target wasm32v1-none[0m
+2026-12-10T04:06:45.7887589Z [36;1mrustup default 1.100.1[0m
+2026-12-10T04:06:45.7948784Z shell: /usr/bin/bash -e {0}
+2026-12-10T04:06:45.7949116Z ##[endgroup]
+2026-12-10T04:06:45.8465385Z info: syncing channel updates for 1.100.1-x86_64-unknown-linux-gnu
+2026-12-10T04:06:46.0748358Z info: latest update on 2026-11-27 for version 1.100.1 (20ddd0171 2026-11-25)
+2026-12-10T04:06:46.0758552Z info: downloading 4 components
+2026-12-10T04:06:56.0415605Z 
+2026-12-10T04:06:56.0498553Z   1.100.1-x86_64-unknown-linux-gnu installed - rustc 1.100.1 (20ddd0171 2026-11-25)
+2026-12-10T04:06:56.0499625Z 
+2026-12-10T04:06:56.0719762Z info: using existing install for 1.100.1-x86_64-unknown-linux-gnu
+2026-12-10T04:06:56.0733375Z info: default toolchain set to 1.100.1-x86_64-unknown-linux-gnu
+2026-12-10T04:06:56.0733966Z 
+2026-12-10T04:06:56.0809367Z   1.100.1-x86_64-unknown-linux-gnu unchanged - rustc 1.100.1 (20ddd0171 2026-11-25)
+2026-12-10T04:06:56.0810178Z 
+2026-12-10T04:06:56.0813045Z info: note that the toolchain '1.100.1-x86_64-unknown-linux-gnu' is currently in use (overridden by '/home/runner/work/racha/racha/rust-toolchain.toml')
+2026-12-10T04:06:56.0868336Z ##[group]Run curl -fsSL -o /tmp/stellar.tar.gz https://github.com/stellar/stellar-cli/releases/download/v28.0.0/stellar-cli-28.0.0-x86_64-unknown-linux-gnu.tar.gz
+2026-12-10T04:06:56.0869525Z [36;1mcurl -fsSL -o /tmp/stellar.tar.gz https://github.com/stellar/stellar-cli/releases/download/v28.0.0/stellar-cli-28.0.0-x86_64-unknown-linux-gnu.tar.gz[0m
+2026-12-10T04:06:56.0870510Z [36;1mecho "207544486734fccb4df1afc4a7745478f9f1e21688b2f9506f0ef36f60ce3fdc  /tmp/stellar.tar.gz" | sha256sum -c -[0m
+2026-12-10T04:06:56.0871072Z [36;1mmkdir -p "$HOME/.local/bin"[0m
+2026-12-10T04:06:56.0871774Z [36;1mtar -xzf /tmp/stellar.tar.gz -C "$HOME/.local/bin" stellar[0m
+2026-12-10T04:06:56.0872220Z [36;1mecho "$HOME/.local/bin" >> "$GITHUB_PATH"[0m
+2026-12-10T04:06:56.0920751Z shell: /usr/bin/bash -e {0}
+2026-12-10T04:06:56.0921057Z ##[endgroup]
+2026-12-10T04:06:56.7084940Z /tmp/stellar.tar.gz: OK
+2026-12-10T04:06:57.6124121Z ##[group]Run npm ci
+2026-12-10T04:06:57.6124646Z [36;1mnpm ci[0m
+2026-12-10T04:06:57.6171608Z shell: /usr/bin/bash -e {0}
+2026-12-10T04:06:57.6171902Z ##[endgroup]
+2026-12-10T04:07:02.5652080Z 
+2026-12-10T04:07:02.5653307Z added 84 packages, and audited 85 packages in 5s
+2026-12-10T04:07:02.5654150Z 
+2026-12-10T04:07:02.5654794Z 31 packages are looking for funding
+2026-12-10T04:07:02.5655525Z   run `npm fund` for details
+2026-12-10T04:07:02.5723734Z 
+2026-12-10T04:07:02.5724383Z 2 high severity vulnerabilities
+2026-12-10T04:07:02.5725200Z 
+2026-12-10T04:07:02.5725857Z To address all issues (including breaking changes), run:
+2026-12-10T04:07:02.5726740Z   npm audit fix --force
+2026-12-10T04:07:02.5727208Z 
+2026-12-10T04:07:02.5727619Z Run `npm audit` for details.
+2026-12-10T04:07:02.6295453Z ##[group]Run shellcheck -x scripts/*.sh
+2026-12-10T04:07:02.6295812Z [36;1mshellcheck -x scripts/*.sh[0m
+2026-12-10T04:07:02.6346628Z shell: /usr/bin/bash -e {0}
+2026-12-10T04:07:02.6346902Z ##[endgroup]
+2026-12-10T04:07:03.9561275Z ##[group]Run stellar keys generate ci
+2026-12-10T04:07:03.9561911Z [36;1mstellar keys generate ci[0m
+2026-12-10T04:07:03.9562198Z [36;1mfor i in 1 2 3; do[0m
+2026-12-10T04:07:03.9562513Z [36;1m  stellar keys fund ci --network testnet && exit 0[0m
+2026-12-10T04:07:03.9562851Z [36;1m  sleep 15[0m
+2026-12-10T04:07:03.9563071Z [36;1mdone[0m
+2026-12-10T04:07:03.9563274Z [36;1mexit 1[0m
+2026-12-10T04:07:03.9608828Z shell: /usr/bin/bash -e {0}
+2026-12-10T04:07:03.9609122Z ##[endgroup]
+2026-12-10T04:07:03.9760936Z ✅ Key saved with alias ci in "/home/runner/.config/stellar/identity/ci.toml"
+2026-12-10T04:07:06.6744382Z ✅ Account ci funded on "Test SDF Network ; September 2015"
+2026-12-10T04:07:06.6802514Z ##[group]Run printf '#!/bin/sh\nexec npm "$@"\n' > "$HOME/.local/bin/pnpm"
+2026-12-10T04:07:06.6803089Z [36;1mprintf '#!/bin/sh\nexec npm "$@"\n' > "$HOME/.local/bin/pnpm"[0m
+2026-12-10T04:07:06.6803493Z [36;1mchmod +x "$HOME/.local/bin/pnpm"[0m
+2026-12-10T04:07:06.6803949Z [36;1mnpx ctg regression --network testnet --source ci --skip-deploy --skip-generate[0m
+2026-12-10T04:07:06.6849612Z shell: /usr/bin/bash -e {0}
+2026-12-10T04:07:06.6849889Z ##[endgroup]
+2026-12-10T04:07:07.4653216Z ℹ Network: testnet (flag)
+2026-12-10T04:07:07.4677586Z ℹ Running tests...
+2026-12-10T04:07:07.5847686Z 
+2026-12-10T04:07:07.5848569Z > racha@0.1.0 test
+2026-12-10T04:07:07.5849325Z > npm run build && cargo test
+2026-12-10T04:07:07.5871806Z 
+2026-12-10T04:07:07.6935146Z 
+2026-12-10T04:07:07.6937146Z > racha@0.1.0 build
+2026-12-10T04:07:07.6938015Z > ctg build && bash scripts/build-versions.sh && ctg build
+2026-12-10T04:07:07.6938627Z 
+2026-12-10T04:07:54.3340221Z ✔ Contract built: regras
+2026-12-10T04:07:54.3341785Z ℹ   WASM: ./target/wasm32v1-none/release/regras.wasm
+2026-12-10T04:07:54.9510344Z ✔ Contract built: apuracao
+2026-12-10T04:07:54.9511784Z ℹ   WASM: ./target/wasm32v1-none/release/apuracao.wasm
+2026-12-10T04:07:55.9853246Z ✔ Contract built: racha
+2026-12-10T04:07:55.9910438Z ℹ   WASM: ./target/wasm32v1-none/release/racha.wasm
+2026-12-10T04:07:56.7747303Z target/versions/v1:
+2026-12-10T04:07:56.7762778Z regras.wasm
+2026-12-10T04:07:56.7763263Z 
+2026-12-10T04:07:56.7764071Z target/versions/v2:
+2026-12-10T04:07:56.7764647Z regras.wasm
+2026-12-10T04:07:57.4536112Z ✔ Contract built: regras
+2026-12-10T04:07:57.4537340Z ℹ   WASM: ./target/wasm32v1-none/release/regras.wasm
+2026-12-10T04:07:57.8056201Z ✔ Contract built: apuracao
+2026-12-10T04:07:57.8066939Z ℹ   WASM: ./target/wasm32v1-none/release/apuracao.wasm
+2026-12-10T04:07:58.2392241Z ✔ Contract built: racha
+2026-12-10T04:07:58.2393221Z ℹ   WASM: ./target/wasm32v1-none/release/racha.wasm
+2026-12-10T04:07:58.4103017Z    Compiling proc-macro2 v1.0.107
+2026-12-10T04:07:58.4103987Z    Compiling unicode-ident v1.0.27
+2026-12-10T04:07:58.4687032Z    Compiling quote v1.0.47
+2026-12-10T04:07:58.6106009Z    Compiling version_check v0.9.5
+2026-12-10T04:07:58.8070447Z    Compiling cfg-if v1.0.5
+2026-12-10T04:07:58.8322625Z    Compiling serde_core v1.0.229
+2026-12-10T04:07:59.1810184Z    Compiling syn v2.0.119
+2026-12-10T04:07:59.1867497Z    Compiling syn v3.0.10
+2026-12-10T04:08:03.7805930Z    Compiling serde v1.0.229
+2026-12-10T04:08:03.9326554Z    Compiling zmij v1.0.23
+2026-12-10T04:08:04.0682703Z    Compiling typenum v1.20.1
+2026-12-10T04:08:05.0312712Z    Compiling serde_derive v1.0.229
+2026-12-10T04:08:05.8296160Z    Compiling serde_json v1.0.157
+2026-12-10T04:08:06.2303517Z    Compiling itoa v1.0.19
+2026-12-10T04:08:06.3444158Z    Compiling memchr v2.8.4
+2026-12-10T04:08:08.2273742Z    Compiling zeroize_derive v1.5.0
+2026-12-10T04:08:08.3755713Z    Compiling generic-array v0.14.9
+2026-12-10T04:08:08.4958757Z    Compiling subtle v2.6.1
+2026-12-10T04:08:08.5893175Z    Compiling libc v0.2.191
+2026-12-10T04:08:08.6149463Z    Compiling zeroize v1.9.2
+2026-12-10T04:08:08.8777847Z    Compiling autocfg v1.5.1
+2026-12-10T04:08:09.1634669Z    Compiling const-oid v0.9.6
+2026-12-10T04:08:09.2749429Z    Compiling crypto-common v0.1.6
+2026-12-10T04:08:09.3312556Z    Compiling block-buffer v0.10.4
+2026-12-10T04:08:09.3984205Z    Compiling crate-git-revision v0.0.6
+2026-12-10T04:08:09.5463035Z    Compiling digest v0.10.7
+2026-12-10T04:08:09.6861599Z    Compiling strsim v0.11.1
+2026-12-10T04:08:09.9202671Z    Compiling ident_case v1.0.1
+2026-12-10T04:08:09.9682467Z    Compiling semver v1.0.28
+2026-12-10T04:08:10.2337172Z    Compiling num-traits v0.2.19
+2026-12-10T04:08:10.3143175Z    Compiling cpufeatures v0.2.17
+2026-12-10T04:08:10.3443719Z    Compiling getrandom v0.2.17
+2026-12-10T04:08:10.4361182Z    Compiling rand_core v0.6.4
+2026-12-10T04:08:10.4687261Z    Compiling darling_core v0.24.1
+2026-12-10T04:08:10.7486636Z    Compiling zerocopy v0.8.66
+2026-12-10T04:08:12.4573414Z    Compiling schemars v0.8.22
+2026-12-10T04:08:13.4022556Z    Compiling darling_macro v0.24.1
+2026-12-10T04:08:13.6168983Z    Compiling darling v0.24.1
+2026-12-10T04:08:13.7320671Z    Compiling dyn-clone v1.0.20
+2026-12-10T04:08:15.3824715Z    Compiling serde_with_macros v3.25.0
+2026-12-10T04:08:16.2217076Z    Compiling stellar-strkey v0.0.13
+2026-12-10T04:08:16.3232786Z    Compiling paste v1.0.15
+2026-12-10T04:08:16.4538245Z    Compiling data-encoding v2.11.1
+2026-12-10T04:08:17.4852517Z    Compiling rustc_version v0.4.1
+2026-12-10T04:08:17.6515336Z    Compiling ppv-lite86 v0.2.21
+2026-12-10T04:08:17.6618493Z    Compiling hex v0.4.3
+2026-12-10T04:08:17.9702825Z    Compiling rand_chacha v0.3.1
+2026-12-10T04:08:18.3085425Z    Compiling num-integer v0.1.47
+2026-12-10T04:08:18.5672737Z    Compiling stellar-xdr v27.0.0
+2026-12-10T04:08:18.5779550Z    Compiling cfg_eval v0.1.2
+2026-12-10T04:08:18.6622019Z    Compiling ethnum v1.5.3
+2026-12-10T04:08:18.7530325Z    Compiling escape-bytes v0.1.1
+2026-12-10T04:08:18.8252536Z    Compiling num-bigint v0.4.8
+2026-12-10T04:08:19.3872607Z    Compiling rand v0.8.8
+2026-12-10T04:08:20.0292434Z    Compiling sha2 v0.10.9
+2026-12-10T04:08:20.2092666Z    Compiling serde_with v3.25.0
+2026-12-10T04:08:20.6427391Z    Compiling enum-ordinalize-derive v4.4.2
+2026-12-10T04:08:21.0609838Z    Compiling enum-ordinalize v4.4.2
+2026-12-10T04:08:22.5977028Z    Compiling ark-std v0.5.0
+2026-12-10T04:08:22.7290947Z    Compiling ff v0.13.1
+2026-12-10T04:08:22.7942140Z    Compiling der v0.7.10
+2026-12-10T04:08:23.6408539Z    Compiling ark-serialize-derive v0.5.0
+2026-12-10T04:08:23.9392779Z    Compiling ahash v0.8.16
+2026-12-10T04:08:24.0431280Z    Compiling base16ct v0.2.0
+2026-12-10T04:08:24.1283076Z    Compiling either v1.19.0
+2026-12-10T04:08:24.4210580Z    Compiling arrayvec v0.7.9
+2026-12-10T04:08:24.5572518Z    Compiling equivalent v1.0.3
+2026-12-10T04:08:24.5862348Z    Compiling hashbrown v0.17.2
+2026-12-10T04:08:25.0802447Z    Compiling indexmap v2.14.2
+2026-12-10T04:08:25.6302258Z    Compiling ark-serialize v0.5.0
+2026-12-10T04:08:25.8187790Z    Compiling itertools v0.13.0
+2026-12-10T04:08:28.1075743Z    Compiling sec1 v0.7.3
+2026-12-10T04:08:28.3328461Z    Compiling group v0.13.0
+2026-12-10T04:08:28.4032586Z    Compiling educe v0.6.0
+2026-12-10T04:08:30.7592665Z    Compiling ark-ff-macros v0.5.0
+2026-12-10T04:08:31.4092469Z    Compiling signature v2.2.0
+2026-12-10T04:08:31.4746567Z    Compiling crypto-bigint v0.5.5
+2026-12-10T04:08:33.1686798Z    Compiling ark-ff-asm v0.5.0
+2026-12-10T04:08:33.5075613Z    Compiling base64 v0.22.1
+2026-12-10T04:08:33.7703040Z    Compiling libm v0.2.16
+2026-12-10T04:08:33.9357594Z    Compiling once_cell v1.21.4
+2026-12-10T04:08:34.0177931Z    Compiling allocator-api2 v0.2.22
+2026-12-10T04:08:34.3052544Z    Compiling hashbrown v0.15.5
+2026-12-10T04:08:34.9532640Z    Compiling ark-ff v0.5.0
+2026-12-10T04:08:39.6078863Z    Compiling elliptic-curve v0.13.8
+2026-12-10T04:08:39.8312680Z    Compiling wasmparser v0.116.1
+2026-12-10T04:08:40.0252512Z    Compiling hmac v0.12.1
+2026-12-10T04:08:40.0963084Z    Compiling hybrid-array v0.4.15
+2026-12-10T04:08:40.5934946Z    Compiling thiserror v1.0.69
+2026-12-10T04:08:40.7803876Z    Compiling rfc6979 v0.4.0
+2026-12-10T04:08:40.8332577Z    Compiling soroban-env-macros v27.0.1
+2026-12-10T04:08:42.9153167Z    Compiling ark-poly v0.5.0
+2026-12-10T04:08:45.0322760Z    Compiling curve25519-dalek v4.1.3
+2026-12-10T04:08:45.2460286Z    Compiling derive_arbitrary v1.3.2
+2026-12-10T04:08:45.7712826Z    Compiling thiserror-impl v1.0.69
+2026-12-10T04:08:46.6993270Z    Compiling num-derive v0.4.2
+2026-12-10T04:08:46.7613869Z    Compiling curve25519-dalek-derive v0.1.1
+2026-12-10T04:08:47.1558399Z    Compiling indexmap-nostd v0.4.0
+2026-12-10T04:08:47.2881309Z    Compiling downcast-rs v1.2.1
+2026-12-10T04:08:47.3178921Z    Compiling static_assertions v1.1.0
+2026-12-10T04:08:47.3452148Z    Compiling wasmi_core v0.13.0
+2026-12-10T04:08:47.4553868Z    Compiling wasmparser-nostd v0.100.2
+2026-12-10T04:08:47.8134923Z    Compiling arbitrary v1.3.2
+2026-12-10T04:08:48.5729501Z    Compiling ark-ec v0.5.0
+2026-12-10T04:08:50.2060024Z    Compiling ecdsa v0.16.9
+2026-12-10T04:08:50.5382769Z    Compiling crypto-common v0.2.2
+2026-12-10T04:08:51.5842757Z    Compiling block-buffer v0.12.2
+2026-12-10T04:08:52.7583076Z    Compiling curve25519-dalek v5.1.0
+2026-12-10T04:08:52.8806994Z    Compiling soroban-env-common v27.0.1
+2026-12-10T04:08:52.9873182Z    Compiling spin v0.9.9
+2026-12-10T04:08:53.0773495Z    Compiling fnv v1.0.7
+2026-12-10T04:08:53.1157617Z    Compiling prettyplease v0.2.37
+2026-12-10T04:08:53.2192760Z    Compiling wasmi_arena v0.4.1
+2026-12-10T04:08:53.3072598Z    Compiling smallvec v1.16.6
+2026-12-10T04:08:53.4682711Z    Compiling soroban-wasmi v0.31.1-soroban.20.0.1
+2026-12-10T04:08:57.8872617Z    Compiling darling_core v0.20.11
+2026-12-10T04:09:00.2133354Z    Compiling digest v0.11.3
+2026-12-10T04:09:01.6709356Z    Compiling primeorder v0.13.6
+2026-12-10T04:09:01.8713163Z    Compiling ed25519 v2.2.3
+2026-12-10T04:09:02.0892810Z    Compiling soroban-env-host v27.0.1
+2026-12-10T04:09:02.1823453Z    Compiling keccak v0.1.6
+2026-12-10T04:09:02.3671210Z    Compiling heapless v0.8.0
+2026-12-10T04:09:02.5227282Z    Compiling cpufeatures v0.3.1
+2026-12-10T04:09:02.5503592Z    Compiling byteorder v1.5.1
+2026-12-10T04:09:02.6709299Z    Compiling hash32 v0.3.1
+2026-12-10T04:09:04.0163087Z    Compiling sha3 v0.10.9
+2026-12-10T04:09:04.2592834Z    Compiling ed25519-dalek v2.2.0
+2026-12-10T04:09:04.4630763Z    Compiling p256 v0.13.2
+2026-12-10T04:09:04.8255621Z    Compiling darling_macro v0.20.11
+2026-12-10T04:09:05.8128315Z    Compiling k256 v0.13.4
+2026-12-10T04:09:06.3983171Z    Compiling ark-bls12-381 v0.5.0
+2026-12-10T04:09:07.9732867Z    Compiling ark-bn254 v0.5.0
+2026-12-10T04:09:09.0592824Z    Compiling soroban-spec v27.0.6
+2026-12-10T04:09:09.3932580Z    Compiling soroban-builtin-sdk-macros v27.0.1
+2026-12-10T04:09:09.9383575Z    Compiling stellar-strkey v0.0.16
+2026-12-10T04:09:10.0403341Z    Compiling crate-git-revision v0.0.9
+2026-12-10T04:09:10.2039819Z    Compiling stable_deref_trait v1.2.1
+2026-12-10T04:09:10.2273663Z    Compiling hex-literal v0.4.1
+2026-12-10T04:09:10.2683362Z    Compiling dtor-proc-macro v0.0.6
+2026-12-10T04:09:10.4302482Z    Compiling dtor v0.1.1
+2026-12-10T04:09:10.8434116Z    Compiling soroban-sdk v27.0.6
+2026-12-10T04:09:10.9951172Z    Compiling soroban-spec-rust v27.0.6
+2026-12-10T04:09:11.5637258Z    Compiling darling v0.20.11
+2026-12-10T04:09:13.3672753Z    Compiling macro-string v0.1.4
+2026-12-10T04:09:13.5722855Z    Compiling heck v0.5.0
+2026-12-10T04:09:13.7022647Z    Compiling ctor-proc-macro v0.0.6
+2026-12-10T04:09:13.8592828Z    Compiling ctor v0.5.0
+2026-12-10T04:09:13.8970428Z    Compiling soroban-sdk-macros v27.0.6
+2026-12-10T04:09:17.4727632Z    Compiling bytes-lit v0.0.6
+2026-12-10T04:09:24.7142207Z    Compiling visibility v0.1.1
+2026-12-10T04:09:26.7859307Z    Compiling soroban-ledger-snapshot v27.0.6
+2026-12-10T04:09:36.4059464Z    Compiling apuracao v0.1.0 (/home/runner/work/racha/racha/contracts/apuracao)
+2026-12-10T04:09:36.4061038Z    Compiling racha v0.1.0 (/home/runner/work/racha/racha/contracts/racha)
+2026-12-10T04:09:37.9332889Z    Compiling regras v0.1.0 (/home/runner/work/racha/racha/contracts/regras)
+2026-12-10T04:09:39.8678211Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 41s
+2026-12-10T04:09:39.8814593Z      Running unittests src/lib.rs (target/debug/build/apuracao/6de60a34bd336dce/out/apuracao-6de60a34bd336dce)
+2026-12-10T04:09:39.8834432Z 
+2026-12-10T04:09:39.8835028Z running 17 tests
+2026-12-10T04:09:39.8919691Z test test::autorizar_psp_e_idempotente ... ok
+2026-12-10T04:09:39.8972921Z test test::compensacao_de_cada_tributo_limitada_ao_da_nota ... ok
+2026-12-10T04:09:39.9052147Z test test::credito_de_cbs_nao_abate_ibs ... ok
+2026-12-10T04:09:39.9106536Z test test::credito_esgotado_continua_gravado ... ok
+2026-12-10T04:09:39.9192287Z test test::eventos_da_compensacao_e_do_credito ... ok
+2026-12-10T04:09:39.9239006Z test test::extinguir_compensa_pelo_menor_e_credita_o_comprador_inteiro ... ok
+2026-12-10T04:09:39.9285472Z test test::extinguir_renova_a_autorizacao_do_psp ... ok
+2026-12-10T04:09:39.9362484Z test test::imposto_zero_nao_grava_credito ... ok
+2026-12-10T04:09:39.9382360Z test test::fisco_revoga_psp ... ok
+2026-12-10T04:09:39.9422243Z test test::psp_nao_autorizado_nao_extingue ... ok
+2026-12-10T04:09:39.9497572Z test test::nota_so_com_cbs_ou_so_com_ibs_gera_credito ... ok
+2026-12-10T04:09:39.9521943Z test test::renovar_estende_a_apuracao_e_a_extincao_nao ... ok
+2026-12-10T04:09:39.9602525Z test test::sem_compensacao_nao_grava_o_fornecedor ... ok
+2026-12-10T04:09:39.9622429Z test test::so_o_fisco_autoriza_psp ... ok
+2026-12-10T04:09:39.9673623Z test test::so_o_proprio_psp_assina_a_extincao ... ok
+2026-12-10T04:09:39.9728026Z test test::troca_de_admin_exige_o_atual_e_o_novo ... ok
+2026-12-10T04:09:39.9750838Z test test::valores_negativos_e_mesma_empresa_recusados ... ok
+2026-12-10T04:09:39.9751699Z 
+2026-12-10T04:09:39.9752448Z test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+2026-12-10T04:09:39.9753165Z 
+2026-12-10T04:09:39.9759384Z      Running unittests src/lib.rs (target/debug/build/racha/a41fd44347693d50/out/racha-a41fd44347693d50)
+2026-12-10T04:09:39.9779895Z 
+2026-12-10T04:09:39.9780281Z running 63 tests
+2026-12-10T04:09:39.9786703Z test test::ano_da_nota_no_fuso_dela ... ok
+2026-12-10T04:09:40.0394086Z test test::ano_da_nota_confere_com_o_calendario_de_2020_a_2400 ... ok
+2026-12-10T04:09:40.1463336Z test test::cada_assinatura_cobre_todos_os_argumentos ... ok
+2026-12-10T04:09:40.2023184Z test test::apuracao_que_devolve_compensacao_impossivel_e_recusada ... ok
+2026-12-10T04:09:40.2482807Z test test::cancelamento_devolve_o_pago ... ok
+2026-12-10T04:09:40.2982681Z test test::cancelar_exige_a_assinatura_de_quem_cancela ... ok
+2026-12-10T04:09:40.3441067Z test test::categoria_zero_liquida_sem_gravar_credito ... ok
+2026-12-10T04:09:40.4042678Z test test::comprador_nao_desfaz_quitada_liquidavel ... ok
+2026-12-10T04:09:40.4400482Z test test::comprador_so_cancela_depois_do_vencimento ... ok
+2026-12-10T04:09:40.5082902Z test test::devolucao_recusada_nao_muda_nada ... ok
+2026-12-10T04:09:40.5133216Z test test::emissao_invalida_recusada ... ok
+2026-12-10T04:09:40.5903071Z test test::emite_com_as_aliquotas_vigentes ... ok
+2026-12-10T04:09:40.6052933Z test test::estranho_nao_paga_nem_cancela ... ok
+2026-12-10T04:09:40.6962877Z test test::eventos_do_pagamento_e_do_cancelamento ... ok
+2026-12-10T04:09:40.7503851Z test test::eventos_trazem_a_nota_e_a_liquidacao ... ok
+2026-12-10T04:09:40.7932762Z test test::fornecedor_cancela_quitada_antes_da_liquidacao ... ok
+2026-12-10T04:09:40.8623014Z test test::fornecedor_nao_autorizado_faz_a_liquidacao_esperar ... ok
+2026-12-10T04:09:40.8922685Z test test::ibs_estadual_e_municipal_de_2027_arredondados_cada_um ... ok
+2026-12-10T04:09:40.9583031Z test test::imposto_destacado_na_nota_conferido_com_a_aliquota ... ok
+2026-12-10T04:09:41.0032986Z test test::itens_baratos_conferidos_um_a_um ... ok
+2026-12-10T04:09:41.0422984Z test test::itens_declarados_a_mais_nao_zeram_o_imposto ... ok
+2026-12-10T04:09:41.0732827Z test test::ligado_confere_os_enderecos ... ok
+2026-12-10T04:09:41.1372676Z test test::linhas_invalidas_recusadas ... ok
+2026-12-10T04:09:41.2223069Z test test::liquida_com_compensacao_do_credito_do_fornecedor ... ok
+2026-12-10T04:09:41.2434269Z test test::liquida_em_tres_partes ... ok
+2026-12-10T04:09:41.3675227Z test test::liquidacao_que_falha_no_meio_desfaz_tudo ... ok
+2026-12-10T04:09:41.4693327Z test test::liquidacao_com_o_fornecedor_ou_a_receita_suspensos_desfaz_tudo ... ok
+2026-12-10T04:09:41.5063109Z test test::liquidada_nao_e_cancelada_nem_toca_no_dinheiro_das_outras ... ok
+2026-12-10T04:09:41.6014636Z test test::liquidar_antes_de_quitar_ou_duas_vezes_recusado ... ok
+2026-12-10T04:09:41.6086444Z test test::liquidar_dispensa_assinatura ... ok
+2026-12-10T04:09:41.6842689Z test test::nfe_repetida_recusada ... ok
+2026-12-10T04:09:41.7172543Z test test::nota_cancelada_depois_de_90_dias_volta_com_a_mesma_data ... ok
+2026-12-10T04:09:41.8102823Z test test::nota_cancelada_pode_ser_cobrada_de_novo ... ok
+2026-12-10T04:09:41.8333130Z test test::nota_cancelada_so_volta_igual ... ok
+2026-12-10T04:09:41.8895718Z test test::nota_com_varios_itens_aceita_o_arredondamento_por_item ... ok
+2026-12-10T04:09:41.9145669Z test test::nota_de_centavos_aceita_o_arredondamento_da_nfe ... ok
+2026-12-10T04:09:42.0113470Z test test::nota_do_futuro_ou_de_mais_de_90_dias_recusada ... ok
+2026-12-10T04:09:42.0303023Z test test::nota_de_manaus_na_virada_usa_o_fuso_dela ... ok
+2026-12-10T04:09:42.1183408Z test test::nota_mista_numa_cobranca_so ... ok
+2026-12-10T04:09:42.1546904Z test test::o_ano_da_nota_define_as_aliquotas ... ok
+2026-12-10T04:09:42.2523571Z test test::outro_fornecedor_nao_bloqueia_a_nota ... ok
+2026-12-10T04:09:42.3303420Z test test::o_maximo_de_linhas_cabe_no_limite_de_eventos_da_rede ... ok
+2026-12-10T04:09:42.3603881Z test test::paga_em_partes_e_recusa_acima_do_total ... ok
+2026-12-10T04:09:42.4212756Z test test::pagamento_renova_o_prazo_do_indice_da_nota ... ok
+2026-12-10T04:09:42.4488029Z test test::pagamento_sem_saldo_nao_muda_nada ... ok
+2026-12-10T04:09:42.5112266Z test test::pagar_confere_o_fornecedor_e_a_nota ... ok
+2026-12-10T04:09:42.5322662Z test test::pagar_depois_do_vencimento_recusado ... ok
+2026-12-10T04:09:42.6074431Z test test::prazos_nas_fronteiras ... ok
+2026-12-10T04:09:42.6299737Z test test::psp_nao_autorizado_bloqueia_a_liquidacao ... ok
+2026-12-10T04:09:42.7156439Z test test::quantia_enorme_da_acima_do_total ... ok
+2026-12-10T04:09:42.7192444Z test test::psp_revogado_pelo_fisco_faz_a_liquidacao_esperar ... ok
+2026-12-10T04:09:42.8343244Z test test::quitada_parada_volta_em_7_dias_mesmo_com_vencimento_longe ... ok
+2026-12-10T04:09:42.8943426Z test test::quitada_que_nao_liquida_pode_ser_cancelada ... ok
+2026-12-10T04:09:42.9659580Z test test::reduzida_e_zero ... ok
+2026-12-10T04:09:42.9661297Z test test::regras_que_recusam_por_outro_motivo ... ok
+2026-12-10T04:09:43.0603423Z test test::renovar_estende_o_roteador_e_as_operacoes_de_cliente_nao ... ok
+2026-12-10T04:09:43.1053232Z test test::roteador_suspenso_congela_sem_mudar_nada ... ok
+2026-12-10T04:09:43.1823260Z test test::so_o_fornecedor_emite ... ok
+2026-12-10T04:09:43.2843281Z test test::ultima_diz_quantas_cobrancas_o_roteador_emitiu ... ok
+2026-12-10T04:09:43.3662992Z test test::valor_acima_do_limite_do_ativo_recusado ... ok
+2026-12-10T04:09:43.4522991Z test test::valor_minimo_arredonda_para_baixo ... ok
+2026-12-10T04:09:43.5433318Z test test::vencimento_no_teto_aceito ... ok
+2026-12-10T04:10:20.9291767Z test test::saldo_do_roteador_e_sempre_o_que_ele_guarda ... ok
+2026-12-10T04:10:20.9292503Z 
+2026-12-10T04:10:20.9293087Z test result: ok. 63 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.95s
+2026-12-10T04:10:20.9293616Z 
+2026-12-10T04:10:20.9294404Z      Running unittests src/lib.rs (target/debug/build/regras/c342d3fffd1c99d6/out/regras-c342d3fffd1c99d6)
+2026-12-10T04:10:20.9314363Z 
+2026-12-10T04:10:20.9314928Z running 7 tests
+2026-12-10T04:10:20.9403051Z test test::aliquotas_de_2026_na_v1 ... ok
+2026-12-10T04:10:20.9507656Z test test::renovar_e_upgrade_no_codigo_nativo ... ok
+2026-12-10T04:10:20.9582769Z test test::renovar_estende_as_regras_e_o_codigo_e_a_consulta_nao ... ok
+2026-12-10T04:10:20.9682442Z test test::troca_de_admin_exige_o_atual_e_o_novo ... ok
+2026-12-10T04:10:20.9882614Z test test::so_o_fisco_atualiza ... ok
+2026-12-10T04:10:20.9983181Z test test::upgrade_ja_renova_o_codigo_novo ... ok
+2026-12-10T04:10:21.0135304Z test test::upgrade_no_lugar_vira_2027_e_mantem_o_admin ... ok
+2026-12-10T04:10:21.0135971Z 
+2026-12-10T04:10:21.0136770Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+2026-12-10T04:10:21.0137597Z 
+2026-12-10T04:10:21.0283499Z ℹ Building contracts...
+2026-12-10T04:10:22.1971686Z ℹ Running smoke reads...
+2026-12-10T04:10:23.8648904Z ✔ Regression recipe complete
+2026-12-10T04:10:23.8924008Z ##[group]Run cargo test -p regras --features v2
+2026-12-10T04:10:23.8924649Z [36;1mcargo test -p regras --features v2[0m
+2026-12-10T04:10:23.8983718Z shell: /usr/bin/bash -e {0}
+2026-12-10T04:10:23.8984019Z ##[endgroup]
+2026-12-10T04:10:24.0447235Z    Compiling regras v0.1.0 (/home/runner/work/racha/racha/contracts/regras)
+2026-12-10T04:10:25.1206943Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1.17s
+2026-12-10T04:10:25.1326727Z      Running unittests src/lib.rs (target/debug/build/regras/394dafe06c948a87/out/regras-394dafe06c948a87)
+2026-12-10T04:10:25.1346260Z 
+2026-12-10T04:10:25.1346647Z running 7 tests
+2026-12-10T04:10:25.1412931Z test test::aliquotas_de_2027_na_v2 ... ok
+2026-12-10T04:10:25.1542225Z test test::renovar_e_upgrade_no_codigo_nativo ... ok
+2026-12-10T04:10:25.1595359Z test test::renovar_estende_as_regras_e_o_codigo_e_a_consulta_nao ... ok
+2026-12-10T04:10:25.1703556Z test test::troca_de_admin_exige_o_atual_e_o_novo ... ok
+2026-12-10T04:10:25.1889040Z test test::so_o_fisco_atualiza ... ok
+2026-12-10T04:10:25.2019947Z test test::upgrade_ja_renova_o_codigo_novo ... ok
+2026-12-10T04:10:25.2173226Z test test::upgrade_no_lugar_vira_2027_e_mantem_o_admin ... ok
+2026-12-10T04:10:25.2173827Z 
+2026-12-10T04:10:25.2174528Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+2026-12-10T04:10:25.2175263Z 
+2026-12-10T04:10:25.2264977Z ##[group]Run npx ctg ci run --network testnet --source ci
+2026-12-10T04:10:25.2265698Z [36;1mnpx ctg ci run --network testnet --source ci[0m
+2026-12-10T04:10:25.2320382Z shell: /usr/bin/bash -e {0}
+2026-12-10T04:10:25.2320791Z ##[endgroup]
+2026-12-10T04:10:25.7787520Z ℹ CI target network: testnet (flag)
+2026-12-10T04:10:25.7788639Z ℹ CI: doctor
+2026-12-10T04:10:26.0532821Z ℹ Caatinga Doctor
+2026-12-10T04:10:26.0535800Z 
+2026-12-10T04:10:26.2543371Z ℹ ✓ Node.js 22.23.5
+2026-12-10T04:10:26.2544287Z ℹ ✓ Stellar CLI 28.0.0
+2026-12-10T04:10:26.2545155Z ℹ ✓ @stellar/stellar-sdk 17.5.0 (1 warning)
+2026-12-10T04:10:26.2546750Z ℹ   ! STELLAR_SDK_UNTESTED_VERSION: @stellar/stellar-sdk 17.5.0 is newer than the last-tested 16.0.1; binding output may differ.
+2026-12-10T04:10:26.2548082Z ℹ ✓ rustc 1.100.1 (20ddd0171 2026-11-25)
+2026-12-10T04:10:26.2548840Z ℹ ✓ wasm32v1-none target installed
+2026-12-10T04:10:26.2549574Z ℹ ✓ Project dependencies installed
+2026-12-10T04:10:26.2550326Z ℹ ✓ caatinga.config.ts found
+2026-12-10T04:10:26.2551044Z ℹ ✓ caatinga.artifacts.json found
+2026-12-10T04:10:26.2552472Z ℹ ✓ network testnet found
+2026-12-10T04:10:26.2553339Z ℹ ✓ source identity (skipped — no --source provided)
+2026-12-10T04:10:26.9023111Z 
+2026-12-10T04:10:26.9024380Z ℹ Network: testnet (flag)
+2026-12-10T04:10:26.9094391Z 
+2026-12-10T04:10:26.9095165Z ℹ Deploy coverage (testnet):
+2026-12-10T04:10:26.9096455Z ℹ ✓ regras — CDWWKLZHRDV452X44GNHVOSIEGTMZXLUWUTFVUDYOWDLNHCYMLSTJBFA
+2026-12-10T04:10:26.9097893Z ℹ ✓ apuracao — CB2XOHMY4WSVVKADUQ6T4LYZEMWLOKVIR5PQZUO2DND3BTDUO5COGPEZ
+2026-12-10T04:10:26.9099308Z ℹ ✓ racha — CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G
+2026-12-10T04:10:26.9191970Z 
+2026-12-10T04:10:26.9192723Z ℹ Bindings (testnet):
+2026-12-10T04:10:26.9193477Z ℹ ✓ regras — bindings fresh
+2026-12-10T04:10:26.9194254Z ℹ ✓ apuracao — bindings fresh
+2026-12-10T04:10:26.9195087Z ℹ ✓ racha — bindings fresh
+2026-12-10T04:10:26.9258999Z 
+2026-12-10T04:10:26.9260071Z ℹ Version matrix (minimum):
+2026-12-10T04:10:26.9260988Z ℹ   Stellar CLI: >= 23 (28 recommended)
+2026-12-10T04:10:26.9262300Z ℹ   @stellar/stellar-sdk: >= 13
+2026-12-10T04:10:26.9270120Z ℹ   soroban-sdk (from contract Cargo.toml):
+2026-12-10T04:10:26.9271208Z ℹ     regras: (not found in contracts/regras/Cargo.toml)
+2026-12-10T04:10:26.9272547Z ℹ     apuracao: (not found in contracts/apuracao/Cargo.toml)
+2026-12-10T04:10:26.9273563Z ℹ     racha: (not found in contracts/racha/Cargo.toml)
+2026-12-10T04:10:26.9274113Z 
+2026-12-10T04:10:26.9274421Z ℹ Status: ready
+2026-12-10T04:10:26.9275130Z ℹ Production checklist: docs/production-readiness.md
+2026-12-10T04:10:26.9275901Z ℹ Known networks: testnet, mainnet
+2026-12-10T04:10:26.9377324Z 
+2026-12-10T04:10:26.9381070Z ℹ CI: smoke
+2026-12-10T04:10:27.1981746Z ℹ Network: testnet (flag)
+2026-12-10T04:10:28.5368993Z ✔ apuracao.e_psp
+2026-12-10T04:10:28.5369804Z ✔ racha.ligado
+2026-12-10T04:10:28.5370296Z ✔ regras.admin
+2026-12-10T04:10:28.5370762Z ✔ apuracao.admin
+2026-12-10T04:10:28.5371279Z ✔ regras.vigencia
+2026-12-10T04:10:28.5372064Z ✔ Smoke passed (5 reads)
+2026-12-10T04:10:28.5464148Z ✔ CI recipe complete
+2026-12-10T04:10:28.5735575Z ##[group]Run npx ctg status --network testnet --strict
+2026-12-10T04:10:28.5736216Z [36;1mnpx ctg status --network testnet --strict[0m
+2026-12-10T04:10:28.5800653Z shell: /usr/bin/bash -e {0}
+2026-12-10T04:10:28.5801073Z ##[endgroup]
+2026-12-10T04:10:29.1468653Z ✔ Project: racha
+2026-12-10T04:10:29.1469739Z 
+2026-12-10T04:10:29.1470765Z ℹ Network: testnet (flag)
+2026-12-10T04:10:29.1474060Z ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+2026-12-10T04:10:29.1475282Z ℹ ────────  ───────────  ─────────  ────────  ────────  ────────────────
+2026-12-10T04:10:29.1476925Z ℹ regras    CDWWK…JBFA   954d8cb3   ✓         fresh     —
+2026-12-10T04:10:29.1477954Z ℹ apuracao  CB2XO…GPEZ   1592c912   ✓         fresh     —
+2026-12-10T04:10:29.1478922Z ℹ racha     CC7X2…ZA4G   8224938a   ✓         fresh     regras, apuracao
+2026-12-10T04:10:29.1717724Z ##[group]Run npx tsx scripts/painel.ts
+2026-12-10T04:10:29.1718103Z [36;1mnpx tsx scripts/painel.ts[0m
+2026-12-10T04:10:29.1764287Z shell: /usr/bin/bash -e {0}
+2026-12-10T04:10:29.1764564Z ##[endgroup]
+2026-12-10T04:10:30.6900745Z roteador CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G: ligado às regras, à apuração e ao TREAL? true
+2026-12-10T04:10:30.8552411Z cobranças 1 a 15: 8 Liquidada, 6 Cancelada, 1 Parcial
+2026-12-10T04:10:30.8569806Z ┌─────────┬────┬─────────────┬──────┬───────────┬─────────┬────────┬───────────┬───────────┐
+2026-12-10T04:10:30.8571284Z │ (index) │ id │ estado      │ ano  │ valor     │ CBS     │ IBS    │ total     │ pago      │
+2026-12-10T04:10:30.8573134Z ├─────────┼────┼─────────────┼──────┼───────────┼─────────┼────────┼───────────┼───────────┤
+2026-12-10T04:10:30.8574627Z │ 0       │ 1  │ 'Liquidada' │ 2026 │ '1000.00' │ '9.00'  │ '1.00' │ '1010.00' │ '1010.00' │
+2026-12-10T04:10:30.8576057Z │ 1       │ 2  │ 'Liquidada' │ 2026 │ '2000.00' │ '18.00' │ '2.00' │ '2020.00' │ '2020.00' │
+2026-12-10T04:10:30.8577365Z │ 2       │ 3  │ 'Cancelada' │ 2026 │ '300.00'  │ '2.70'  │ '0.30' │ '303.00'  │ '0.00'    │
+2026-12-10T04:10:30.8579419Z │ 3       │ 4  │ 'Cancelada' │ 2026 │ '500.00'  │ '4.50'  │ '0.50' │ '505.00'  │ '0.00'    │
+2026-12-10T04:10:30.8580761Z │ 4       │ 5  │ 'Liquidada' │ 2026 │ '500.00'  │ '4.50'  │ '0.50' │ '505.00'  │ '505.00'  │
+2026-12-10T04:10:30.8582412Z │ 5       │ 6  │ 'Liquidada' │ 2026 │ '300.00'  │ '2.70'  │ '0.30' │ '303.00'  │ '303.00'  │
+2026-12-10T04:10:30.8583756Z │ 6       │ 7  │ 'Cancelada' │ 2026 │ '1500.00' │ '9.00'  │ '1.00' │ '1510.00' │ '0.00'    │
+2026-12-10T04:10:30.8585702Z │ 7       │ 8  │ 'Liquidada' │ 2026 │ '1000.00' │ '9.00'  │ '1.00' │ '1010.00' │ '1010.00' │
+2026-12-10T04:10:30.8587549Z │ 8       │ 9  │ 'Liquidada' │ 2026 │ '2000.00' │ '18.00' │ '2.00' │ '2020.00' │ '2020.00' │
+2026-12-10T04:10:30.8589177Z │ 9       │ 10 │ 'Cancelada' │ 2026 │ '300.00'  │ '2.70'  │ '0.30' │ '303.00'  │ '0.00'    │
+2026-12-10T04:10:30.8590835Z │ 10      │ 11 │ 'Cancelada' │ 2026 │ '500.00'  │ '4.50'  │ '0.50' │ '505.00'  │ '0.00'    │
+2026-12-10T04:10:30.8592692Z │ 11      │ 12 │ 'Liquidada' │ 2026 │ '500.00'  │ '4.50'  │ '0.50' │ '505.00'  │ '505.00'  │
+2026-12-10T04:10:30.8594295Z │ 12      │ 13 │ 'Liquidada' │ 2026 │ '300.00'  │ '2.70'  │ '0.30' │ '303.00'  │ '303.00'  │
+2026-12-10T04:10:30.8595929Z │ 13      │ 14 │ 'Cancelada' │ 2026 │ '1500.00' │ '9.00'  │ '1.00' │ '1510.00' │ '0.00'    │
+2026-12-10T04:10:30.8602768Z │ 14      │ 15 │ 'Parcial'   │ 2026 │ '100.00'  │ '0.90'  │ '0.10' │ '101.00'  │ '40.00'   │
+2026-12-10T04:10:30.8604243Z └─────────┴────┴─────────────┴──────┴───────────┴─────────┴────────┴───────────┴───────────┘
+2026-12-10T04:10:30.9460156Z crédito de GABNBY…S4WX: CBS 0.00 e IBS 0.00
+2026-12-10T04:10:31.0283778Z crédito de GC7IB3…YNAE: CBS 4.50 e IBS 0.50
+2026-12-10T04:10:31.1133043Z crédito de GDPFOV…MCYT: CBS 41.40 e IBS 4.60
+2026-12-10T04:10:31.1927652Z crédito de GAOYYX…2QMP: CBS 0.00 e IBS 0.00
+2026-12-10T04:10:31.3787423Z saldo do roteador no TREAL: 40.00; guardado nas 1 cobranças com dinheiro dentro: 40.00
+2026-12-10T04:10:31.3799251Z prazo de vida no ledger 6170436:
+2026-12-10T04:10:31.3804209Z ┌─────────┬────────────────────────────┬───────────────────┬────────┐
+2026-12-10T04:10:31.3805523Z │ (index) │ entrada                    │ vive até o ledger │ dias   │
+2026-12-10T04:10:31.3806962Z ├─────────┼────────────────────────────┼───────────────────┼────────┤
+2026-12-10T04:10:31.3812826Z │ 0       │ 'instância de regras'      │ 7201071           │ '59.6' │
+2026-12-10T04:10:31.3814016Z │ 1       │ 'instância de apuracao'    │ 7201072           │ '59.6' │
+2026-12-10T04:10:31.3815126Z │ 2       │ 'instância de racha'       │ 7205197           │ '59.9' │
+2026-12-10T04:10:31.3816205Z │ 3       │ 'instância do SAC (TREAL)' │ 7205852           │ '59.9' │
+2026-12-10T04:10:31.3817271Z │ 4       │ 'saldo do roteador no SAC' │ 7205853           │ '59.9' │
+2026-12-10T04:10:31.3819030Z │ 5       │ 'cobrança 15 (Parcial)'    │ 7205855           │ '59.9' │
+2026-12-10T04:10:31.3820168Z │ 6       │ 'nota da cobrança 15'      │ 7205856           │ '59.9' │
+2026-12-10T04:10:31.3821758Z │ 7       │ 'código de regras'         │ 7205762           │ '59.9' │
+2026-12-10T04:10:31.3822753Z │ 8       │ 'código de apuracao'       │ 7189146           │ '59.0' │
+2026-12-10T04:10:31.3823726Z │ 9       │ 'código de racha'          │ 7201074           │ '59.6' │
+2026-12-10T04:10:31.3824798Z └─────────┴────────────────────────────┴───────────────────┴────────┘
+2026-12-10T04:10:31.3826695Z ✓ ligações conferidas, saldo do roteador cobre o guardado, nenhuma quitada há mais de 7 dias sem liquidação e tudo o que guarda dinheiro com 14 dias de vida ou mais
+2026-12-10T04:10:31.4294415Z Post job cleanup.
+2026-12-10T04:10:31.5674675Z (node:6516) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-10T04:10:31.5676534Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-10T04:10:31.5678690Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-58f172d11e626d34db226570f9b0d4e6136a2bd33d267bb808a171051e220851, not saving cache.
+2026-12-10T04:10:31.5853718Z Post job cleanup.
+2026-12-10T04:10:31.6881053Z [command]/usr/bin/git version
+2026-12-10T04:10:31.6963530Z git version 2.56.1
+2026-12-10T04:10:31.7019484Z Temporarily overriding HOME='/home/runner/work/_temp/8d6429f7-ab41-4fa7-84e5-d107b66b3922' before making global git config changes
+2026-12-10T04:10:31.7033984Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T04:10:31.7035734Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/racha/racha
+2026-12-10T04:10:31.7116293Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T04:10:31.7155653Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T04:10:31.7675243Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T04:10:31.7742354Z http.https://github.com/.extraheader
+2026-12-10T04:10:31.7782607Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-10T04:10:31.7855834Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T04:10:31.8254227Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T04:10:31.8327932Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T04:10:31.9047807Z Cleaning up orphan processes
+2026-12-10T04:10:31.9400016Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
