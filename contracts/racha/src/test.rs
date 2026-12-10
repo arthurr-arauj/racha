@@ -873,8 +873,8 @@ fn o_ano_da_nota_define_as_aliquotas() {
     // 4/1/2027, antes da virada: uma nota de 2027 ainda não tem alíquotas na tabela.
     t.env.ledger().set_timestamp(JAN_04_2027);
     let venc = JAN_04_2027 + 30 * DIA;
-    // R$ 1.000 em 2027: CBS 11,2%, IBS 0,05% estadual e 0,05% municipal.
-    let em_2027 = Linha { categoria: Categoria::Padrao, valor_item: 1000 * UM, itens: 1, cbs_item: 112 * UM, ibs_uf_item: UM / 2, ibs_mun_item: UM / 2 };
+    // R$ 1.000 em 2027: CBS 10,4%, IBS 0,05% estadual e 0,05% municipal.
+    let em_2027 = Linha { categoria: Categoria::Padrao, valor_item: 1000 * UM, itens: 1, cbs_item: 104 * UM, ibs_uf_item: UM / 2, ibs_mun_item: UM / 2 };
     let r = t.racha.try_emitir(&forn, &comp, &t.nfe(2), &JAN_04_2027, &BRASILIA, &venc, &vec![&t.env, em_2027]);
     assert_eq!(r, Err(Ok(Erro::AnoSemAliquota)));
     // O fisco acrescenta 2027 à tabela, com uma atualização no lugar; 2026 continua nela.
@@ -887,7 +887,7 @@ fn o_ano_da_nota_define_as_aliquotas() {
     let atrasada = t.racha.emitir(&forn, &comp, &t.nfe(3), &DEZ_28_2026, &BRASILIA, &venc, &vec![&t.env, em_2026]);
     let (a, b, c) = (t.cobranca(de_dezembro), t.cobranca(de_janeiro), t.cobranca(atrasada));
     assert_eq!((a.vigencia, a.cbs, a.ibs), (2026, 9 * UM, UM));
-    assert_eq!((b.vigencia, b.cbs, b.ibs), (2027, 112 * UM, UM));
+    assert_eq!((b.vigencia, b.cbs, b.ibs), (2027, 104 * UM, UM));
     assert_eq!((c.vigencia, c.cbs, c.emissao), (2026, 9 * UM, DEZ_28_2026));
 }
 
@@ -949,7 +949,7 @@ fn nota_de_manaus_na_virada_usa_o_fuso_dela() {
     let id = t.racha.emitir(&forn, &comp, &t.nfe(1), &emissao, &4, &venc, &de_2026);
     assert_eq!((t.cobranca(id).vigencia, t.cobranca(id).cbs), (2026, 9 * UM));
     let id = t.racha.emitir(&forn, &comp, &t.nfe(2), &emissao, &BRASILIA, &venc, &de_2027);
-    assert_eq!((t.cobranca(id).vigencia, t.cobranca(id).cbs), (2027, 112 * UM));
+    assert_eq!((t.cobranca(id).vigencia, t.cobranca(id).cbs), (2027, 104 * UM));
     // Em Fernando de Noronha (UTC-2), o mesmo instante já é 2027; no Acre (UTC-5), ainda 2026.
     let r = t.racha.try_emitir(&forn, &comp, &t.nfe(4), &emissao, &2, &venc, &de_2027);
     assert_eq!(t.cobranca(r.unwrap().unwrap()).vigencia, 2027);
@@ -1026,15 +1026,15 @@ fn ibs_estadual_e_municipal_de_2027_arredondados_cada_um() {
         categoria: Categoria::Padrao,
         valor_item: 13 * UM,
         itens: 1,
-        cbs_item: 146 * CENTAVO,
+        cbs_item: 135 * CENTAVO,
         ibs_uf_item,
         ibs_mun_item,
     };
     let emitir = |n: u8, l: Linha| t.racha.try_emitir(&forn, &comp, &t.nfe(n), &JAN_04_2027, &BRASILIA, &venc, &vec![&t.env, l]);
-    // Um item de R$ 13,00 em 2027: CBS 1,456 (1,46), IBS estadual 0,0065 (0,01) e municipal
+    // Um item de R$ 13,00 em 2027: CBS 1,352 (1,35), IBS estadual 0,0065 (0,01) e municipal
     // 0,0065 (0,01). O IBS da nota, 0,02, passa do calculado sobre o total (0,013): aceito.
     let id = emitir(1, item(CENTAVO, CENTAVO)).unwrap().unwrap();
-    assert_eq!((t.cobranca(id).cbs, t.cobranca(id).ibs, t.cobranca(id).total), (146 * CENTAVO, 2 * CENTAVO, 1448 * CENTAVO));
+    assert_eq!((t.cobranca(id).cbs, t.cobranca(id).ibs, t.cobranca(id).total), (135 * CENTAVO, 2 * CENTAVO, 1437 * CENTAVO));
     // Cada parte do IBS é conferida no campo dela.
     assert_eq!(emitir(2, item(2 * CENTAVO, 0)), Err(Ok(Erro::ImpostoDivergente)));
     assert_eq!(emitir(2, item(CENTAVO, 2 * CENTAVO)), Err(Ok(Erro::ImpostoDivergente)));

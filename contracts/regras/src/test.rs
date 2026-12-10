@@ -40,8 +40,8 @@ fn aliquotas_de_2027_na_v2() {
     let env = Env::default();
     let (regras, _) = nativo(&env);
     assert_eq!(regras.vigencia(), 2027);
-    assert_eq!(regras.aliquotas(&Categoria::Padrao, &2027), Aliquotas { cbs_ppm: 112_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 });
-    assert_eq!(regras.aliquotas(&Categoria::Reduzida60, &2027), Aliquotas { cbs_ppm: 44_800, ibs_uf_ppm: 200, ibs_mun_ppm: 200 });
+    assert_eq!(regras.aliquotas(&Categoria::Padrao, &2027), Aliquotas { cbs_ppm: 104_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 });
+    assert_eq!(regras.aliquotas(&Categoria::Reduzida60, &2027), Aliquotas { cbs_ppm: 41_600, ibs_uf_ppm: 200, ibs_mun_ppm: 200 });
     assert_eq!(regras.aliquotas(&Categoria::Zero, &2027), Aliquotas { cbs_ppm: 0, ibs_uf_ppm: 0, ibs_mun_ppm: 0 });
     // O ano anterior continua na tabela, para as notas emitidas nele.
     assert_eq!(regras.aliquotas(&Categoria::Padrao, &2026), Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 });
@@ -108,7 +108,7 @@ fn upgrade_no_lugar_vira_2027_e_mantem_o_admin() {
     let depois = v2::Client::new(&env, &id);
     assert_eq!(depois.vigencia(), 2027);
     assert_eq!(depois.admin(), fisco);
-    assert_eq!(depois.aliquotas(&v2::Categoria::Padrao, &2027), v2::Aliquotas { cbs_ppm: 112_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 });
+    assert_eq!(depois.aliquotas(&v2::Categoria::Padrao, &2027), v2::Aliquotas { cbs_ppm: 104_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 });
     // A virada acrescenta o ano novo: as notas de 2026 continuam com as alíquotas de 2026.
     assert_eq!(depois.aliquotas(&v2::Categoria::Padrao, &2026), v2::Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 });
 }

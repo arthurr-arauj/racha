@@ -126,8 +126,8 @@ A~apuracao~    pub fn renovar(env: Env) {\n        env.storage().instance().exte
 G~regras~        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),~        2026 => Some(Aliquotas { cbs_ppm: 9_100, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),~CBS de 2026 errada
 G~regras~        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),~        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 0, ibs_mun_ppm: 1_000 }),~IBS de 2026 no município, não no estado
 G~regras~        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),~        #[cfg(not(feature = "v2"))]\n        2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),~a v2 esquece 2026
-G~regras~        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),~        2027 => Some(Aliquotas { cbs_ppm: 113_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),~CBS de 2027 errada
-G~regras~        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),~        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),~IBS de 2027 todo no estado
+G~regras~        2027 => Some(Aliquotas { cbs_ppm: 104_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),~        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),~CBS de 2027 com a alíquota do TCU (11,2%), e não a do Senado
+G~regras~        2027 => Some(Aliquotas { cbs_ppm: 104_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),~        2027 => Some(Aliquotas { cbs_ppm: 104_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),~IBS de 2027 todo no estado
 G~regras~                cbs_ppm: cheia.cbs_ppm * 40 / 100,~                cbs_ppm: cheia.cbs_ppm * 60 / 100,~redução de 60% aplicada como 40% na CBS
 G~regras~                ibs_mun_ppm: cheia.ibs_mun_ppm * 40 / 100,~                ibs_mun_ppm: cheia.ibs_mun_ppm,~IBS municipal sem a redução
 G~regras~        let cheia = cheia(ano).ok_or(Erro::AnoSemAliquota)?;~        let cheia = cheia(ano).unwrap_or(Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 });~ano desconhecido com alíquota de 2026
@@ -135,7 +135,7 @@ G~regras~    pub fn aliquotas(_env: Env, categoria: Categoria, ano: u32) -> Resu
 G~regras~            Categoria::Zero => Aliquotas { cbs_ppm: 0, ibs_uf_ppm: 0, ibs_mun_ppm: 0 },~            Categoria::Zero => cheia,~cesta básica com alíquota cheia
 G~regras~        env.deployer().extend_ttl_for_code(env.current_contract_address(), RENOVAR_ABAIXO_DE, RENOVAR_ATE);~~upgrade sem renovar o código novo
 G~regras~        env.deployer().update_current_contract_wasm(new_wasm_hash);~        let _ = new_wasm_hash;~upgrade que não troca o código
-G~regras~        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),~        2027 => None,~a v2 sem a tabela de 2027
+G~regras~        2027 => Some(Aliquotas { cbs_ppm: 104_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),~        2027 => None,~a v2 sem a tabela de 2027
 G~regras~        novo.require_auth();~~troca de admin sem o novo
 G~regras~    pub fn renovar(env: Env) {\n        env.storage().instance().extend_ttl(RENOVAR_ABAIXO_DE, RENOVAR_ATE);~    pub fn renovar(env: Env) {\n        let _ = env;~renovar não renova as regras
 FIM

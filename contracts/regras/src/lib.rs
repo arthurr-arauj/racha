@@ -14,8 +14,9 @@
 //!   PIS/Cofins (art. 348): aqui as alíquotas de 2026 servem para simular o regime definitivo.
 //! - 2027 (a partir da feature `v2`): IBS de 0,05% estadual e 0,05% municipal (art. 344) e CBS
 //!   igual à alíquota de referência menos 0,1 ponto (art. 347). A referência é arredondada ao
-//!   décimo de ponto (art. 349, §14) e depende de resolução do Senado; usamos a calculada pelo TCU
-//!   em 28/10/2026 (11,3468%, arredondada para 11,3%), o que dá CBS de 11,2%.
+//!   décimo de ponto (art. 349, §14) e é fixada pelo Senado: 10,5%, aprovada pelo plenário em
+//!   9/12/2026, o que dá CBS de 10,4%. (A primeira v2 usava a calculada pelo TCU em 28/10/2026,
+//!   11,3468% arredondada para 11,3%, e dava CBS de 11,2%.)
 //! - Reduzida em 60% (art. 128): 40% das alíquotas cheias, arredondado para baixo.
 //!
 //! O IBS vem em duas partes, a estadual e a municipal, porque a NF-e destaca e arredonda cada uma
@@ -60,7 +61,7 @@ fn cheia(ano: u32) -> Option<Aliquotas> {
     match ano {
         2026 => Some(Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 }),
         #[cfg(feature = "v2")]
-        2027 => Some(Aliquotas { cbs_ppm: 112_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),
+        2027 => Some(Aliquotas { cbs_ppm: 104_000, ibs_uf_ppm: 500, ibs_mun_ppm: 500 }),
         _ => None,
     }
 }
