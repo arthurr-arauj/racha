@@ -1,0 +1,179 @@
+# ctg regression com um teste quebrado de propósito (2026-12-10T04:58Z, cópia de /tmp do commit 98ac7df, com o pnpm de duas linhas do CI: #!/bin/sh e exec npm "$@")
+# A receita roda o npm test, o teste das regras falha e ela sai com código 1, antes do build e do smoke.
+$ git diff
+diff --git a/contracts/regras/src/test.rs b/contracts/regras/src/test.rs
+index 6452d20..ddf81f3 100755
+--- a/contracts/regras/src/test.rs
++++ b/contracts/regras/src/test.rs
+@@ -25,7 +25,7 @@ fn nativo(env: &Env) -> (RegrasClient<'_>, Address) {
+ fn aliquotas_de_2026_na_v1() {
+     let env = Env::default();
+     let (regras, _) = nativo(&env);
+-    assert_eq!(regras.vigencia(), 2026);
++    assert_eq!(regras.vigencia(), 2025);
+     assert_eq!(regras.aliquotas(&Categoria::Padrao, &2026), Aliquotas { cbs_ppm: 9_000, ibs_uf_ppm: 1_000, ibs_mun_ppm: 0 });
+     assert_eq!(regras.aliquotas(&Categoria::Reduzida60, &2026), Aliquotas { cbs_ppm: 3_600, ibs_uf_ppm: 400, ibs_mun_ppm: 0 });
+     assert_eq!(regras.aliquotas(&Categoria::Zero, &2026), Aliquotas { cbs_ppm: 0, ibs_uf_ppm: 0, ibs_mun_ppm: 0 });
+$ npx ctg regression --network testnet --source psp --skip-deploy --skip-generate
+ℹ Network: testnet (flag)
+ℹ Running tests...
+
+> racha@0.1.0 test
+> npm run build && cargo test
+
+
+> racha@0.1.0 build
+> ctg build && bash scripts/build-versions.sh && ctg build
+
+✔ Contract built: regras
+ℹ   WASM: ./target/wasm32v1-none/release/regras.wasm
+✔ Contract built: apuracao
+ℹ   WASM: ./target/wasm32v1-none/release/apuracao.wasm
+✔ Contract built: racha
+ℹ   WASM: ./target/wasm32v1-none/release/racha.wasm
+target/versions/v1:
+regras.wasm
+
+target/versions/v2:
+regras.wasm
+✔ Contract built: regras
+ℹ   WASM: ./target/wasm32v1-none/release/regras.wasm
+✔ Contract built: apuracao
+ℹ   WASM: ./target/wasm32v1-none/release/apuracao.wasm
+✔ Contract built: racha
+ℹ   WASM: ./target/wasm32v1-none/release/racha.wasm
+   Compiling racha v0.1.0 (/tmp/regq/contracts/racha)
+   Compiling regras v0.1.0 (/tmp/regq/contracts/regras)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.40s
+     Running unittests src/lib.rs (target/debug/build/apuracao/c0de5b85e6917097/out/apuracao-c0de5b85e6917097)
+
+running 17 tests
+test test::autorizar_psp_e_idempotente ... ok
+test test::extinguir_renova_a_autorizacao_do_psp ... ok
+test test::credito_de_cbs_nao_abate_ibs ... ok
+test test::compensacao_de_cada_tributo_limitada_ao_da_nota ... ok
+test test::extinguir_compensa_pelo_menor_e_credita_o_comprador_inteiro ... ok
+test test::credito_esgotado_continua_gravado ... ok
+test test::eventos_da_compensacao_e_do_credito ... ok
+test test::fisco_revoga_psp ... ok
+test test::imposto_zero_nao_grava_credito ... ok
+test test::psp_nao_autorizado_nao_extingue ... ok
+test test::sem_compensacao_nao_grava_o_fornecedor ... ok
+test test::nota_so_com_cbs_ou_so_com_ibs_gera_credito ... ok
+test test::renovar_estende_a_apuracao_e_a_extincao_nao ... ok
+test test::so_o_fisco_autoriza_psp ... ok
+test test::valores_negativos_e_mesma_empresa_recusados ... ok
+test test::so_o_proprio_psp_assina_a_extincao ... ok
+test test::troca_de_admin_exige_o_atual_e_o_novo ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src/lib.rs (target/debug/build/racha/d6ca5c35a64e72b5/out/racha-d6ca5c35a64e72b5)
+
+running 63 tests
+test test::ano_da_nota_no_fuso_dela ... ok
+test test::ano_da_nota_confere_com_o_calendario_de_2020_a_2400 ... ok
+test test::categoria_zero_liquida_sem_gravar_credito ... ok
+test test::cancelar_exige_a_assinatura_de_quem_cancela ... ok
+test test::cancelamento_devolve_o_pago ... ok
+test test::comprador_nao_desfaz_quitada_liquidavel ... ok
+test test::comprador_so_cancela_depois_do_vencimento ... ok
+test test::cada_assinatura_cobre_todos_os_argumentos ... ok
+test test::devolucao_recusada_nao_muda_nada ... ok
+test test::emite_com_as_aliquotas_vigentes ... ok
+test test::emissao_invalida_recusada ... ok
+test test::estranho_nao_paga_nem_cancela ... ok
+test test::fornecedor_cancela_quitada_antes_da_liquidacao ... ok
+test test::eventos_do_pagamento_e_do_cancelamento ... ok
+test test::apuracao_que_devolve_compensacao_impossivel_e_recusada ... ok
+test test::eventos_trazem_a_nota_e_a_liquidacao ... ok
+test test::ibs_estadual_e_municipal_de_2027_arredondados_cada_um ... ok
+test test::ligado_confere_os_enderecos ... ok
+test test::imposto_destacado_na_nota_conferido_com_a_aliquota ... ok
+test test::itens_declarados_a_mais_nao_zeram_o_imposto ... ok
+test test::fornecedor_nao_autorizado_faz_a_liquidacao_esperar ... ok
+test test::itens_baratos_conferidos_um_a_um ... ok
+test test::linhas_invalidas_recusadas ... ok
+test test::liquidar_antes_de_quitar_ou_duas_vezes_recusado ... ok
+test test::liquida_em_tres_partes ... ok
+test test::liquidada_nao_e_cancelada_nem_toca_no_dinheiro_das_outras ... ok
+test test::liquidacao_que_falha_no_meio_desfaz_tudo ... ok
+test test::nfe_repetida_recusada ... ok
+test test::liquidar_dispensa_assinatura ... ok
+test test::liquida_com_compensacao_do_credito_do_fornecedor ... ok
+test test::nota_com_varios_itens_aceita_o_arredondamento_por_item ... ok
+test test::nota_de_centavos_aceita_o_arredondamento_da_nfe ... ok
+test test::nota_cancelada_depois_de_90_dias_volta_com_a_mesma_data ... ok
+test test::liquidacao_com_o_fornecedor_ou_a_receita_suspensos_desfaz_tudo ... ok
+test test::nota_de_manaus_na_virada_usa_o_fuso_dela ... ok
+test test::nota_cancelada_so_volta_igual ... ok
+test test::nota_do_futuro_ou_de_mais_de_90_dias_recusada ... ok
+test test::nota_cancelada_pode_ser_cobrada_de_novo ... ok
+test test::nota_mista_numa_cobranca_so ... ok
+test test::o_ano_da_nota_define_as_aliquotas ... ok
+test test::pagamento_renova_o_prazo_do_indice_da_nota ... ok
+test test::outro_fornecedor_nao_bloqueia_a_nota ... ok
+test test::paga_em_partes_e_recusa_acima_do_total ... ok
+test test::pagamento_sem_saldo_nao_muda_nada ... ok
+test test::pagar_depois_do_vencimento_recusado ... ok
+test test::psp_nao_autorizado_bloqueia_a_liquidacao ... ok
+test test::pagar_confere_o_fornecedor_e_a_nota ... ok
+test test::prazos_nas_fronteiras ... ok
+test test::o_maximo_de_linhas_cabe_no_limite_de_eventos_da_rede ... ok
+test test::quitada_parada_volta_em_7_dias_mesmo_com_vencimento_longe ... ok
+test test::quantia_enorme_da_acima_do_total ... ok
+test test::regras_que_recusam_por_outro_motivo ... ok
+test test::psp_revogado_pelo_fisco_faz_a_liquidacao_esperar ... ok
+test test::reduzida_e_zero ... ok
+test test::renovar_estende_o_roteador_e_as_operacoes_de_cliente_nao ... ok
+test test::quitada_que_nao_liquida_pode_ser_cancelada ... ok
+test test::so_o_fornecedor_emite ... ok
+test test::ultima_diz_quantas_cobrancas_o_roteador_emitiu ... ok
+test test::valor_acima_do_limite_do_ativo_recusado ... ok
+test test::roteador_suspenso_congela_sem_mudar_nada ... ok
+test test::valor_minimo_arredonda_para_baixo ... ok
+test test::vencimento_no_teto_aceito ... ok
+test test::saldo_do_roteador_e_sempre_o_que_ele_guarda has been running for over 60 seconds
+test test::saldo_do_roteador_e_sempre_o_que_ele_guarda ... ok
+
+test result: ok. 63 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 64.95s
+
+     Running unittests src/lib.rs (target/debug/build/regras/afc500fd64a577a8/out/regras-afc500fd64a577a8)
+
+running 7 tests
+test test::aliquotas_de_2026_na_v1 ... FAILED
+test test::troca_de_admin_exige_o_atual_e_o_novo ... ok
+test test::renovar_e_upgrade_no_codigo_nativo ... ok
+test test::renovar_estende_as_regras_e_o_codigo_e_a_consulta_nao ... ok
+test test::upgrade_ja_renova_o_codigo_novo ... ok
+test test::upgrade_no_lugar_vira_2027_e_mantem_o_admin ... ok
+test test::so_o_fisco_atualiza ... ok
+
+failures:
+
+---- test::aliquotas_de_2026_na_v1 stdout ----
+
+thread 'test::aliquotas_de_2026_na_v1' (868358) panicked at contracts/regras/src/test.rs:28:5:
+assertion `left == right` failed
+  left: 2026
+ right: 2025
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+Writing test snapshot file for test "test::aliquotas_de_2026_na_v1" to "test_snapshots/test/aliquotas_de_2026_na_v1.1.json".
+
+
+failures:
+    test::aliquotas_de_2026_na_v1
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p regras --lib`
+
+──────────────────────────────────────────────────
+  ✖ Error
+──────────────────────────────────────────────────
+  Command failed with exit code 101: pnpm test
+
+  Code: CAATINGA_UNEXPECTED_ERROR
+──────────────────────────────────────────────────
+
+saida=1

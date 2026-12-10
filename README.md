@@ -1,6 +1,6 @@
 # Racha
 
-**O split payment da reforma tributária num pagamento entre empresas, na Stellar.** O fornecedor emite a cobrança de uma nota fiscal; o comprador paga em reais de teste (TREAL, um ativo da Stellar com autorização do emissor); na liquidação, o próprio pagamento se divide entre o fornecedor, a Receita Federal (CBS) e o Comitê Gestor do IBS, já descontando o crédito que o fornecedor acumulou nas compras dele, e o comprador ganha o crédito da nota. É o mecanismo dos arts. 31 a 35 da LC 214/2025, que os PSPs começaram a testar em outubro de 2026.
+**O split payment da reforma tributária num pagamento entre empresas, na Stellar.** O fornecedor emite a cobrança de uma nota fiscal; o comprador paga em reais de teste (TREAL, um ativo da Stellar com autorização do emissor); na liquidação, o próprio pagamento se divide entre o fornecedor, a Receita Federal (CBS) e o Comitê Gestor do IBS, já descontando o crédito que o fornecedor acumulou nas compras dele, e o comprador ganha o crédito da nota. É o mecanismo dos arts. 31 a 35 da LC 214/2025; a Receita anunciou os testes com os PSPs a partir de 15/10/2026.
 
 Projeto do Arthur Araújo para a trilha **Payments & Real-World Assets** do Latam Caatinga Bounties. Feito com ajuda do Claude Code (Anthropic).
 

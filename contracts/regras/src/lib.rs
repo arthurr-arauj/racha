@@ -13,7 +13,8 @@
 //!   2026 o recolhimento é dispensado para quem cumpre as obrigações acessórias e o valor compensa
 //!   PIS/Cofins (art. 348): aqui as alíquotas de 2026 servem para simular o regime definitivo.
 //! - 2027 (a partir da feature `v2`): IBS de 0,05% estadual e 0,05% municipal (art. 344) e CBS
-//!   igual à alíquota de referência menos 0,1 ponto (art. 347). A referência é arredondada ao
+//!   igual à alíquota da União menos 0,1 ponto (art. 347), que, sem lei federal específica, é a
+//!   de referência (art. 14, §3º). A referência é arredondada ao
 //!   décimo de ponto (art. 349, §14) e é fixada pelo Senado: 10,5%, aprovada pelo plenário em
 //!   9/12/2026, o que dá CBS de 10,4%. (A primeira v2 usava a calculada pelo TCU em 28/10/2026,
 //!   11,3468% arredondada para 11,3%, e dava CBS de 11,2%.)

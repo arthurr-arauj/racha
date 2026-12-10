@@ -11,7 +11,7 @@ O Racha é um protótipo do split payment da CBS e do IBS (LC 214/2025, arts. 31
 | Art. 32, §1º, I e II: a vinculação à operação e os valores do IBS e da CBS chegam ao PSP. | O hash da chave de acesso da NF-e e o imposto de cada item, conferido com as alíquotas do ano da nota (meio centavo de tolerância por item, o arredondamento da NF-e). |
 | Art. 47: o comprador apropria o crédito quando o débito se extingue, IBS e CBS separados. | O crédito nasce na `extinguir`, na transação da liquidação, tributo por tributo. |
 | Arts. 125 e 128: alíquota zero e redução de 60%. | Categorias `Zero` e `Reduzida60`. |
-| Arts. 343 a 349: 2026 (CBS 0,9%, IBS 0,1%) e 2027 (IBS de 0,05% estadual e 0,05% municipal; CBS da referência menos 0,1 ponto). | Tabela das `regras` por ano; 2027 chega por `ctg upgrade`. |
+| Arts. 343 a 349: 2026 (CBS 0,9%, IBS 0,1%) e 2027 (IBS de 0,05% estadual e 0,05% municipal; CBS da União, que sem lei específica é a referência do Senado (art. 14, §3º), menos 0,1 ponto). | Tabela das `regras` por ano; 2027 chega por `ctg upgrade`. |
 | Art. 32, §4º (sem a consulta, o PSP recolhe o débito cheio) e art. 33 (procedimento simplificado). | Não modelados. |
 
 ## Desvios declarados
