@@ -5,8 +5,9 @@
 # com as regras na versão de 2027 (feature v2), que tem código que a 1 não compila.
 # A execução 1 é do commit 2abdcf2 (9/12/2026). Depois dele, o código que ela compila não mudou: a CBS de
 # 2027 passou a 10,4% (commit 9da7252) só na linha da feature v2, e o comentário do topo das regras ganhou uma
-# linha, então os mutantes das regras estão hoje uma linha abaixo. A execução 2 é do commit f38f841 (10/12/2026),
-# já com a CBS nova.
+# linha ali e outra no commit e85b0f0, então os mutantes das regras estão hoje duas linhas abaixo das da
+# execução 1. A execução 2 é do commit f38f841 (10/12/2026), já com a CBS nova; os dela estão hoje uma linha
+# abaixo.
 
 ## 1. cargo mutants -p racha -p apuracao -p regras --copy-target=true -j 3 --timeout 600 (commit 2abdcf2)
 
@@ -27,19 +28,19 @@ contracts/racha/src/lib.rs:449:39: replace > with >= in Racha::emitir
   Equivalente. O total da cobrança é soma de valores e impostos em centavos inteiros (múltiplos de 100.000 stroops), e o teto, i64::MAX (9.223.372.036.854.775.807 stroops), não é múltiplo de 100.000: o total nunca é igual ao teto, e `>` e `>=` dão o mesmo. O teste valor_acima_do_limite_do_ativo_recusado confere o primeiro total acima do teto.
 
 contracts/regras/src/lib.rs:62:9: delete match arm 2027 in cheia
-  A linha de 2027 da tabela só existe na versão de 2027 (feature v2), que esta execução não compila. Pego na execução 2, com --features v2 (lá, uma linha abaixo).
+  A linha de 2027 da tabela só existe na versão de 2027 (feature v2), que esta execução não compila. Pego na execução 2, com --features v2 (lá, uma linha abaixo; hoje, duas).
 
 contracts/regras/src/lib.rs:98:53: replace / with % in Regras::aliquotas
-  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2 (lá, uma linha abaixo).
+  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2 (lá, uma linha abaixo; hoje, duas).
 
 contracts/regras/src/lib.rs:98:48: replace * with + in Regras::aliquotas
-  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2 (lá, uma linha abaixo).
+  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2 (lá, uma linha abaixo; hoje, duas).
 
 contracts/regras/src/lib.rs:98:48: replace * with / in Regras::aliquotas
-  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2 (lá, uma linha abaixo).
+  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2 (lá, uma linha abaixo; hoje, duas).
 
 contracts/regras/src/lib.rs:98:53: replace / with * in Regras::aliquotas
-  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2 (lá, uma linha abaixo).
+  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2 (lá, uma linha abaixo; hoje, duas).
 
 ### Pegos
 

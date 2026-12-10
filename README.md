@@ -140,7 +140,7 @@ Com as suas contas, o `implantar.sh` percebe que elas não são as do grafo dest
 
 ## Limites
 
-Protótipo na testnet, sem dinheiro de verdade e sem integração com o sistema da Receita: a apuração é um contrato que faz o papel dela. O crédito é guardado por endereço Stellar, não por CNPJ. Uma cobrança aceita até 50 linhas (o limite do evento da emissão na rede). Fora do escopo: devolução de mercadoria depois da liquidação, o procedimento simplificado (art. 33), a retenção cheia quando a consulta falha (art. 32, §4º), a partilha do IBS entre os entes, cartões e vendas ao consumidor final. Os dados da cobrança ficam públicos no ledger: ver os riscos em [`CONFORMIDADE.md`](docs/CONFORMIDADE.md).
+Protótipo na testnet, sem dinheiro de verdade e sem integração com o sistema da Receita: a apuração é um contrato que faz o papel dela. O crédito é guardado por endereço Stellar, não por CNPJ. Uma cobrança aceita até 50 linhas, um teto do projeto, com folga, para o evento da emissão caber no limite de eventos da rede (16.384 bytes por transação; o teste `o_maximo_de_linhas_cabe_no_limite_de_eventos_da_rede` confere). Fora do escopo: devolução de mercadoria depois da liquidação, o procedimento simplificado (art. 33), a retenção cheia quando a consulta falha (art. 32, §4º), a partilha do IBS entre os entes, cartões e vendas ao consumidor final. Os dados da cobrança ficam públicos no ledger: ver os riscos em [`CONFORMIDADE.md`](docs/CONFORMIDADE.md).
 
 ## Licença
 
