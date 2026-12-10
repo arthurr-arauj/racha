@@ -5,8 +5,8 @@
       "contracts": {
         "regras": {
           "contractId": "CDWWKLZHRDV452X44GNHVOSIEGTMZXLUWUTFVUDYOWDLNHCYMLSTJBFA",
-          "wasmHash": "46c4cbea7aa1ae5a63c983ee7da62c5552aa06670e2fd3fb9561a7e80a62b641",
-          "deployedAt": "2026-12-09T19:47:12.505Z",
+          "wasmHash": "954d8cb32e434ca4a1e6c57f64c11239ec1347ce401cece2ed64a714b2b5b57e",
+          "deployedAt": "2026-12-10T02:07:43.383Z",
           "sourcePath": "./contracts/regras",
           "wasmPath": "./target/wasm32v1-none/release/regras.wasm",
           "dependencies": [],
@@ -621,16 +621,32 @@
                 "timestamp": "2026-12-09T19:42:26.392Z",
                 "checksum": "60b24b099d95a1a0e39948ed2924b871d392b4ed76256adfd7c2db8354b0ae10"
               }
+            },
+            {
+              "contractId": "CDWWKLZHRDV452X44GNHVOSIEGTMZXLUWUTFVUDYOWDLNHCYMLSTJBFA",
+              "wasmHash": "46c4cbea7aa1ae5a63c983ee7da62c5552aa06670e2fd3fb9561a7e80a62b641",
+              "deployedAt": "2026-12-09T19:47:12.505Z",
+              "supersededAt": "2026-12-10T02:07:43.389Z",
+              "reason": "upgrade",
+              "upgradeType": "in-place",
+              "metadata": {
+                "gitCommit": "26cc61b974ace7677aa16c42cbd78f8195a4011c",
+                "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+                "caatingaVersion": "3.14.1",
+                "network": "testnet",
+                "timestamp": "2026-12-09T19:47:12.505Z",
+                "checksum": "46c4cbea7aa1ae5a63c983ee7da62c5552aa06670e2fd3fb9561a7e80a62b641"
+              }
             }
           ],
           "upgradeStrategy": "in-place",
           "metadata": {
-            "gitCommit": "26cc61b974ace7677aa16c42cbd78f8195a4011c",
+            "gitCommit": "9da72526bd388a7ad4b851e60d0805a52bf96999",
             "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
             "caatingaVersion": "3.14.1",
             "network": "testnet",
-            "timestamp": "2026-12-09T19:47:12.505Z",
-            "checksum": "46c4cbea7aa1ae5a63c983ee7da62c5552aa06670e2fd3fb9561a7e80a62b641"
+            "timestamp": "2026-12-10T02:07:43.383Z",
+            "checksum": "954d8cb32e434ca4a1e6c57f64c11239ec1347ce401cece2ed64a714b2b5b57e"
           }
         },
         "apuracao": {

@@ -1,0 +1,56 @@
+# Atualização das regras para a CBS de 2027 fixada pelo Senado (2026-12-10T02:07Z, commit 9da7252, no grafo do README)
+# O plenário do Senado aprovou em 9/12/2026 a alíquota de referência de 10,5% para 2027 (art. 349 da LC 214/2025): a CBS de 2027 passa de 11,2% (referência do TCU, 11,3%, menos 0,1) para 10,4%.
+
+# O valor anterior, CBS de 2027 em 112.000 ppm (11,2%), está na seção 4 de docs/evidencias/demo/demo.log.
+
+$ RACHA_VIGENCIA=2027 npx ctg upgrade regras --network testnet --source fisco --expected-hash 954d8cb32e434ca4a1e6c57f64c11239ec1347ce401cece2ed64a714b2b5b57e --generate
+  (código na rede antes: 46c4cbea7aa1ae5a63c983ee7da62c5552aa06670e2fd3fb9561a7e80a62b641)
+ℹ Network: testnet (flag)
+✔ Upgrade complete
+ℹ Contract: regras
+ℹ Contract ID: CDWWKLZHRDV452X44GNHVOSIEGTMZXLUWUTFVUDYOWDLNHCYMLSTJBFA
+ℹ WASM hash: 954d8cb32e434ca4a1e6c57f64c11239ec1347ce401cece2ed64a714b2b5b57e
+ℹ Artifacts updated: /home/<usuario>/racha/caatinga.artifacts.json
+✔ Bindings generated
+ℹ   regras → ./bindings/regras
+saida=0
+  transação: 7fb9182bedcd30ee777bbb9ea954ea6add815e93e5fb7fa0c8933f2471b2a312 (taxa 40898408 stroops, sucesso: true)
+    https://stellar.expert/explorer/testnet/tx/7fb9182bedcd30ee777bbb9ea954ea6add815e93e5fb7fa0c8933f2471b2a312
+
+$ npx ctg read regras.aliquotas --network testnet --expect ... -- --categoria Padrao --ano 2027 (e Reduzida60, e 2026)
+  ℹ Network: testnet (flag)
+  ✔ Read complete
+  ℹ Contract: regras
+  ℹ Method: aliquotas
+  ℹ {"cbs_ppm":104000,"ibs_mun_ppm":500,"ibs_uf_ppm":500}
+  ✔ Expect passed for regras.aliquotas
+  ℹ Network: testnet (flag)
+  ✔ Read complete
+  ℹ Contract: regras
+  ℹ Method: aliquotas
+  ℹ {"cbs_ppm":41600,"ibs_mun_ppm":200,"ibs_uf_ppm":200}
+  ✔ Expect passed for regras.aliquotas
+  ℹ Network: testnet (flag)
+  ✔ Read complete
+  ℹ Contract: regras
+  ℹ Method: aliquotas
+  ℹ {"cbs_ppm":9000,"ibs_mun_ppm":0,"ibs_uf_ppm":1000}
+  ✔ Expect passed for regras.aliquotas
+
+$ npx ctg status --network testnet --strict
+  ✔ Project: racha
+  ℹ Network: testnet (flag)
+  ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+  ℹ ────────  ───────────  ─────────  ────────  ────────  ────────────────
+  ℹ regras    CDWWK…JBFA   954d8cb3   ✓         fresh     —
+  ℹ apuracao  CB2XO…GPEZ   1592c912   ✓         fresh     —
+  ℹ racha     CC7X2…ZA4G   8224938a   ✓         fresh     regras, apuracao
+
+$ npx ctg smoke --network testnet --source psp
+  ℹ Network: testnet (flag)
+  ✔ apuracao.e_psp
+  ✔ racha.ligado
+  ✔ regras.admin
+  ✔ apuracao.admin
+  ✔ regras.vigencia
+  ✔ Smoke passed (5 reads)
