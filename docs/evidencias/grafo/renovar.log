@@ -1,6 +1,16 @@
-  racha (psp): renovar enviado, tx 50e7d1090d8d…, taxa 1581 stroops
-    https://stellar.expert/explorer/testnet/tx/50e7d1090d8dfd0e66ba9a86d65275647ff0b88648054de9becd936df0dc494e
-  apuracao (fisco): renovar enviado, tx d10c9a8a8629…, taxa 1553 stroops
-    https://stellar.expert/explorer/testnet/tx/d10c9a8a8629acacfa5112a75b69dba592274b656987e0ee108d4da91c7b2341
-  regras (fisco): renovar enviado, tx 65e2e926e35c…, taxa 1549 stroops
-    https://stellar.expert/explorer/testnet/tx/65e2e926e35c3ed3d5b421a8afe5a499ef17adfad0bf588a6170cede37d155f2
+# bash scripts/renovar.sh (2026-12-10T01:29Z, commit df32ad5, no grafo do README, com o bash 3.2)
+# Minutos antes, uma execução anterior do mesmo script tinha levado a instância do SAC de 6 para 60 dias (tx 3e528d11318dd921c7179b49b34660b162ec5cded1d6f942f28b68b9a0dac435, 873.564 stroops); naquela execução a chave do saldo saiu errada no bash 3.2, e o script foi corrigido antes do commit.
+
+1. Contratos (função renovar)
+  racha (psp): renovar enviado: tx c1fe181a38c1…, taxa 1581 stroops
+    https://stellar.expert/explorer/testnet/tx/c1fe181a38c1d15a82f79f52ef716760449db4212c2a4b0329f576a3a985cc08
+  apuracao (fisco): renovar enviado: tx 0edbe5f6fe4b…, taxa 1553 stroops
+    https://stellar.expert/explorer/testnet/tx/0edbe5f6fe4b4fec31838666c2af659c9d9abdfe8aadca1173b606469e065960
+  regras (fisco): renovar enviado: tx 3c9fecbc0abd…, taxa 1549 stroops
+    https://stellar.expert/explorer/testnet/tx/3c9fecbc0abd4d4cfe13654331391c4f2ed70a143aa5d5cd0abf676f455cf913
+2. TREAL (SAC)
+  instância do SAC: faltam 59 dias, nada a fazer
+  saldo do roteador no SAC (psp): faltavam 29 dias, renovada até 60: tx 30345e7e6b13…, taxa 229737 stroops
+    https://stellar.expert/explorer/testnet/tx/30345e7e6b1340ab58d846591767da446eef33b3cfc89a77ef4dec6f7b5ec196
+3. Cobranças vivas
+  0 viva(s) entre as 14 cobranças (as liquidadas e as canceladas não precisam de renovação)

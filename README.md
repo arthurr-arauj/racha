@@ -8,9 +8,19 @@ Projeto do Arthur Araújo para a trilha **Payments & Real-World Assets** do Lata
 >
 > - **What it is.** Brazil's tax-reform *split payment* (CBS and IBS, Complementary Law 214/2025) for B2B payments on Stellar testnet. A supplier bills an invoice; the buyer pays it, at once or in parts, in TREAL, a test asset that requires issuer authorization, used through its Stellar Asset Contract; settlement splits the money between the supplier, the federal revenue and the IBS committee in one transaction, after offsetting the supplier's tax credits, and books the buyer's credit.
 > - **Contracts.** `regras` (tax rates per year and category, upgraded in place with `ctg upgrade` to add 2027), `apuracao` (the credits ledger, written only by authorized payment providers) and `racha` (the router: charges, escrowed payments, settlement and cancellation, with no admin and no upgrade). The tax stated on each invoice item is checked against the rates of the invoice's year, as the NF-e rounds it.
-> - **Failures and partial states.** A payment the asset rejects fails on-chain and changes nothing; partial payments stay escrowed; cancelling refunds the buyer; a settlement that cannot pay any party reverts as a whole and can be retried; a paid charge nobody settles goes back to the buyer after 7 days. All cases: [`docs/FALHAS.md`](docs/FALHAS.md).
+> - **Failures and partial states.** A payment the asset rejects fails on-chain and changes nothing; partial payments stay escrowed; cancelling refunds the buyer; a settlement that cannot pay any party reverts as a whole and can be retried; if nobody settles a paid charge within 7 days, the buyer can cancel it and take the money back. All cases: [`docs/FALHAS.md`](docs/FALHAS.md).
 > - **Caatinga.** A deploy graph with dependencies and constructor arguments, separate deployer and tax-authority roles (`ctg wire`), `ctg upgrade` with the expected hash, `ctg read --expect` checks across the demo, `ctg smoke`, `status --strict`, `inspect` and `doctor`, generated TypeScript bindings used by a payment-provider dashboard, and `ctg regression` and `ctg ci run` in GitHub Actions.
-> - **Evidence.** 87 contract tests plus 7 for the 2027 rates, with a randomized invariant over 750 operations that checks the money and the credits ledger; 111 hand-written mutations, all caught, and `cargo mutants` over the three contracts, with only 4 surviving mutants, all equivalent to the original ([`docs/TESTES.md`](docs/TESTES.md)); a clean deployment from a fresh clone; per-operation costs on testnet and estimated for mainnet, including a simulated first deployment that `ctg estimate deploy` cannot price ([`docs/CUSTOS.md`](docs/CUSTOS.md)); legal mapping, declared deviations and risks ([`docs/CONFORMIDADE.md`](docs/CONFORMIDADE.md)); the Caatinga friction log, 16 items with the time each cost and suggestions for the tool ([`docs/FRICTION_LOG.md`](docs/FRICTION_LOG.md)).
+> - **Evidence.** 87 contract tests plus 7 for the 2027 rates, with a randomized invariant over 750 operations that checks the money and the credits ledger; 111 hand-written mutations, all caught, and `cargo mutants` over the three contracts, with only 4 surviving mutants, all equivalent to the original ([`docs/TESTES.md`](docs/TESTES.md)); a clean deployment from a fresh clone; per-operation costs on testnet and estimated for mainnet, including a simulated first deployment that `ctg estimate deploy` cannot price ([`docs/CUSTOS.md`](docs/CUSTOS.md)); a one-page legal mapping with declared deviations and risks ([`docs/CONFORMIDADE.md`](docs/CONFORMIDADE.md)), with the article-by-article reading in [`docs/LEI.md`](docs/LEI.md); the Caatinga friction log, 16 items with the time each cost and suggestions for the tool ([`docs/FRICTION_LOG.md`](docs/FRICTION_LOG.md)).
+
+## Para avaliar em dez minutos
+
+1. O vídeo da demonstração (2:25) e este README até [Na testnet](#na-testnet).
+2. [`docs/CONFORMIDADE.md`](docs/CONFORMIDADE.md): uma página com o que o Racha faz da lei, os seis desvios declarados, as premissas e os riscos.
+3. [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md): as 21 transações da demonstração na testnet, com o resultado e a taxa de cada uma, inclusive a que falha de propósito.
+4. O roteador, [`contracts/racha/src/lib.rs`](contracts/racha/src/lib.rs): `emitir` confere o imposto item a item, `liquidar` divide o pagamento em três partes.
+5. [`docs/TESTES.md`](docs/TESTES.md) e [`docs/FALHAS.md`](docs/FALHAS.md): o que cada teste prova, e cada falha com o seu teste.
+6. O Caatinga: a [tabela abaixo](#como-o-caatinga-foi-usado) e o [friction log](docs/FRICTION_LOG.md).
+7. Sem conta nenhuma, depois de `npm ci`: `npx tsx scripts/painel.ts` lê o grafo da testnet e confere as ligações, o saldo do roteador e o prazo de vida de cada contrato.
 
 ## Onde está cada entrega
 
@@ -51,7 +61,7 @@ flowchart LR
 | [`apuracao`](contracts/apuracao/src/lib.rs) | Créditos de cada empresa; compensação e crédito na liquidação; só PSPs autorizados escrevem. | fisco (`autorizar_psp`, `revogar_psp`, `trocar_admin`) |
 | [`racha`](contracts/racha/src/lib.rs) | Cobranças, pagamentos em custódia, liquidação em três partes, cancelamento. | ninguém: só regras fixas |
 
-O que o Racha modela da lei, onde se afasta dela e por quê está em [`docs/CONFORMIDADE.md`](docs/CONFORMIDADE.md).
+O que o Racha modela da lei, onde se afasta dela e por quê está em [`docs/CONFORMIDADE.md`](docs/CONFORMIDADE.md), numa página, e em [`docs/LEI.md`](docs/LEI.md), artigo por artigo.
 
 ## Falhas e estados parciais
 
@@ -64,7 +74,7 @@ Em toda falha a transação inteira é desfeita: nenhuma cobrança fica pela met
 | Nota cancelada | O pago volta ao comprador e nada vai ao fisco; a nota volta numa cobrança nova, só com a mesma data, fuso, comprador e linhas (`NotaDiferente`). | Demonstração, 3b |
 | Fornecedor ainda não autorizado pelo emissor | A liquidação falha inteira e a cobrança continua Quitada; depois da autorização, qualquer um liquida. | Demonstração, 3c |
 | Transferência que falha no meio da liquidação | Ninguém recebe, nenhum crédito é lançado, e a cobrança continua Quitada. | Teste |
-| Liquidação que nunca acontece | O comprador recebe tudo de volta 7 dias depois da quitação, seja qual for o vencimento. | Teste |
+| Liquidação que nunca acontece | 7 dias depois da quitação, o comprador pode cancelar e receber tudo de volta, seja qual for o vencimento. | Teste |
 | Apuração que devolve uma compensação impossível | O roteador recusa (`ApuracaoRecusou`) em vez de pagar o fornecedor errado. | Teste |
 
 Os 19 casos, cada um com o seu teste: [`docs/FALHAS.md`](docs/FALHAS.md).
@@ -91,10 +101,10 @@ Estado completo em [`caatinga.artifacts.json`](caatinga.artifacts.json) (com o h
 | Operações e conferências | `ctg invoke` e `ctg read` em toda a demonstração; o estado das cobranças, o ano e o imposto delas e os créditos finais conferidos com `ctg read --expect` | [`scripts/demo.sh`](scripts/demo.sh), [`demo.log`](docs/evidencias/demo/demo.log) |
 | Custos | `ctg estimate deploy` de cada contrato, ao lado da taxa cobrada; a primeira implantação de um código novo, que ele não estima, simulada à parte | [`docs/CUSTOS.md`](docs/CUSTOS.md) |
 | Atualização no lugar | `ctg upgrade regras --source fisco --expected-hash`, que acrescenta 2027 à tabela e mantém 2026; ao rodar de novo, a demonstração volta a 2026 e vira outra vez | [`demo.log`](docs/evidencias/demo/demo.log), seção 4; [`demo-de-novo.log`](docs/evidencias/demo/demo-de-novo.log) |
-| Bindings | `ctg generate` a cada implantação, conferido pelo `status --strict` e usado pelo painel do PSP ([`scripts/painel.ts`](scripts/painel.ts)), que lê as cobranças e os créditos, confere as ligações e acusa cobrança quitada há mais de 7 dias sem liquidação; roda também no CI | [`bindings/`](bindings/), [`painel.log`](docs/evidencias/demo/painel.log) |
+| Bindings | `ctg generate` a cada implantação, conferido pelo `status --strict` e usado pelo painel do PSP ([`scripts/painel.ts`](scripts/painel.ts)), que lê todas as cobranças e os créditos, confere as ligações e o saldo do roteador contra o que as cobranças vivas guardam, acusa cobrança quitada há mais de 7 dias sem liquidação e mostra o prazo de vida de cada contrato, do SAC e das cobranças vivas, que o Caatinga não mostra; roda também no CI | [`bindings/`](bindings/), [`painel.log`](docs/evidencias/demo/painel.log) |
 | Diagnóstico | `ctg doctor` no começo e no fim; `ctg inspect racha` a cada implantação; o código de cada contrato baixado da rede comparado com o `wasmHash` do artefato | [`doctor-ultimo.txt`](docs/evidencias/doctor-ultimo.txt), [`implantar.log`](docs/evidencias/grafo/implantar.log) |
 | CI | `ctg regression --skip-deploy`, `ctg ci run` e `ctg status --strict` contra o grafo implantado, com uma conta descartável do friendbot | [`ci.yml`](.github/workflows/ci.yml), [registro](docs/evidencias/ci/github-actions.log) |
-| Renovação (fora do Caatinga) | A função `renovar` de cada contrato, chamada toda segunda-feira pelo workflow [`renovar.yml`](.github/workflows/renovar.yml) pelo Stellar CLI: o Caatinga não tem comando de prazo de vida ([friction log](docs/FRICTION_LOG.md), item 14) | [`renovar.log`](docs/evidencias/grafo/renovar.log), [execução do workflow, disparada à mão](docs/evidencias/ci/renovar-agendado.log) |
+| Renovação (fora do Caatinga) | [`scripts/renovar.sh`](scripts/renovar.sh), toda segunda-feira pelo workflow [`renovar.yml`](.github/workflows/renovar.yml), pelo Stellar CLI: a função `renovar` de cada contrato e a extensão da instância do SAC, do saldo do roteador nele e das cobranças vivas. O Caatinga não tem comando de prazo de vida ([friction log](docs/FRICTION_LOG.md), item 14) | [`renovar.log`](docs/evidencias/grafo/renovar.log), [execução do workflow, disparada à mão](docs/evidencias/ci/renovar-agendado.log) |
 
 ## Do zero
 
@@ -107,12 +117,12 @@ bash scripts/identidades.sh     # contas de teste na testnet, numa configuraçã
 bash scripts/ativo.sh           # TREAL com autorização do emissor, trustlines e SAC; grava racha.testnet.json
 bash scripts/implantar.sh       # build, ctg deploy, ctg wire (fisco), autorização do roteador no TREAL, smoke e status
 bash scripts/demo.sh            # a demonstração de ponta a ponta, conferindo saldos e créditos
-bash scripts/renovar.sh         # renovação dos contratos (o workflow renovar.yml a faz toda segunda-feira)
-npx tsx scripts/painel.ts       # painel do PSP: cobranças e créditos lidos pelos bindings do Caatinga
+bash scripts/renovar.sh         # prazo de vida: contratos, SAC, saldo do roteador e cobranças vivas (o workflow renovar.yml, toda segunda-feira)
+npx tsx scripts/painel.ts       # painel do PSP: cobranças, créditos, saldo e prazo de vida, pelos bindings do Caatinga
 npm test                        # testes dos contratos
 ```
 
-Com as suas contas, o `implantar.sh` percebe que elas não são as do grafo deste README e implanta um grafo novo. A demonstração confere os valores pelas alíquotas lidas na rede e é feita para notas de 2026 e de 2027; a execução registrada é de 2026, e o ramo de 2027 só roda a partir de 1º/1/2027, porque o roteador recusa nota do futuro. A [implantação do zero](docs/evidencias/implantacao-do-zero/implantacao.log) roda exatamente esses passos num clone novo, com contas e TREAL novos ([`scripts/implantacao-do-zero.sh`](scripts/implantacao-do-zero.sh)), no commit 2abdcf2, com o código e os scripts de agora (os commits seguintes só trazem documentos e registros).
+Com as suas contas, o `implantar.sh` percebe que elas não são as do grafo deste README e implanta um grafo novo. A demonstração confere os valores pelas alíquotas lidas na rede e é feita para notas de 2026 e de 2027; a execução registrada é de 2026, e o ramo de 2027 só roda a partir de 1º/1/2027, porque o roteador recusa nota do futuro. A [implantação do zero](docs/evidencias/implantacao-do-zero/implantacao.log) roda esses passos, na ordem, num clone novo, com contas e TREAL novos, e depois os custos e o `ctg doctor` ([`scripts/implantacao-do-zero.sh`](scripts/implantacao-do-zero.sh)), no commit df32ad5, com o código e os scripts de agora (os commits seguintes só trazem documentos e registros).
 
 ## Testes
 
@@ -120,7 +130,8 @@ Com as suas contas, o `implantar.sh` percebe que elas não são as do grafo dest
 
 ## Documentos
 
-- [`docs/CONFORMIDADE.md`](docs/CONFORMIDADE.md): o que o Racha modela de cada artigo da LC 214/2025, onde se afasta dela, premissas e riscos.
+- [`docs/CONFORMIDADE.md`](docs/CONFORMIDADE.md): numa página, o que o Racha faz da LC 214/2025, os desvios, as premissas e os riscos.
+- [`docs/LEI.md`](docs/LEI.md): a leitura artigo por artigo, o cronograma do split e as fontes.
 - [`docs/FALHAS.md`](docs/FALHAS.md): cada falha e estado parcial, com o seu teste.
 - [`docs/CUSTOS.md`](docs/CUSTOS.md): custo de implantar e de cada operação, em XLM e em reais, na testnet e estimado na rede principal.
 - [`docs/TESTES.md`](docs/TESTES.md): testes, invariante e mutações.

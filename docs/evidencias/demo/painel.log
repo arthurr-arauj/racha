@@ -1,6 +1,6 @@
-# npx tsx scripts/painel.ts (2026-12-09T21:41Z, commit 8efecbd, no grafo do README depois das duas execuções da demonstração)
+# npx tsx scripts/painel.ts (2026-12-10T01:29Z, commit df32ad5, no grafo do README, sem conta nenhuma: XDG_CONFIG_HOME vazio)
 roteador CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G: ligado às regras, à apuração e ao TREAL? true
-cobranças 1 a 14 de 14 (as 500 mais recentes, no máximo)
+cobranças 1 a 14: 8 Liquidada, 6 Cancelada
 ┌─────────┬────┬─────────────┬──────┬───────────┬─────────┬────────┬───────────┬───────────┐
 │ (index) │ id │ estado      │ ano  │ valor     │ CBS     │ IBS    │ total     │ pago      │
 ├─────────┼────┼─────────────┼──────┼───────────┼─────────┼────────┼───────────┼───────────┤
@@ -23,5 +23,19 @@ crédito de GABNBY…S4WX: CBS 0.00 e IBS 0.00
 crédito de GC7IB3…YNAE: CBS 4.50 e IBS 0.50
 crédito de GDPFOV…MCYT: CBS 41.40 e IBS 4.60
 crédito de GAOYYX…2QMP: CBS 0.00 e IBS 0.00
-guardado nas cobranças abertas, parciais e quitadas: 0.00 TREAL
-✓ ligações conferidas e nenhuma cobrança quitada há mais de 7 dias sem liquidação
+saldo do roteador no TREAL: 0.00; guardado nas cobranças vivas: 0.00
+prazo de vida no ledger 6168501:
+┌─────────┬────────────────────────────┬───────────────────┬────────┐
+│ (index) │ entrada                    │ vive até o ledger │ dias   │
+├─────────┼────────────────────────────┼───────────────────┼────────┤
+│ 0       │ 'instância de regras'      │ 7201071           │ '59.8' │
+│ 1       │ 'instância de apuracao'    │ 7201072           │ '59.8' │
+│ 2       │ 'instância de racha'       │ 7205197           │ '60.0' │
+│ 3       │ 'instância do SAC (TREAL)' │ 7205209           │ '60.0' │
+│ 4       │ 'saldo do roteador no SAC' │ 7205221           │ '60.0' │
+│ 5       │ 'código de regras'         │ 7199374           │ '59.7' │
+│ 6       │ 'código de apuracao'       │ 7189146           │ '59.1' │
+│ 7       │ 'código de racha'          │ 7201074           │ '59.8' │
+└─────────┴────────────────────────────┴───────────────────┴────────┘
+✓ ligações conferidas, saldo do roteador igual ao guardado, nenhuma quitada há mais de 7 dias sem liquidação e tudo com 14 dias de vida ou mais
+saida=0
