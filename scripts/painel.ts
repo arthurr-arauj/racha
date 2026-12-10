@@ -8,8 +8,8 @@
 //      excedente, que não é de cobrança nenhuma, aparece como aviso;
 //   3. nenhuma cobrança está quitada há mais de 7 dias sem liquidação;
 //   4. nada do que guarda dinheiro ou faz o Racha funcionar tem menos de 14 dias de vida: a
-//      instância e o código de cada contrato, a instância do SAC, o saldo do roteador nele e as
-//      cobranças com dinheiro dentro, com a nota de cada uma. As outras cobranças podem ir ao
+//      instância e o código de cada contrato, a instância do SAC, o saldo do roteador nele, a
+//      autorização do roteador na apuração e as cobranças com dinheiro dentro, com a nota de cada uma. As outras cobranças podem ir ao
 //      arquivo (o scripts/renovar.sh explica por quê). O Caatinga não mostra o prazo de vida
 //      (FRICTION_LOG.md, item 14); quem o renova é o scripts/renovar.sh.
 // Lê todas as cobranças direto do livro-razão (getLedgerEntries, 200 por consulta, sem simular
@@ -150,6 +150,8 @@ const entradas: [string, xdr.LedgerKey][] = [
   ...contratos.map(([nome, id]): [string, xdr.LedgerKey] => [`instância de ${nome}`, instancia(id)]),
   ["instância do SAC (TREAL)", instancia(contas.ativo)],
   ["saldo do roteador no SAC", saldo],
+  // A autorização do roteador na apuração: sem ela, nenhuma liquidação passa.
+  ["autorização do roteador na apuração", dado(redeApuracao.testnet.contractId, vetor(simbolo("Psp"), new Address(roteador).toScVal()))],
   ...comDinheiro.flatMap((c): [string, xdr.LedgerKey][] => [
     [`cobrança ${c.id} (${c.estado})`, chaveDaCobranca(c.id)],
     [`nota da cobrança ${c.id}`, dado(roteador, vetor(simbolo("Nfe"), new Address(c.fornecedor).toScVal(), xdr.ScVal.scvBytes(c.nfe)))],

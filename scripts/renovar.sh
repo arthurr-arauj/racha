@@ -2,7 +2,9 @@
 # Renova o prazo de vida de tudo o que o Racha usa na rede, pago pelo PSP (o roteador), pelo fisco
 # (regras e apuração) e pelo emissor do TREAL, e não pelos clientes: as operações de emitir,
 # pagar, liquidar e cancelar não renovam o contrato.
-#   1. Os três contratos, pela função renovar de cada um: a instância e, com ela, o código WASM.
+#   1. Os três contratos, pela função renovar de cada um: a instância e, com ela, o código WASM;
+#      e a autorização do roteador na apuração, que cada liquidação renova, mas que, sem
+#      liquidação por um tempo, iria ao arquivo.
 #   2. O TREAL: a instância do contrato do ativo (SAC), que o próprio SAC só estende por 7 dias a
 #      cada uso, e o saldo do roteador nele.
 #   3. As cobranças com dinheiro dentro (parciais e quitadas) e o índice da nota de cada uma: o
@@ -107,6 +109,9 @@ for par in racha:psp apuracao:fisco regras:fisco; do
     falhou "$c: $saida"
   fi
 done
+
+psp='{"vec":[{"symbol":"Psp"},{"address":"'"$RACHA"'"}]}'
+renova "autorização do roteador na apuração" "$PSP" "$(contrato apuracao)" "$(chave "$psp")"
 
 echo "2. TREAL (SAC)"
 renova "instância do SAC" "${RACHA_RENOVA_COM:-emissor}" "$SAC"

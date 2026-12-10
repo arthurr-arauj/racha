@@ -48,6 +48,20 @@ const leituras = [
   { contract: "apuracao", method: "admin", expect: { matcher: "contains", value: rede.fisco } },
 ];
 
+// As alíquotas, conferidas na rede: as de 2026, que as duas versões têm, e as de 2027 quando a
+// vigência esperada é 2027 (no CI, RACHA_VIGENCIA=2027, a do grafo do README). Uma atualização
+// por engano para outra tabela (a v2 antiga, com CBS de 11,2%, também responde 2027) fica vermelha.
+const aliquotas = (ano: string, cbs: number, ibsUf: number, ibsMun: number) => ({
+  contract: "regras",
+  method: "aliquotas",
+  args: { categoria: ler("Padrao"), ano: ler(ano) },
+  expect: { matcher: "contains" as const, value: `{"cbs_ppm":${cbs},"ibs_mun_ppm":${ibsMun},"ibs_uf_ppm":${ibsUf}}` },
+});
+const tabela = [
+  aliquotas("2026", 9_000, 1_000, 0),
+  ...(process.env.RACHA_VIGENCIA === "2027" ? [aliquotas("2027", 104_000, 500, 500)] : []),
+];
+
 export default defineConfig({
   project: "racha",
   defaultNetwork: "testnet",
@@ -78,7 +92,7 @@ export default defineConfig({
   postDeployRead: leituras,
   smoke: {
     useFreshSymbol: false,
-    reads: [...leituras, { contract: "regras", method: "vigencia", expect: vigenciaEsperada }],
+    reads: [...leituras, { contract: "regras", method: "vigencia", expect: vigenciaEsperada }, ...tabela],
   },
   networks: {
     testnet: {

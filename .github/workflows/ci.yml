@@ -12,6 +12,10 @@ jobs:
   racha:
     name: Contratos, testes e o grafo na testnet
     runs-on: ubuntu-24.04
+    # O grafo do README está nas regras de 2027: o smoke confere a vigência e as alíquotas dela
+    # (CBS de 10,4% e IBS de 0,05% e 0,05%), além das de 2026 (caatinga.config.ts).
+    env:
+      RACHA_VIGENCIA: "2027"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 

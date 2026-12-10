@@ -463,6 +463,6 @@ confere_ctg "créditos da loja: CBS $(treal "$LOJA_CBS") e IBS $(treal "$LOJA_IB
   "{\"cbs\":\"$LOJA_CBS\",\"ibs\":\"$LOJA_IBS\"}" apuracao.creditos --empresa "$(g loja)"
 confere "o roteador guarda o mesmo que no começo (nada parado)" "$(saldo "$RACHA")" "$ROTEADOR0"
 echo
-echo "== O grafo depois da demonstração: ctg smoke (as ligações e as regras em 2027)"
-npx ctg smoke "${REDE[@]}" --source psp 2>&1 | grep -E "✔|✖|✗|Error"
+echo "== O grafo depois da demonstração: ctg smoke (as ligações, as regras em 2027 e as alíquotas de 2026 e de 2027)"
+RACHA_VIGENCIA=2027 npx ctg smoke "${REDE[@]}" --source psp 2>&1 | grep -E "✔|✖|✗|Error"
 echo "DEMO_OK"
