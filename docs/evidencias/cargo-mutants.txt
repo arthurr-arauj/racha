@@ -1,10 +1,14 @@
-# cargo mutants 27.1.0 nos três contratos (commit 2abdcf2, 9/12/2026)
+# cargo mutants 27.1.0 nos três contratos
 # Cada mutante muda uma coisa no código (troca um operador, apaga uma linha de match, esvazia uma função)
 # e roda os testes: "pego" se algum teste falha, "vivo" se todos passam, "não compila" se o mutante nem compila.
 # Duas execuções: a 1 com os três contratos como o npm test os compila (as regras na versão de 2026), e a 2
 # com as regras na versão de 2027 (feature v2), que tem código que a 1 não compila.
+# A execução 1 é do commit 2abdcf2 (9/12/2026). Depois dele, o código que ela compila não mudou: a CBS de
+# 2027 passou a 10,4% (commit 9da7252) só na linha da feature v2, e o comentário do topo das regras ganhou uma
+# linha, então os mutantes das regras estão hoje uma linha abaixo. A execução 2 é do commit f38f841 (10/12/2026),
+# já com a CBS nova.
 
-## 1. cargo mutants -p racha -p apuracao -p regras --copy-target=true -j 3 --timeout 600
+## 1. cargo mutants -p racha -p apuracao -p regras --copy-target=true -j 3 --timeout 600 (commit 2abdcf2)
 
 292 mutantes: 269 pegos, 9 vivos, 14 que não compilam, 0 por tempo.
 
@@ -23,19 +27,19 @@ contracts/racha/src/lib.rs:449:39: replace > with >= in Racha::emitir
   Equivalente. O total da cobrança é soma de valores e impostos em centavos inteiros (múltiplos de 100.000 stroops), e o teto, i64::MAX (9.223.372.036.854.775.807 stroops), não é múltiplo de 100.000: o total nunca é igual ao teto, e `>` e `>=` dão o mesmo. O teste valor_acima_do_limite_do_ativo_recusado confere o primeiro total acima do teto.
 
 contracts/regras/src/lib.rs:62:9: delete match arm 2027 in cheia
-  A linha de 2027 da tabela só existe na versão de 2027 (feature v2), que esta execução não compila. Pego na execução 2, com --features v2.
+  A linha de 2027 da tabela só existe na versão de 2027 (feature v2), que esta execução não compila. Pego na execução 2, com --features v2 (lá, uma linha abaixo).
 
 contracts/regras/src/lib.rs:98:53: replace / with % in Regras::aliquotas
-  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2.
+  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2 (lá, uma linha abaixo).
 
 contracts/regras/src/lib.rs:98:48: replace * with + in Regras::aliquotas
-  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2.
+  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2 (lá, uma linha abaixo).
 
 contracts/regras/src/lib.rs:98:48: replace * with / in Regras::aliquotas
-  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2.
+  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2 (lá, uma linha abaixo).
 
 contracts/regras/src/lib.rs:98:53: replace / with * in Regras::aliquotas
-  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2.
+  A redução de 60% do IBS municipal, que em 2026 é zero: só a versão de 2027 (feature v2) a usa. Pego na execução 2, com --features v2 (lá, uma linha abaixo).
 
 ### Pegos
 
@@ -326,37 +330,37 @@ contracts/regras/src/lib.rs:60:5: replace cheia -> Option<Aliquotas> with Some(D
 contracts/regras/src/lib.rs:92:9: replace Regras::aliquotas -> Result<Aliquotas, Erro> with Ok(Default::default())
 contracts/regras/src/lib.rs:116:9: replace Regras::admin -> Address with Default::default()
 
-## 2. cargo mutants -p regras --features v2 --copy-target=true -j 3 --timeout 600
+## 2. cargo mutants -p regras --features v2 --copy-target=true -j 2 --timeout 600 (commit f38f841)
 
 24 mutantes: 21 pegos, 0 vivos, 3 que não compilam, 0 por tempo.
 
 ### Pegos
 
-contracts/regras/src/lib.rs:60:5: replace cheia -> Option<Aliquotas> with None
-contracts/regras/src/lib.rs:61:9: delete match arm 2026 in cheia
-contracts/regras/src/lib.rs:62:9: delete match arm 2027 in cheia
-contracts/regras/src/lib.rs:86:9: replace Regras::__constructor with ()
-contracts/regras/src/lib.rs:96:45: replace / with * in Regras::aliquotas
-contracts/regras/src/lib.rs:96:40: replace * with + in Regras::aliquotas
-contracts/regras/src/lib.rs:96:40: replace * with / in Regras::aliquotas
-contracts/regras/src/lib.rs:97:51: replace / with % in Regras::aliquotas
-contracts/regras/src/lib.rs:97:51: replace / with * in Regras::aliquotas
-contracts/regras/src/lib.rs:97:46: replace * with + in Regras::aliquotas
-contracts/regras/src/lib.rs:97:46: replace * with / in Regras::aliquotas
-contracts/regras/src/lib.rs:98:53: replace / with % in Regras::aliquotas
-contracts/regras/src/lib.rs:98:53: replace / with * in Regras::aliquotas
-contracts/regras/src/lib.rs:98:48: replace * with + in Regras::aliquotas
-contracts/regras/src/lib.rs:98:48: replace * with / in Regras::aliquotas
-contracts/regras/src/lib.rs:107:9: replace Regras::renovar with ()
-contracts/regras/src/lib.rs:112:9: replace Regras::vigencia -> u32 with 0
-contracts/regras/src/lib.rs:112:9: replace Regras::vigencia -> u32 with 1
-contracts/regras/src/lib.rs:122:9: replace Regras::trocar_admin with ()
-contracts/regras/src/lib.rs:131:9: replace Regras::upgrade with ()
-contracts/regras/src/lib.rs:96:45: replace / with % in Regras::aliquotas
+contracts/regras/src/lib.rs:61:5: replace cheia -> Option<Aliquotas> with None
+contracts/regras/src/lib.rs:62:9: delete match arm 2026 in cheia
+contracts/regras/src/lib.rs:63:9: delete match arm 2027 in cheia
+contracts/regras/src/lib.rs:87:9: replace Regras::__constructor with ()
+contracts/regras/src/lib.rs:97:45: replace / with % in Regras::aliquotas
+contracts/regras/src/lib.rs:97:45: replace / with * in Regras::aliquotas
+contracts/regras/src/lib.rs:97:40: replace * with + in Regras::aliquotas
+contracts/regras/src/lib.rs:97:40: replace * with / in Regras::aliquotas
+contracts/regras/src/lib.rs:98:51: replace / with % in Regras::aliquotas
+contracts/regras/src/lib.rs:98:46: replace * with + in Regras::aliquotas
+contracts/regras/src/lib.rs:98:46: replace * with / in Regras::aliquotas
+contracts/regras/src/lib.rs:99:53: replace / with % in Regras::aliquotas
+contracts/regras/src/lib.rs:99:53: replace / with * in Regras::aliquotas
+contracts/regras/src/lib.rs:99:48: replace * with + in Regras::aliquotas
+contracts/regras/src/lib.rs:99:48: replace * with / in Regras::aliquotas
+contracts/regras/src/lib.rs:108:9: replace Regras::renovar with ()
+contracts/regras/src/lib.rs:113:9: replace Regras::vigencia -> u32 with 0
+contracts/regras/src/lib.rs:113:9: replace Regras::vigencia -> u32 with 1
+contracts/regras/src/lib.rs:123:9: replace Regras::trocar_admin with ()
+contracts/regras/src/lib.rs:132:9: replace Regras::upgrade with ()
+contracts/regras/src/lib.rs:98:51: replace / with * in Regras::aliquotas
 
 ### Não compilam
 
-contracts/regras/src/lib.rs:60:5: replace cheia -> Option<Aliquotas> with Some(Default::default())
-contracts/regras/src/lib.rs:116:9: replace Regras::admin -> Address with Default::default()
-contracts/regras/src/lib.rs:92:9: replace Regras::aliquotas -> Result<Aliquotas, Erro> with Ok(Default::default())
+contracts/regras/src/lib.rs:61:5: replace cheia -> Option<Aliquotas> with Some(Default::default())
+contracts/regras/src/lib.rs:93:9: replace Regras::aliquotas -> Result<Aliquotas, Erro> with Ok(Default::default())
+contracts/regras/src/lib.rs:117:9: replace Regras::admin -> Address with Default::default()
 

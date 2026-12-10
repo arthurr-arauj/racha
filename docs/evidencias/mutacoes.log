@@ -1,4 +1,4 @@
-# Testes de mutação (2026-12-09T23:18Z, commit 2abdcf2)
+# Testes de mutação (2026-12-10T02:21Z, commit f38f841)
 pega        racha: emitir sem a assinatura do fornecedor
 pega        racha: emitir com uma assinatura do fornecedor que não cobre os argumentos
 pega        racha: aceita mais de 50 linhas
@@ -98,7 +98,7 @@ pega        apuracao: renovar não renova a apuração
 pega        regras: CBS de 2026 errada
 pega        regras: IBS de 2026 no município, não no estado
 pega        regras: a v2 esquece 2026
-pega        regras: CBS de 2027 errada
+pega        regras: CBS de 2027 com a alíquota do TCU (11,2%), e não a do Senado
 pega        regras: IBS de 2027 todo no estado
 pega        regras: redução de 60% aplicada como 40% na CBS
 pega        regras: IBS municipal sem a redução

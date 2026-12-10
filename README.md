@@ -88,7 +88,7 @@ Os 19 casos, cada um com o seu teste: [`docs/FALHAS.md`](docs/FALHAS.md).
 | `racha` | [`CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G`](https://stellar.expert/explorer/testnet/contract/CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G) |
 | TREAL (SAC) | [`CBCDGYWF2PPEQNH2ZY4Z564O4ONHBU34QW2TXCJRDYYFJMXK4ZPYBCTW`](https://stellar.expert/explorer/testnet/contract/CBCDGYWF2PPEQNH2ZY4Z564O4ONHBU34QW2TXCJRDYYFJMXK4ZPYBCTW) |
 
-Estado completo em [`caatinga.artifacts.json`](caatinga.artifacts.json) (com o histórico das `regras`, de 2026 para 2027), contas públicas em [`racha.testnet.json`](racha.testnet.json) e transações da demonstração em [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md); o vídeo mostra essa demonstração. A primeira versão do vídeo foi gravada num grafo anterior, que continua na testnet: [`docs/evidencias/grafo-anterior`](docs/evidencias/grafo-anterior/DEMO_TXS.md).
+Estado completo em [`caatinga.artifacts.json`](caatinga.artifacts.json) (com o histórico das `regras`, de 2026 para 2027), contas públicas em [`racha.testnet.json`](racha.testnet.json) e transações da demonstração em [`docs/DEMO_TXS.md`](docs/DEMO_TXS.md); o vídeo mostra essa demonstração. Depois dela, as `regras` passaram à CBS de 2027 aprovada pelo Senado (10,4%; [registro](docs/evidencias/grafo/upgrade-senado.log)), e a cobrança 15 ficou parcial de propósito, com 40 TREAL no roteador, para o job de renovação ter o que renovar ([registro](docs/evidencias/grafo/renovacao-de-cobranca-viva.log)). A primeira versão do vídeo foi gravada num grafo anterior, que continua na testnet: [`docs/evidencias/grafo-anterior`](docs/evidencias/grafo-anterior/DEMO_TXS.md).
 
 ## Como o Caatinga foi usado
 
@@ -122,7 +122,7 @@ npx tsx scripts/painel.ts       # painel do PSP: cobranças, créditos, saldo e 
 npm test                        # testes dos contratos
 ```
 
-Com as suas contas, o `implantar.sh` percebe que elas não são as do grafo deste README e implanta um grafo novo. A demonstração confere os valores pelas alíquotas lidas na rede e é feita para notas de 2026 e de 2027; a execução registrada é de 2026, e o ramo de 2027 só roda a partir de 1º/1/2027, porque o roteador recusa nota do futuro. A [implantação do zero](docs/evidencias/implantacao-do-zero/implantacao.log) roda esses passos, na ordem, num clone novo, com contas e TREAL novos, e depois os custos e o `ctg doctor` ([`scripts/implantacao-do-zero.sh`](scripts/implantacao-do-zero.sh)), no commit df32ad5, com o código e os scripts de agora (os commits seguintes só trazem documentos e registros).
+Com as suas contas, o `implantar.sh` percebe que elas não são as do grafo deste README e implanta um grafo novo. A demonstração confere os valores pelas alíquotas lidas na rede e é feita para notas de 2026 e de 2027; a execução registrada é de 2026, e o ramo de 2027 só roda a partir de 1º/1/2027, porque o roteador recusa nota do futuro. A [implantação do zero](docs/evidencias/implantacao-do-zero/implantacao.log) roda esses passos, na ordem, num clone novo, com contas e TREAL novos, e depois os custos e o `ctg doctor` ([`scripts/implantacao-do-zero.sh`](scripts/implantacao-do-zero.sh)), no commit f38f841, com o código e os scripts de agora (os commits seguintes só trazem documentos e registros).
 
 ## Testes
 

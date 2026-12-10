@@ -1,6 +1,6 @@
-# npx tsx scripts/painel.ts (2026-12-10T01:29Z, commit df32ad5, no grafo do README, sem conta nenhuma: XDG_CONFIG_HOME vazio)
+# npx tsx scripts/painel.ts (2026-12-10T02:20Z, commit f38f841, no grafo do README, sem conta nenhuma: XDG_CONFIG_HOME vazio)
 roteador CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G: ligado às regras, à apuração e ao TREAL? true
-cobranças 1 a 14: 8 Liquidada, 6 Cancelada
+cobranças 1 a 15: 8 Liquidada, 6 Cancelada, 1 Parcial
 ┌─────────┬────┬─────────────┬──────┬───────────┬─────────┬────────┬───────────┬───────────┐
 │ (index) │ id │ estado      │ ano  │ valor     │ CBS     │ IBS    │ total     │ pago      │
 ├─────────┼────┼─────────────┼──────┼───────────┼─────────┼────────┼───────────┼───────────┤
@@ -18,24 +18,27 @@ cobranças 1 a 14: 8 Liquidada, 6 Cancelada
 │ 11      │ 12 │ 'Liquidada' │ 2026 │ '500.00'  │ '4.50'  │ '0.50' │ '505.00'  │ '505.00'  │
 │ 12      │ 13 │ 'Liquidada' │ 2026 │ '300.00'  │ '2.70'  │ '0.30' │ '303.00'  │ '303.00'  │
 │ 13      │ 14 │ 'Cancelada' │ 2026 │ '1500.00' │ '9.00'  │ '1.00' │ '1510.00' │ '0.00'    │
+│ 14      │ 15 │ 'Parcial'   │ 2026 │ '100.00'  │ '0.90'  │ '0.10' │ '101.00'  │ '40.00'   │
 └─────────┴────┴─────────────┴──────┴───────────┴─────────┴────────┴───────────┴───────────┘
 crédito de GABNBY…S4WX: CBS 0.00 e IBS 0.00
 crédito de GC7IB3…YNAE: CBS 4.50 e IBS 0.50
 crédito de GDPFOV…MCYT: CBS 41.40 e IBS 4.60
 crédito de GAOYYX…2QMP: CBS 0.00 e IBS 0.00
-saldo do roteador no TREAL: 0.00; guardado nas cobranças vivas: 0.00
-prazo de vida no ledger 6168501:
+saldo do roteador no TREAL: 40.00; guardado nas 1 cobranças com dinheiro dentro: 40.00
+prazo de vida no ledger 6169115:
 ┌─────────┬────────────────────────────┬───────────────────┬────────┐
 │ (index) │ entrada                    │ vive até o ledger │ dias   │
 ├─────────┼────────────────────────────┼───────────────────┼────────┤
-│ 0       │ 'instância de regras'      │ 7201071           │ '59.8' │
-│ 1       │ 'instância de apuracao'    │ 7201072           │ '59.8' │
+│ 0       │ 'instância de regras'      │ 7201071           │ '59.7' │
+│ 1       │ 'instância de apuracao'    │ 7201072           │ '59.7' │
 │ 2       │ 'instância de racha'       │ 7205197           │ '60.0' │
-│ 3       │ 'instância do SAC (TREAL)' │ 7205209           │ '60.0' │
-│ 4       │ 'saldo do roteador no SAC' │ 7205221           │ '60.0' │
-│ 5       │ 'código de regras'         │ 7199374           │ '59.7' │
-│ 6       │ 'código de apuracao'       │ 7189146           │ '59.1' │
-│ 7       │ 'código de racha'          │ 7201074           │ '59.8' │
+│ 3       │ 'instância do SAC (TREAL)' │ 7205852           │ '60.0' │
+│ 4       │ 'saldo do roteador no SAC' │ 7205853           │ '60.0' │
+│ 5       │ 'cobrança 15 (Parcial)'    │ 7205855           │ '60.0' │
+│ 6       │ 'nota da cobrança 15'      │ 7205856           │ '60.0' │
+│ 7       │ 'código de regras'         │ 7205762           │ '60.0' │
+│ 8       │ 'código de apuracao'       │ 7189146           │ '59.0' │
+│ 9       │ 'código de racha'          │ 7201074           │ '59.7' │
 └─────────┴────────────────────────────┴───────────────────┴────────┘
-✓ ligações conferidas, saldo do roteador igual ao guardado, nenhuma quitada há mais de 7 dias sem liquidação e tudo com 14 dias de vida ou mais
+✓ ligações conferidas, saldo do roteador igual ao guardado, nenhuma quitada há mais de 7 dias sem liquidação e tudo o que guarda dinheiro com 14 dias de vida ou mais
 saida=0

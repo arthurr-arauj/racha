@@ -4,6 +4,7 @@
 #    com 61, tudo o que tem menos de 61 dias vai a 60, e a renovação da cobrança e da nota dela fica registrada hoje. As outras 14 cobranças
 #    (liquidadas e canceladas) não são renovadas.
 # 3. scripts/painel.ts: o saldo do roteador (40 TREAL) é o que a cobrança parcial guarda, e ela aparece no prazo de vida.
+# 4. O mesmo renovar.sh no bash 3.2.57, com o limite normal: nada além da função renovar dos contratos.
 # A cobrança 15 fica viva no grafo: o workflow semanal (.github/workflows/renovar.yml) a renova quando faltarem menos de 30 dias.
 
 ## 1. Cobrança parcial
@@ -82,4 +83,23 @@ prazo de vida no ledger 6169057:
 │ 9       │ 'código de racha'          │ 7201074           │ '59.7' │
 └─────────┴────────────────────────────┴───────────────────┴────────┘
 ✓ ligações conferidas, saldo do roteador igual ao guardado, nenhuma quitada há mais de 7 dias sem liquidação e tudo o que guarda dinheiro com 14 dias de vida ou mais
+saida=0
+
+## 4. O mesmo script no bash 3.2.57 (o do macOS), com o limite normal de 30 dias (2026-12-10T02:20Z): só a função renovar dos contratos é enviada
+$ <bash 3.2.57>/bash-3.2.57/bash scripts/renovar.sh
+1. Contratos (função renovar)
+  racha (psp): renovar enviado: tx 2fac0660619e…, taxa 1581 stroops
+    https://stellar.expert/explorer/testnet/tx/2fac0660619e4ee8d00240ad07c9fa65df532280cfed2cff0937af5778fcbe0d
+  apuracao (fisco): renovar enviado: tx 2ca2f7ca3608…, taxa 1553 stroops
+    https://stellar.expert/explorer/testnet/tx/2ca2f7ca36080a6046ebf029502237f07305be9e48ec1d923724e9938607f32d
+  regras (fisco): renovar enviado: tx 5195ee6bda4e…, taxa 1549 stroops
+    https://stellar.expert/explorer/testnet/tx/5195ee6bda4ef4861326ff6e9e2839f5a69242458faf786b9b75cc8e51daec8c
+2. TREAL (SAC)
+  instância do SAC: faltam 59 dias, nada a fazer
+  saldo do roteador no SAC: faltam 59 dias, nada a fazer
+3. Cobranças com dinheiro dentro
+  cobrança 15 (Parcial, 40.00 TREAL dentro): faltam 59 dias, nada a fazer
+  nota da cobrança 15: faltam 59 dias, nada a fazer
+  1 com dinheiro dentro entre as 15 cobranças; 15 no livro-razão, 0 delas já no arquivo
+  (as liquidadas, as canceladas e as abertas sem pagamento não são renovadas; as que não estão no livro também não)
 saida=0
