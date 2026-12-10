@@ -122,7 +122,7 @@ npx tsx scripts/painel.ts       # painel do PSP: cobranças, créditos, saldo e 
 npm test                        # testes dos contratos
 ```
 
-Com as suas contas, o `implantar.sh` percebe que elas não são as do grafo deste README e implanta um grafo novo. A demonstração confere os valores pelas alíquotas lidas na rede e é feita para notas de 2026 e de 2027; a execução registrada é de 2026, e o ramo de 2027 só roda a partir de 1º/1/2027, porque o roteador recusa nota do futuro. A [implantação do zero](docs/evidencias/implantacao-do-zero/implantacao.log) roda esses passos, na ordem, num clone novo, com contas e TREAL novos, e depois os custos e o `ctg doctor` ([`scripts/implantacao-do-zero.sh`](scripts/implantacao-do-zero.sh)), no commit 0ac3dc7, com o código e os scripts de agora (os commits seguintes só trazem documentos e registros).
+Com as suas contas, o `implantar.sh` percebe que elas não são as do grafo deste README e implanta um grafo novo. A demonstração confere os valores pelas alíquotas lidas na rede e é feita para notas de 2026 e de 2027; a execução registrada é de 2026, e o ramo de 2027 só roda a partir de 1º/1/2027, porque o roteador recusa nota do futuro. A [implantação do zero](docs/evidencias/implantacao-do-zero/implantacao.log) roda esses passos, na ordem, num clone novo, com contas e TREAL novos, e depois os custos e o `ctg doctor` ([`scripts/implantacao-do-zero.sh`](scripts/implantacao-do-zero.sh)), no commit e2ccb80, com o código e os scripts de agora (os commits seguintes só trazem documentos e registros).
 
 ## Testes
 

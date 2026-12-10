@@ -1,164 +1,165 @@
-# Workflow agendado da renovação (.github/workflows/renovar.yml), execução 48470099253 disparada à mão no commit 9db7cbd: success (https://github.com/arthurr-arauj/racha/actions/runs/48470099253)
+# Workflow agendado da renovação (.github/workflows/renovar.yml), execução 48480867723 disparada à mão no commit e2ccb80: success (https://github.com/arthurr-arauj/racha/actions/runs/48480867723)
 # Registro completo do job, como o GitHub o entrega (os tokens aparecem mascarados como ***).
-﻿2026-12-10T04:11:47.2137902Z Current runner version: '2.338.2'
-2026-12-10T04:11:47.2174164Z ##[group]Runner Image Provisioner
-2026-12-10T04:11:47.2175177Z Hosted Compute Agent
-2026-12-10T04:11:47.2175799Z Version: 20261111.635
-2026-12-10T04:11:47.2176442Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
-2026-12-10T04:11:47.2177220Z Build Date: 2026-11-11T01:49:01Z
-2026-12-10T04:11:47.2177902Z Worker ID: {f541554e-10fd-4c97-9822-ad6ff99a15ca}
-2026-12-10T04:11:47.2179023Z Region: centralus
-2026-12-10T04:11:47.2179745Z Cloud: Azure
-2026-12-10T04:11:47.2180286Z ##[endgroup]
-2026-12-10T04:11:47.2181973Z ##[group]Operating System
-2026-12-10T04:11:47.2182643Z Ubuntu
-2026-12-10T04:11:47.2183227Z 24.04.5
-2026-12-10T04:11:47.2183820Z LTS
-2026-12-10T04:11:47.2184337Z ##[endgroup]
-2026-12-10T04:11:47.2184913Z ##[group]Runner Image
-2026-12-10T04:11:47.2185951Z Image: ubuntu-24.04
-2026-12-10T04:11:47.2186560Z Version: 20261129.29.1
-2026-12-10T04:11:47.2187884Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
-2026-12-10T04:11:47.2189808Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
-2026-12-10T04:11:47.2190806Z ##[endgroup]
-2026-12-10T04:11:47.2192018Z ##[group]GITHUB_TOKEN Permissions
-2026-12-10T04:11:47.2193977Z Contents: read
-2026-12-10T04:11:47.2195153Z Metadata: read
-2026-12-10T04:11:47.2195774Z ##[endgroup]
-2026-12-10T04:11:47.2198037Z Secret source: Actions
-2026-12-10T04:11:47.2199545Z Cache mode: write
-2026-12-10T04:11:47.2200504Z Prepare workflow directory
-2026-12-10T04:11:47.3536301Z Prepare all required actions
-2026-12-10T04:11:47.3647178Z Getting action download info
-2026-12-10T04:11:47.7368100Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
-2026-12-10T04:11:47.9933397Z Complete job name: renovar contratos, TREAL e cobranças com dinheiro dentro
-2026-12-10T04:11:48.2247621Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-2026-12-10T04:11:48.2248947Z with:
-2026-12-10T04:11:48.2249425Z   repository: arthurr-arauj/racha
-2026-12-10T04:11:48.2253207Z   token: ***
-2026-12-10T04:11:48.2253642Z   ssh-strict: true
-2026-12-10T04:11:48.2254076Z   ssh-user: git
-2026-12-10T04:11:48.2254519Z   persist-credentials: true
-2026-12-10T04:11:48.2255003Z   clean: true
-2026-12-10T04:11:48.2255450Z   sparse-checkout-cone-mode: true
-2026-12-10T04:11:48.2255965Z   fetch-depth: 1
-2026-12-10T04:11:48.2256390Z   fetch-tags: false
-2026-12-10T04:11:48.2256843Z   show-progress: true
-2026-12-10T04:11:48.2257292Z   lfs: false
-2026-12-10T04:11:48.2257707Z   submodules: false
-2026-12-10T04:11:48.2258156Z   set-safe-directory: true
-2026-12-10T04:11:48.2258786Z   allow-unsafe-pr-checkout: false
-2026-12-10T04:11:48.2259578Z ##[endgroup]
-2026-12-10T04:11:48.5361993Z Syncing repository: arthurr-arauj/racha
-2026-12-10T04:11:48.5365431Z ##[group]Getting Git version info
-2026-12-10T04:11:48.5367288Z Working directory is '/home/runner/work/racha/racha'
-2026-12-10T04:11:48.5397574Z [command]/usr/bin/git version
-2026-12-10T04:11:48.5560619Z git version 2.56.1
-2026-12-10T04:11:48.5602259Z ##[endgroup]
-2026-12-10T04:11:48.5612321Z Temporarily overriding HOME='/home/runner/work/_temp/85c0ce74-473f-4a10-a472-423b321d7b68' before making global git config changes
-2026-12-10T04:11:48.5614874Z Adding repository directory to the temporary git global config as a safe directory
-2026-12-10T04:11:48.5619896Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/racha/racha
-2026-12-10T04:11:48.5715818Z Deleting the contents of '/home/runner/work/racha/racha'
-2026-12-10T04:11:48.5735730Z ##[group]Initializing the repository
-2026-12-10T04:11:48.5737288Z [command]/usr/bin/git init /home/runner/work/racha/racha
-2026-12-10T04:11:48.5940859Z hint: Using 'master' as the name for the initial branch. This default branch name
-2026-12-10T04:11:48.5959905Z hint: will change to "main" in Git 3.0. To configure the initial branch name
-2026-12-10T04:11:48.5967082Z hint: to use in all of your new repositories, which will suppress this warning,
-2026-12-10T04:11:48.5975129Z hint: call:
-2026-12-10T04:11:48.5976029Z hint:
-2026-12-10T04:11:48.5977068Z hint: 	git config --global init.defaultBranch <name>
-2026-12-10T04:11:48.5978291Z hint:
-2026-12-10T04:11:48.5979867Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
-2026-12-10T04:11:48.5989996Z hint: 'development'. The just-created branch can be renamed via this command:
-2026-12-10T04:11:48.5991519Z hint:
-2026-12-10T04:11:48.5992332Z hint: 	git branch -m <name>
-2026-12-10T04:11:48.5993270Z hint:
-2026-12-10T04:11:48.5994439Z hint: Disable this message with "git config set advice.defaultBranchName false"
-2026-12-10T04:11:48.5996439Z Initialized empty Git repository in /home/runner/work/racha/racha/.git/
-2026-12-10T04:11:48.6001497Z [command]/usr/bin/git remote add origin https://github.com/arthurr-arauj/racha
-2026-12-10T04:11:48.6103900Z ##[endgroup]
-2026-12-10T04:11:48.6120016Z ##[group]Disabling automatic garbage collection
-2026-12-10T04:11:48.6147697Z [command]/usr/bin/git config --local gc.auto 0
-2026-12-10T04:11:48.6249220Z ##[endgroup]
-2026-12-10T04:11:48.6250965Z ##[group]Setting up auth
-2026-12-10T04:11:48.6252449Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
-2026-12-10T04:11:48.6259361Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
-2026-12-10T04:11:48.6847327Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
-2026-12-10T04:11:48.6928681Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
-2026-12-10T04:11:48.7189781Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-10T04:11:48.7242536Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-2026-12-10T04:11:48.7512898Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
-2026-12-10T04:11:48.7571426Z ##[endgroup]
-2026-12-10T04:11:48.7573440Z ##[group]Fetching the repository
-2026-12-10T04:11:48.7586535Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9db7cbd148ae06c171081d2eb6b1d19e64741cb6:refs/remotes/origin/main
-2026-12-10T04:11:49.1775694Z From https://github.com/arthurr-arauj/racha
-2026-12-10T04:11:49.1786231Z  * [new ref]         9db7cbd148ae06c171081d2eb6b1d19e64741cb6 -> origin/main
-2026-12-10T04:11:49.1791617Z ##[endgroup]
-2026-12-10T04:11:49.1794070Z ##[group]Determining the checkout info
-2026-12-10T04:11:49.1796080Z ##[endgroup]
-2026-12-10T04:11:49.1797795Z [command]/usr/bin/git sparse-checkout disable
-2026-12-10T04:11:49.1861667Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
-2026-12-10T04:11:49.1907087Z ##[group]Checking out the ref
-2026-12-10T04:11:49.1923027Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
-2026-12-10T04:11:49.2069396Z Switched to a new branch 'main'
-2026-12-10T04:11:49.2075044Z branch 'main' set up to track 'origin/main'.
-2026-12-10T04:11:49.2088973Z ##[endgroup]
-2026-12-10T04:11:49.2149340Z [command]/usr/bin/git log -1 --format=%H
-2026-12-10T04:11:49.2189655Z 9db7cbd148ae06c171081d2eb6b1d19e64741cb6
-2026-12-10T04:11:49.2767754Z ##[group]Run curl -fsSL -o /tmp/stellar.tar.gz https://github.com/stellar/stellar-cli/releases/download/v28.0.0/stellar-cli-28.0.0-x86_64-unknown-linux-gnu.tar.gz
-2026-12-10T04:11:49.2770626Z [36;1mcurl -fsSL -o /tmp/stellar.tar.gz https://github.com/stellar/stellar-cli/releases/download/v28.0.0/stellar-cli-28.0.0-x86_64-unknown-linux-gnu.tar.gz[0m
-2026-12-10T04:11:49.2772500Z [36;1mecho "207544486734fccb4df1afc4a7745478f9f1e21688b2f9506f0ef36f60ce3fdc  /tmp/stellar.tar.gz" | sha256sum -c -[0m
-2026-12-10T04:11:49.2773981Z [36;1mmkdir -p "$HOME/.local/bin"[0m
-2026-12-10T04:11:49.2774729Z [36;1mtar -xzf /tmp/stellar.tar.gz -C "$HOME/.local/bin" stellar[0m
-2026-12-10T04:11:49.2775535Z [36;1mecho "$HOME/.local/bin" >> "$GITHUB_PATH"[0m
-2026-12-10T04:11:49.2825678Z shell: /usr/bin/bash -e {0}
-2026-12-10T04:11:49.2826345Z ##[endgroup]
-2026-12-10T04:11:49.7808038Z /tmp/stellar.tar.gz: OK
-2026-12-10T04:11:50.6576873Z ##[group]Run stellar keys generate ci
-2026-12-10T04:11:50.6577314Z [36;1mstellar keys generate ci[0m
-2026-12-10T04:11:50.6577628Z [36;1mfor i in 1 2 3; do[0m
-2026-12-10T04:11:50.6577986Z [36;1m  stellar keys fund ci --network testnet && exit 0[0m
-2026-12-10T04:11:50.6578369Z [36;1m  sleep 15[0m
-2026-12-10T04:11:50.6578797Z [36;1mdone[0m
-2026-12-10T04:11:50.6579081Z [36;1mexit 1[0m
-2026-12-10T04:11:50.6624362Z shell: /usr/bin/bash -e {0}
-2026-12-10T04:11:50.6624684Z ##[endgroup]
-2026-12-10T04:11:50.6768352Z ✅ Key saved with alias ci in "/home/runner/.config/stellar/identity/ci.toml"
-2026-12-10T04:11:59.1092049Z ✅ Account ci funded on "Test SDF Network ; September 2015"
-2026-12-10T04:11:59.1242548Z ##[group]Run RACHA_CONFIG_HOME="$HOME/.config" bash scripts/renovar.sh
-2026-12-10T04:11:59.1243097Z [36;1mRACHA_CONFIG_HOME="$HOME/.config" bash scripts/renovar.sh[0m
-2026-12-10T04:11:59.1285381Z shell: /usr/bin/bash -e {0}
-2026-12-10T04:11:59.1285660Z env:
-2026-12-10T04:11:59.1285857Z   RACHA_RENOVA_COM: ci
-2026-12-10T04:11:59.1286080Z ##[endgroup]
-2026-12-10T04:11:59.1457097Z 1. Contratos (função renovar)
-2026-12-10T04:12:01.2932903Z   racha (ci): renovar enviado: tx 9c7befc4df16…, taxa 1581 stroops
-2026-12-10T04:12:01.2934736Z     https://stellar.expert/explorer/testnet/tx/9c7befc4df164a14a2185bb2e882b353cce4666fdf79a01a29609eb70d65776a
-2026-12-10T04:12:07.3935567Z   apuracao (ci): renovar enviado: tx 924b92db97a1…, taxa 1553 stroops
-2026-12-10T04:12:07.3937423Z     https://stellar.expert/explorer/testnet/tx/924b92db97a1ebcab0d36927004aef1b15f07287a4c24e067900d0e390adafc8
-2026-12-10T04:12:13.4684703Z   regras (ci): renovar enviado: tx 7e5f8be08a35…, taxa 1549 stroops
-2026-12-10T04:12:13.4686963Z     https://stellar.expert/explorer/testnet/tx/7e5f8be08a35ed4b67d7cc827cdecd840da11d4c04d34b4b18c1d1fb5beff25e
-2026-12-10T04:12:13.4688276Z 2. TREAL (SAC)
-2026-12-10T04:12:13.5445635Z   instância do SAC: faltam 59 dias, nada a fazer
-2026-12-10T04:12:13.6536938Z   saldo do roteador no SAC: faltam 59 dias, nada a fazer
-2026-12-10T04:12:13.6569695Z 3. Cobranças com dinheiro dentro
-2026-12-10T04:12:14.0373139Z   cobrança 15 (Parcial, 40.00 TREAL dentro): faltam 59 dias, nada a fazer
-2026-12-10T04:12:14.1342059Z   nota da cobrança 15: faltam 59 dias, nada a fazer
-2026-12-10T04:12:14.1342929Z   1 com dinheiro dentro entre as 15 cobranças; 15 no livro-razão, 0 delas já no arquivo
-2026-12-10T04:12:14.1348872Z   (as liquidadas, as canceladas e as abertas sem pagamento não são renovadas; as que não estão no livro também não)
-2026-12-10T04:12:14.1801626Z Post job cleanup.
-2026-12-10T04:12:14.2889299Z [command]/usr/bin/git version
-2026-12-10T04:12:14.2980019Z git version 2.56.1
-2026-12-10T04:12:14.3053884Z Temporarily overriding HOME='/home/runner/work/_temp/6b74d1e6-aea4-450c-a283-1a920f05bf6d' before making global git config changes
-2026-12-10T04:12:14.3055572Z Adding repository directory to the temporary git global config as a safe directory
-2026-12-10T04:12:14.3056891Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/racha/racha
-2026-12-10T04:12:14.3133078Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
-2026-12-10T04:12:14.3200870Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
-2026-12-10T04:12:14.3917353Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
-2026-12-10T04:12:14.3983864Z http.https://github.com/.extraheader
-2026-12-10T04:12:14.4020103Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
-2026-12-10T04:12:14.4170456Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
-2026-12-10T04:12:14.4679993Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
-2026-12-10T04:12:14.4750402Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
-2026-12-10T04:12:14.5370995Z Cleaning up orphan processes
-2026-12-10T04:12:14.5733684Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+﻿2026-12-10T05:36:54.1317124Z Current runner version: '2.338.2'
+2026-12-10T05:36:54.1346656Z ##[group]Runner Image Provisioner
+2026-12-10T05:36:54.1347679Z Hosted Compute Agent
+2026-12-10T05:36:54.1348220Z Version: 20261111.635
+2026-12-10T05:36:54.1348845Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-10T05:36:54.1349573Z Build Date: 2026-11-11T01:49:01Z
+2026-12-10T05:36:54.1350249Z Worker ID: {4bf63693-f2e8-4ec8-9594-7cf13d7fec37}
+2026-12-10T05:36:54.1350963Z Region: us-west-2
+2026-12-10T05:36:54.1351773Z Cloud: AWS
+2026-12-10T05:36:54.1352347Z ##[endgroup]
+2026-12-10T05:36:54.1353844Z ##[group]Operating System
+2026-12-10T05:36:54.1354471Z Ubuntu
+2026-12-10T05:36:54.1355058Z 24.04.5
+2026-12-10T05:36:54.1355537Z LTS
+2026-12-10T05:36:54.1356048Z ##[endgroup]
+2026-12-10T05:36:54.1356590Z ##[group]Runner Image
+2026-12-10T05:36:54.1357139Z Image: ubuntu-24.04
+2026-12-10T05:36:54.1357712Z Version: 20261129.29.1
+2026-12-10T05:36:54.1359015Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-10T05:36:54.1360593Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-10T05:36:54.1361466Z ##[endgroup]
+2026-12-10T05:36:54.1363097Z ##[group]GITHUB_TOKEN Permissions
+2026-12-10T05:36:54.1365363Z Contents: read
+2026-12-10T05:36:54.1365990Z Metadata: read
+2026-12-10T05:36:54.1366505Z ##[endgroup]
+2026-12-10T05:36:54.1369156Z Secret source: Actions
+2026-12-10T05:36:54.1370058Z Cache mode: write
+2026-12-10T05:36:54.1370859Z Prepare workflow directory
+2026-12-10T05:36:54.1721039Z Prepare all required actions
+2026-12-10T05:36:54.1870776Z Getting action download info
+2026-12-10T05:36:54.6591793Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-10T05:36:56.1070355Z Complete job name: renovar contratos, TREAL e cobranças com dinheiro dentro
+2026-12-10T05:36:56.1822240Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-10T05:36:56.1823933Z with:
+2026-12-10T05:36:56.1824743Z   repository: arthurr-arauj/racha
+2026-12-10T05:36:56.1831682Z   token: ***
+2026-12-10T05:36:56.1832537Z   ssh-strict: true
+2026-12-10T05:36:56.1833335Z   ssh-user: git
+2026-12-10T05:36:56.1834130Z   persist-credentials: true
+2026-12-10T05:36:56.1835054Z   clean: true
+2026-12-10T05:36:56.1835879Z   sparse-checkout-cone-mode: true
+2026-12-10T05:36:56.1836798Z   fetch-depth: 1
+2026-12-10T05:36:56.1837562Z   fetch-tags: false
+2026-12-10T05:36:56.1838367Z   show-progress: true
+2026-12-10T05:36:56.1839177Z   lfs: false
+2026-12-10T05:36:56.1839957Z   submodules: false
+2026-12-10T05:36:56.1840744Z   set-safe-directory: true
+2026-12-10T05:36:56.1841748Z   allow-unsafe-pr-checkout: false
+2026-12-10T05:36:56.1842899Z ##[endgroup]
+2026-12-10T05:36:58.2067433Z Syncing repository: arthurr-arauj/racha
+2026-12-10T05:36:58.2070377Z ##[group]Getting Git version info
+2026-12-10T05:36:58.2071171Z Working directory is '/home/runner/work/racha/racha'
+2026-12-10T05:36:58.2074462Z [command]/usr/bin/git version
+2026-12-10T05:36:58.3618106Z git version 2.56.1
+2026-12-10T05:36:58.3634857Z ##[endgroup]
+2026-12-10T05:36:58.3649463Z Temporarily overriding HOME='/home/runner/work/_temp/1cdfa90c-6e5f-401a-a6a5-0ea431491508' before making global git config changes
+2026-12-10T05:36:58.3650626Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T05:36:58.3652941Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/racha/racha
+2026-12-10T05:36:58.3702805Z Deleting the contents of '/home/runner/work/racha/racha'
+2026-12-10T05:36:58.3706073Z ##[group]Initializing the repository
+2026-12-10T05:36:58.3710781Z [command]/usr/bin/git init /home/runner/work/racha/racha
+2026-12-10T05:36:58.4693750Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-10T05:36:58.4695095Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-10T05:36:58.4695923Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-10T05:36:58.4696896Z hint: call:
+2026-12-10T05:36:58.4697230Z hint:
+2026-12-10T05:36:58.4697737Z hint: 	git config --global init.defaultBranch <name>
+2026-12-10T05:36:58.4698089Z hint:
+2026-12-10T05:36:58.4698461Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-10T05:36:58.4698932Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-10T05:36:58.4699448Z hint:
+2026-12-10T05:36:58.4699725Z hint: 	git branch -m <name>
+2026-12-10T05:36:58.4700047Z hint:
+2026-12-10T05:36:58.4700433Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-10T05:36:58.4710084Z Initialized empty Git repository in /home/runner/work/racha/racha/.git/
+2026-12-10T05:36:58.4721878Z [command]/usr/bin/git remote add origin https://github.com/arthurr-arauj/racha
+2026-12-10T05:36:58.4766365Z ##[endgroup]
+2026-12-10T05:36:58.4767149Z ##[group]Disabling automatic garbage collection
+2026-12-10T05:36:58.4769113Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-10T05:36:58.4796899Z ##[endgroup]
+2026-12-10T05:36:58.4797633Z ##[group]Setting up auth
+2026-12-10T05:36:58.4803721Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T05:36:58.4831340Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T05:36:58.7148106Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T05:36:58.7165043Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T05:36:58.7395312Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T05:36:58.7465292Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T05:36:58.7593113Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-10T05:36:58.7624119Z ##[endgroup]
+2026-12-10T05:36:58.7626717Z ##[group]Fetching the repository
+2026-12-10T05:36:58.7636977Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +e2ccb8049e5b2e8a87ef3659c7eb5308948fa26e:refs/remotes/origin/main
+2026-12-10T05:36:59.3474490Z From https://github.com/arthurr-arauj/racha
+2026-12-10T05:36:59.3475753Z  * [new ref]         e2ccb8049e5b2e8a87ef3659c7eb5308948fa26e -> origin/main
+2026-12-10T05:36:59.3478203Z ##[endgroup]
+2026-12-10T05:36:59.3479127Z ##[group]Determining the checkout info
+2026-12-10T05:36:59.3480795Z ##[endgroup]
+2026-12-10T05:36:59.3487575Z [command]/usr/bin/git sparse-checkout disable
+2026-12-10T05:36:59.3562951Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-10T05:36:59.3603018Z ##[group]Checking out the ref
+2026-12-10T05:36:59.3618437Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-10T05:36:59.3722928Z Switched to a new branch 'main'
+2026-12-10T05:36:59.3742338Z branch 'main' set up to track 'origin/main'.
+2026-12-10T05:36:59.3782675Z ##[endgroup]
+2026-12-10T05:36:59.3806751Z [command]/usr/bin/git log -1 --format=%H
+2026-12-10T05:36:59.3807341Z e2ccb8049e5b2e8a87ef3659c7eb5308948fa26e
+2026-12-10T05:36:59.3976402Z ##[group]Run curl -fsSL -o /tmp/stellar.tar.gz https://github.com/stellar/stellar-cli/releases/download/v28.0.0/stellar-cli-28.0.0-x86_64-unknown-linux-gnu.tar.gz
+2026-12-10T05:36:59.3977358Z [36;1mcurl -fsSL -o /tmp/stellar.tar.gz https://github.com/stellar/stellar-cli/releases/download/v28.0.0/stellar-cli-28.0.0-x86_64-unknown-linux-gnu.tar.gz[0m
+2026-12-10T05:36:59.3978073Z [36;1mecho "207544486734fccb4df1afc4a7745478f9f1e21688b2f9506f0ef36f60ce3fdc  /tmp/stellar.tar.gz" | sha256sum -c -[0m
+2026-12-10T05:36:59.3978694Z [36;1mmkdir -p "$HOME/.local/bin"[0m
+2026-12-10T05:36:59.3979168Z [36;1mtar -xzf /tmp/stellar.tar.gz -C "$HOME/.local/bin" stellar[0m
+2026-12-10T05:36:59.3979541Z [36;1mecho "$HOME/.local/bin" >> "$GITHUB_PATH"[0m
+2026-12-10T05:37:00.0553625Z shell: /usr/bin/bash -e {0}
+2026-12-10T05:37:00.0554367Z ##[endgroup]
+2026-12-10T05:37:00.6910690Z /tmp/stellar.tar.gz: OK
+2026-12-10T05:37:01.3165154Z ##[group]Run stellar keys generate ci
+2026-12-10T05:37:01.3165483Z [36;1mstellar keys generate ci[0m
+2026-12-10T05:37:01.3165750Z [36;1mfor i in 1 2 3; do[0m
+2026-12-10T05:37:01.3166076Z [36;1m  stellar keys fund ci --network testnet && exit 0[0m
+2026-12-10T05:37:01.3166394Z [36;1m  sleep 15[0m
+2026-12-10T05:37:01.3166614Z [36;1mdone[0m
+2026-12-10T05:37:01.3166823Z [36;1mexit 1[0m
+2026-12-10T05:37:01.3198589Z shell: /usr/bin/bash -e {0}
+2026-12-10T05:37:01.3198975Z ##[endgroup]
+2026-12-10T05:37:01.3306143Z ✅ Key saved with alias ci in "/home/runner/.config/stellar/identity/ci.toml"
+2026-12-10T05:37:08.5563527Z ✅ Account ci funded on "Test SDF Network ; September 2015"
+2026-12-10T05:37:08.5618706Z ##[group]Run RACHA_CONFIG_HOME="$HOME/.config" bash scripts/renovar.sh
+2026-12-10T05:37:08.5619175Z [36;1mRACHA_CONFIG_HOME="$HOME/.config" bash scripts/renovar.sh[0m
+2026-12-10T05:37:08.5649326Z shell: /usr/bin/bash -e {0}
+2026-12-10T05:37:08.5649615Z env:
+2026-12-10T05:37:08.5649856Z   RACHA_RENOVA_COM: ci
+2026-12-10T05:37:08.5650102Z ##[endgroup]
+2026-12-10T05:37:08.5772548Z 1. Contratos (função renovar)
+2026-12-10T05:37:12.7966073Z   racha (ci): renovar enviado: tx 4a6b40a7439e…, taxa 1581 stroops
+2026-12-10T05:37:12.7967377Z     https://stellar.expert/explorer/testnet/tx/4a6b40a7439e82866681afe20119195ec9cf2de8b5da5de7e416ccf60b292a4a
+2026-12-10T05:37:16.9762599Z   apuracao (ci): renovar enviado: tx 0dd06fb1d267…, taxa 1553 stroops
+2026-12-10T05:37:16.9772943Z     https://stellar.expert/explorer/testnet/tx/0dd06fb1d26766613fc3e07528aac145dbcafa43ad55984f19c9fa890308f122
+2026-12-10T05:37:23.7323470Z   regras (ci): renovar enviado: tx 04e528eabe4d…, taxa 1549 stroops
+2026-12-10T05:37:23.7343380Z     https://stellar.expert/explorer/testnet/tx/04e528eabe4d02f0801c69d20057c6da224243d30dc001b42b50a678adeb01f7
+2026-12-10T05:37:23.8769496Z   autorização do roteador na apuração: faltam 59 dias, nada a fazer
+2026-12-10T05:37:23.8770388Z 2. TREAL (SAC)
+2026-12-10T05:37:23.9963901Z   instância do SAC: faltam 59 dias, nada a fazer
+2026-12-10T05:37:24.1373347Z   saldo do roteador no SAC: faltam 59 dias, nada a fazer
+2026-12-10T05:37:24.1383523Z 3. Cobranças com dinheiro dentro
+2026-12-10T05:37:24.6315571Z   cobrança 15 (Parcial, 40.00 TREAL dentro): faltam 59 dias, nada a fazer
+2026-12-10T05:37:24.7547711Z   nota da cobrança 15: faltam 59 dias, nada a fazer
+2026-12-10T05:37:24.7548477Z   1 com dinheiro dentro entre as 15 cobranças; 15 no livro-razão, 0 delas já no arquivo
+2026-12-10T05:37:24.7549270Z   (as liquidadas, as canceladas e as abertas sem pagamento não são renovadas; as que não estão no livro também não)
+2026-12-10T05:37:24.7659871Z Post job cleanup.
+2026-12-10T05:37:24.8383024Z [command]/usr/bin/git version
+2026-12-10T05:37:24.8450808Z git version 2.56.1
+2026-12-10T05:37:24.8505327Z Temporarily overriding HOME='/home/runner/work/_temp/f2db0330-b569-4eae-81ea-93233ba727bb' before making global git config changes
+2026-12-10T05:37:24.8506359Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T05:37:24.8507221Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/racha/racha
+2026-12-10T05:37:24.8562268Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T05:37:24.8605505Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T05:37:24.8925328Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T05:37:24.8977477Z http.https://github.com/.extraheader
+2026-12-10T05:37:24.8992834Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-10T05:37:24.9033223Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T05:37:24.9273569Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-10T05:37:24.9341087Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-10T05:37:24.9686576Z Cleaning up orphan processes
+2026-12-10T05:37:24.9923536Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
