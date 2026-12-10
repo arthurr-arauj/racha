@@ -1,5 +1,6 @@
-# Testes de mutação (2026-12-09T21:34Z, commit 35d10d0)
+# Testes de mutação (2026-12-09T23:18Z, commit 2abdcf2)
 pega        racha: emitir sem a assinatura do fornecedor
+pega        racha: emitir com uma assinatura do fornecedor que não cobre os argumentos
 pega        racha: aceita mais de 50 linhas
 pega        racha: aceita item de valor zero
 pega        racha: aceita linha sem itens
@@ -49,6 +50,7 @@ pega        racha: aceita vencer agora
 pega        racha: recusa o vencimento no teto
 pega        racha: aceita nota repetida
 pega        racha: pagar sem a assinatura do comprador
+pega        racha: pagar com uma assinatura do comprador que não cobre a cobrança, o fornecedor e a nota
 pega        racha: pagar sem conferir o fornecedor
 pega        racha: aceita pagamento zero
 pega        racha: recusa pagar no dia do vencimento
@@ -67,6 +69,7 @@ pega        racha: evento da emissão sem a data da nota
 pega        racha: cobrança sem o fuso da nota
 pega        racha: ignora a falha da última transferência
 pega        racha: cancelar sem assinatura
+pega        racha: cancelar com uma assinatura que não cobre a cobrança
 pega        racha: comprador desfaz no último segundo do prazo
 pega        racha: comprador cancela no dia do vencimento
 pega        racha: qualquer um cancela
@@ -107,4 +110,4 @@ pega        regras: upgrade que não troca o código
 pega        regras: a v2 sem a tabela de 2027
 pega        regras: troca de admin sem o novo
 pega        regras: renovar não renova as regras
-108 de 108 mutações pegas pelos testes
+111 de 111 mutações pegas pelos testes
