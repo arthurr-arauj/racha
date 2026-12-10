@@ -1,9 +1,12 @@
 name: Renovação dos contratos
 
-# O job periódico do PSP e do fisco: chama a função renovar dos três contratos, que estende o prazo
-# de vida da instância e do código quando faltam menos de 30 dias (e então vai a 60). A função não
+# O job periódico do PSP, do fisco e do emissor (scripts/renovar.sh): chama a função renovar dos três
+# contratos (instância e código) e estende a instância do SAC do TREAL, o saldo do roteador nele e as
+# cobranças vivas, cada entrada só quando faltam menos de 30 dias (e então vai a 60). Nada disso
 # exige assinatura de ninguém, então uma conta descartável do friendbot paga a taxa; nenhum segredo.
-# As operações de cliente (emitir, pagar, liquidar, cancelar) não renovam o contrato.
+# As operações de cliente (emitir, pagar, liquidar, cancelar) não renovam o contrato. O GitHub
+# desliga o agendamento depois de 60 dias sem atividade no repositório: o script roda em qualquer
+# agendador.
 on:
   schedule:
     - cron: "17 9 * * 1" # toda segunda-feira, 6h17 em Brasília
@@ -14,7 +17,7 @@ permissions:
 
 jobs:
   renovar:
-    name: renovar regras, apuração e roteador
+    name: renovar contratos, TREAL e cobranças vivas
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
