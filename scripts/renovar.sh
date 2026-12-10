@@ -40,11 +40,19 @@ RACHA=$(contrato racha)
 SAC=$(jq -r .ativo racha.testnet.json)
 PSP=${RACHA_RENOVA_COM:-psp}
 
+# Uma entrada que não se renova (arquivada, ou a renovação falhou) não para o job: as outras
+# seguem, e ele sai com erro no fim, com a lista.
+falhas=()
+falhou() {
+  echo "  ✗ $1" >&2
+  falhas+=("$1")
+}
+
 # Mostra a transação enviada e a taxa cobrada, lida no Horizon: enviada <descrição> <saída do CLI>.
 enviada() {
   local h taxa=""
   h=$(grep -oE 'Signing transaction: [0-9a-f]{64}' <<<"$2" | grep -oE '[0-9a-f]{64}' || true)
-  [[ -n $h ]] || { echo "  ✗ $1: a transação não foi enviada" >&2; exit 1; }
+  [[ -n $h ]] || { falhou "$1: a transação não foi enviada"; return 0; }
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     taxa=$(curl -fsS "$HORIZON/transactions/$h" 2>/dev/null | jq -r '.fee_charged // empty' || true)
     [[ -n $taxa ]] && break
@@ -73,18 +81,18 @@ renova() {
     falta=$(stellar ledger entry fetch contract-data --contract "$id" --instance --network testnet 2>/dev/null |
       jq -r 'if (.entries | length) > 0 then .entries[0].liveUntilLedgerSeq - .latestLedger else empty end')
   fi
-  [[ -n $falta ]] || { echo "  ✗ $desc: a entrada não está na rede" >&2; exit 1; }
-  ((falta >= 0)) || { echo "  ✗ $desc: arquivada (restaure com stellar contract restore)" >&2; exit 1; }
+  [[ -n $falta ]] || { falhou "$desc: a entrada não está na rede"; return 0; }
+  ((falta >= 0)) || { falhou "$desc: arquivada (restaure com stellar contract restore --id $id${k:+ --key-xdr $k})"; return 0; }
   if ((falta >= ABAIXO_DE)); then
     echo "  $desc: faltam $((falta / DIA)) dias, nada a fazer"
     return
   fi
   if [[ -n $k ]]; then
     saida=$(stellar contract extend --id "$id" --key-xdr "$k" --ledgers-to-extend "$ATE" --source "$quem" --network testnet 2>&1) ||
-      { echo "  ✗ $desc: $saida" >&2; exit 1; }
+      { falhou "$desc: $saida"; return 0; }
   else
     saida=$(stellar contract extend --id "$id" --ledgers-to-extend "$ATE" --source "$quem" --network testnet 2>&1) ||
-      { echo "  ✗ $desc: $saida" >&2; exit 1; }
+      { falhou "$desc: $saida"; return 0; }
   fi
   enviada "$desc ($quem): faltavam $((falta / DIA)) dias, renovada até 60" "$saida"
 }
@@ -93,9 +101,11 @@ echo "1. Contratos (função renovar)"
 for par in racha:psp apuracao:fisco regras:fisco; do
   c=${par%%:*}
   quem=${RACHA_RENOVA_COM:-${par##*:}}
-  saida=$(stellar contract invoke --id "$(contrato "$c")" --source "$quem" --network testnet --send=yes -- renovar 2>&1) ||
-    { echo "  ✗ $c: $saida" >&2; exit 1; }
-  enviada "$c ($quem): renovar enviado" "$saida"
+  if saida=$(stellar contract invoke --id "$(contrato "$c")" --source "$quem" --network testnet --send=yes -- renovar 2>&1); then
+    enviada "$c ($quem): renovar enviado" "$saida"
+  else
+    falhou "$c: $saida"
+  fi
 done
 
 echo "2. TREAL (SAC)"
@@ -134,10 +144,6 @@ for ((inicio = 1; inicio <= ultima; inicio += LOTE)); do
     esac
     [[ $pago != 0 ]] || continue
     com_dinheiro=$((com_dinheiro + 1))
-    if ((falta < 0)); then
-      echo "  ✗ cobrança $id ($estado) foi ao arquivo com dinheiro dentro: restaure com stellar contract restore" >&2
-      exit 1
-    fi
     cobranca='{"vec":[{"symbol":"Cobranca"},{"u64":"'"$id"'"}]}'
     nota='{"vec":[{"symbol":"Nfe"},{"address":"'"$forn"'"},{"bytes":"'"$nfe"'"}]}'
     renova "cobrança $id ($estado, $(awk -v p="$pago" 'BEGIN { printf "%.2f", p / 1e7 }') TREAL dentro)" "$PSP" "$RACHA" "$(chave "$cobranca")"
@@ -146,3 +152,8 @@ for ((inicio = 1; inicio <= ultima; inicio += LOTE)); do
 done
 echo "  $com_dinheiro com dinheiro dentro entre as $ultima cobranças; $lidas no livro-razão, $arquivadas delas já no arquivo"
 echo "  (as liquidadas, as canceladas e as abertas sem pagamento não são renovadas; as que não estão no livro também não)"
+if ((${#falhas[@]} > 0)); then
+  echo "${#falhas[@]} entrada(s) sem renovação:" >&2
+  printf '  %s\n' "${falhas[@]}" >&2
+  exit 1
+fi

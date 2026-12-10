@@ -1229,23 +1229,68 @@ fn sequencia_sorteada(semente: u64) {
     let mut s = Sorteio(semente);
     let mut agora = AGORA;
     let categorias = [Categoria::Padrao, Categoria::Reduzida60, Categoria::Zero];
-    // 250 operações sorteadas entre emitir, pagar (tudo ou parte), liquidar, cancelar (pelo
-    // fornecedor ou pelo comprador) e deixar o tempo passar; muitas falham, de propósito.
+    // Cada nota emitida, para cobrar de novo a que for cancelada: o id da cobrança, o fornecedor,
+    // o comprador, o hash, a emissão, o fuso e as linhas.
+    let mut notas: std::vec::Vec<(u64, usize, usize, BytesN<32>, u64, u32, Vec<Linha>)> = std::vec::Vec::new();
+    let (mut de_varias_linhas, mut fora_de_brasilia, mut cobradas_de_novo) = (0, 0, 0);
+    // 250 operações sorteadas entre emitir (de uma a três linhas, num dos quatro fusos, com a
+    // nota de até dois dias antes), pagar (tudo ou parte), liquidar, cancelar (pelo fornecedor
+    // ou pelo comprador), cobrar de novo uma nota cancelada e deixar o tempo passar; muitas
+    // falham, de propósito.
     for passo in 0..250u32 {
-        let escolha = s.ate(6);
+        let escolha = s.ate(7);
         if escolha <= 1 || cobrancas.is_empty() {
             let f = s.ate(4) as usize;
             let c = (f + 1 + s.ate(3) as usize) % 4;
-            let valor = (1 + s.ate(2_000)) as i128 * UM / 10;
+            let fuso = 2 + s.ate(4) as u32;
+            let emissao = agora - s.ate(3) * DIA;
+            let ano = ano_da_nota(emissao, fuso);
+            let mut linhas = vec![&t.env];
+            for _ in 0..1 + s.ate(3) {
+                let valor = (1 + s.ate(2_000)) as i128 * UM / 10;
+                let itens = 1 + s.ate(3) as u32;
+                let cat = categorias[s.ate(3) as usize];
+                // A tabela das regras vai até 2027: uma nota de 2028 fica sem linha e é recusada.
+                if ano <= 2027 {
+                    linhas.push_back(t.itens(itens, valor, cat, ano));
+                }
+            }
             let mut n = [0u8; 32];
             n[..4].copy_from_slice(&passo.to_be_bytes());
-            let cat = categorias[s.ate(3) as usize];
+            let nfe = BytesN::from_array(&t.env, &n);
             let venc = agora + (1 + s.ate(20)) * DIA;
-            if let Ok(id) = t.try_emitir_com(&empresas[f], &empresas[c], &valor, &cat, &BytesN::from_array(&t.env, &n), &venc) {
+            if let Ok(Ok(id)) = t.racha.try_emitir(&empresas[f], &empresas[c], &nfe, &emissao, &fuso, &venc, &linhas) {
                 cobrancas.push(id);
+                de_varias_linhas += (linhas.len() > 1) as u32;
+                fora_de_brasilia += (fuso != BRASILIA) as u32;
+                notas.push((id, f, c, nfe, emissao, fuso, linhas));
+            }
+        } else if escolha == 5 {
+            // A nota de uma cobrança cancelada, cobrada de novo, igual (mesmas linhas, emissão e
+            // fuso), com um vencimento novo: tem de ser aceita, por mais tempo que tenha passado.
+            let canceladas: std::vec::Vec<usize> = (0..notas.len())
+                .filter(|&i| t.cobranca(notas[i].0).estado == Estado::Cancelada)
+                .filter(|&i| !notas.iter().any(|o| o.3 == notas[i].3 && o.0 > notas[i].0))
+                .collect();
+            if !canceladas.is_empty() {
+                let (_, f, c, nfe, emissao, fuso, linhas) = notas[canceladas[s.ate(canceladas.len() as u64) as usize]].clone();
+                let venc = agora + (1 + s.ate(20)) * DIA;
+                let id = t.racha.emitir(&empresas[f], &empresas[c], &nfe, &emissao, &fuso, &venc, &linhas);
+                assert_eq!(t.cobranca(id).emissao, emissao, "semente {semente}, passo {passo}");
+                cobrancas.push(id);
+                cobradas_de_novo += 1;
+                notas.push((id, f, c, nfe, emissao, fuso, linhas));
             }
         } else {
-            let id = cobrancas[s.ate(cobrancas.len() as u64) as usize];
+            // A liquidação sorteia entre as quitadas, quando há alguma; o resto, entre todas.
+            let quitadas: std::vec::Vec<u64> = match escolha {
+                3 => cobrancas.iter().copied().filter(|id| t.cobranca(*id).estado == Estado::Quitada).collect(),
+                _ => std::vec::Vec::new(),
+            };
+            let id = match quitadas.is_empty() {
+                true => cobrancas[s.ate(cobrancas.len() as u64) as usize],
+                false => quitadas[s.ate(quitadas.len() as u64) as usize],
+            };
             let c = t.cobranca(id);
             match escolha {
                 2 => {
@@ -1300,6 +1345,8 @@ fn sequencia_sorteada(semente: u64) {
     // E a sequência passou por tudo: liquidações, cancelamentos e cobranças ainda guardadas.
     let estados: std::vec::Vec<Estado> = cobrancas.iter().map(|id| t.cobranca(*id).estado).collect();
     assert!(estados.contains(&Estado::Liquidada) && estados.contains(&Estado::Cancelada), "{estados:?}");
+    // Notas de várias linhas, notas fora do fuso de Brasília e notas canceladas cobradas de novo.
+    assert!(de_varias_linhas > 0 && fora_de_brasilia > 0 && cobradas_de_novo > 0, "semente {semente}: {de_varias_linhas}, {fora_de_brasilia}, {cobradas_de_novo}");
 }
 
 #[test]

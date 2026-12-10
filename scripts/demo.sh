@@ -166,8 +166,33 @@ destacado() {
   local centavos=$((($1 * $2 + 50000000000) / 100000000000))
   echo $((centavos * 100000))
 }
-# Hash da chave de acesso de uma NF-e de teste (única a cada chamada).
-nfe() { printf 'NFe-%s-%s-%s%s' "$1" "$(date +%s)" "$RANDOM" "$RANDOM" | sha256; }
+# Dígito verificador módulo 11, com pesos de 2 a 9 da direita para a esquerda (o da chave de
+# acesso da NF-e e os dois do CNPJ): resto 0 ou 1 dá 0.
+modulo11() {
+  local d=$1 soma=0 peso=2 i resto
+  for ((i = ${#d} - 1; i >= 0; i--)); do
+    soma=$((soma + ${d:i:1} * peso))
+    peso=$((peso == 9 ? 2 : peso + 1))
+  done
+  resto=$((soma % 11))
+  echo $((resto < 2 ? 0 : 11 - resto))
+}
+# CNPJ fictício de uma conta da demonstração: a raiz sai do nome, a filial é 0001.
+cnpj() {
+  local c
+  c=$(printf '%08d0001' $(($(cksum <<<"$1" | cut -d' ' -f1) % 100000000)))
+  c=$c$(modulo11 "$c")
+  echo "$c$(modulo11 "$c")"
+}
+# Chave de acesso de uma NF-e de teste, com os 44 dígitos do leiaute: UF 35 (São Paulo), ano e
+# mês da emissão, CNPJ do fornecedor, modelo 55, série 1, número da nota, forma de emissão 1,
+# código numérico e dígito verificador. Número e código são sorteados: única a cada chamada.
+chave_de_acesso() {
+  local c
+  c=$(printf '35%s%s55001%09d1%08d' "$(TZ=America/Sao_Paulo date -d "@$2" +%y%m 2>/dev/null || TZ=America/Sao_Paulo date -r "$2" +%y%m)" \
+    "$(cnpj "$1")" $(((RANDOM * 32768 + RANDOM) % 1000000000)) $(((RANDOM * 32768 + RANDOM) % 100000000)))
+  echo "$c$(modulo11 "$c")"
+}
 # As notas da demonstração são de São Paulo: fuso 3 (horas atrás do UTC, como no dhEmi da NF-e),
 # e o ano delas é o de agora nesse fuso.
 FUSO=3
@@ -186,9 +211,16 @@ linha() {
 # em NFE e a emissão em EMISSAO, e guarda o fornecedor e a nota de cada cobrança (FORN_<id>,
 # NFE_<id>) para o pagar.
 emitir_nota() {
-  local forn=$1 comp=$2 linhas=$3
-  NFE=${4:-$(nfe "$forn")}
+  local forn=$1 comp=$2 linhas=$3 chave
   EMISSAO=${5:-$(($(date +%s) - 60))}
+  # A nota, no contrato, é o SHA-256 da chave de acesso (CONFORMIDADE.md).
+  if [[ -n ${4:-} ]]; then
+    NFE=$4
+  else
+    chave=$(chave_de_acesso "$forn" "$EMISSAO")
+    NFE=$(printf '%s' "$chave" | sha256)
+    echo "  … NF-e $chave"
+  fi
   tx "$forn" racha.emitir --fornecedor "$(g "$forn")" --comprador "$(g "$comp")" --nfe "$NFE" \
     --emissao "$EMISSAO" --fuso "$FUSO" --vencimento $(($(date +%s) + 86400)) --linhas "$linhas"
   ID=$RET

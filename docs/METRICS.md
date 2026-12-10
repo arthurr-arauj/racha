@@ -23,7 +23,7 @@
 | `ctg upgrade --expected-hash --generate` | virada das regras para 2027, assinada pelo fisco |
 | `ctg generate` | a cada deploy (bindings em [`bindings/`](../bindings/)) e no upgrade; os bindings são usados pelo [painel do PSP](../scripts/painel.ts) |
 | `ctg inspect` | conferência do roteador implantado contra o artefato local, a cada implantação ([`implantar.log`](evidencias/grafo/implantar.log)) |
-| `ctg regression --skip-deploy`, `ctg ci run` | [CI](../.github/workflows/ci.yml) |
+| `ctg regression --skip-deploy` (testes, build e smoke), `ctg ci run` | [CI](../.github/workflows/ci.yml) |
 
 | Não usados | Por quê |
 |---|---|

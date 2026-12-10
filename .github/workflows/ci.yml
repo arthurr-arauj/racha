@@ -35,15 +35,6 @@ jobs:
 
       - run: npm ci
 
-      - name: Build dos três contratos e das duas versões das regras
-        run: npm run build
-
-      - name: Testes (regras de 2026, apuração e roteador com o TREAL de teste)
-        run: cargo test
-
-      - name: Testes das regras de 2027 (feature v2)
-        run: cargo test -p regras --features v2
-
       - name: shellcheck dos scripts
         run: shellcheck -x scripts/*.sh
 
@@ -59,11 +50,19 @@ jobs:
           done
           exit 1
 
-      # --skip-deploy: o CI não implanta (criaria um grafo novo sem o wire do fisco); confere o
-      # build e as leituras do smoke contra o grafo do README.
-      - name: ctg regression (build e smoke contra o grafo implantado)
-        timeout-minutes: 10
-        run: npx ctg regression --network testnet --source ci --skip-test --skip-deploy --skip-generate
+      # O ctg regression roda "pnpm test" antes do build, e este projeto usa npm (FRICTION_LOG.md,
+      # item 17): um pnpm que repassa ao npm faz a receita rodar o npm test (o build dos três
+      # contratos e das duas versões das regras, e os testes). --skip-deploy: o CI não implanta
+      # (criaria um grafo novo sem o wire do fisco); o smoke lê o grafo do README.
+      - name: ctg regression (testes, build e smoke contra o grafo implantado)
+        timeout-minutes: 20
+        run: |
+          printf '#!/bin/sh\nexec npm "$@"\n' > "$HOME/.local/bin/pnpm"
+          chmod +x "$HOME/.local/bin/pnpm"
+          npx ctg regression --network testnet --source ci --skip-deploy --skip-generate
+
+      - name: Testes das regras de 2027 (feature v2)
+        run: cargo test -p regras --features v2
 
       - name: ctg ci run (doctor e smoke)
         timeout-minutes: 10

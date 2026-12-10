@@ -2,8 +2,10 @@
 // bindings/), sem o ctg nem o Stellar CLI. Lista as cobranças do roteador e os créditos de cada
 // empresa na apuração, e confere quatro coisas:
 //   1. as ligações do roteador são as do racha.testnet.json;
-//   2. o saldo do roteador no TREAL é o que as cobranças com dinheiro dentro (parciais e
-//      quitadas) receberam, o invariante dos testes, agora na rede;
+//   2. o saldo do roteador no TREAL cobre o que as cobranças com dinheiro dentro (parciais e
+//      quitadas) receberam, o invariante dos testes, agora na rede. Um saldo maior não é erro do
+//      roteador: qualquer conta autorizada no TREAL pode transferir direto para ele, e esse
+//      excedente, que não é de cobrança nenhuma, aparece como aviso;
 //   3. nenhuma cobrança está quitada há mais de 7 dias sem liquidação;
 //   4. nada do que guarda dinheiro ou faz o Racha funcionar tem menos de 14 dias de vida: a
 //      instância e o código de cada contrato, a instância do SAC, o saldo do roteador nele e as
@@ -12,8 +14,8 @@
 //      (FRICTION_LOG.md, item 14); quem o renova é o scripts/renovar.sh.
 // Lê todas as cobranças direto do livro-razão (getLedgerEntries, 200 por consulta, sem simular
 // nada): qualquer conta pode emitir cobranças, e uma janela das mais recentes deixaria uma quitada
-// antiga fora da conferência. Uma cobrança que já não está no livro só entra na contagem: se ela
-// tivesse dinheiro dentro, a conferência do saldo (2) acusaria a diferença.
+// antiga fora da conferência. Uma cobrança que já não está no livro só entra na contagem: uma com
+// dinheiro dentro não chega lá sem antes ser acusada aqui (menos de 14 dias de vida, ou no arquivo).
 //
 // Uso: npx tsx scripts/painel.ts
 import { readFileSync } from "node:fs";
@@ -109,7 +111,7 @@ const arquivadas = cobrancas.filter((c) => c.arquivada);
 console.log(
   `cobranças 1 a ${ultima}: ${Object.entries(contagem).map(([e, n]) => `${n} ${e}`).join(", ") || "nenhuma"}` +
     (arquivadas.length > 0 ? `; ${arquivadas.length} delas já no arquivo` : "") +
-    (fora.length > 0 ? `; ${fora.length} fora do livro-razão: ${fora.join(", ")}` : ""),
+    (fora.length > 0 ? `; ${fora.length} fora do livro-razão (${fora.slice(0, 20).join(", ")}${fora.length > 20 ? ", ..." : ""})` : ""),
 );
 const comDinheiroNoArquivo = comDinheiro.filter((c) => c.arquivada);
 if (comDinheiroNoArquivo.length > 0) {
@@ -166,17 +168,20 @@ const deCodigo = await ler(codigos.map(([, k]) => k));
 deCodigo.lidas.forEach((e, k) => lidas.set(k, e));
 ultimoLedger = Math.max(ultimoLedger, deCodigo.ultimoLedger);
 
-// 2. O saldo do roteador no TREAL é o que as cobranças com dinheiro dentro guardam.
+// 2. O saldo do roteador no TREAL cobre o que as cobranças com dinheiro dentro guardam.
 const guardado = comDinheiro.reduce((soma, c) => soma + c.pago, 0n);
 const entradaDoSaldo = lidas.get(saldo.toXDR("base64"));
 const saldoDoRoteador = entradaDoSaldo ? (valor(entradaDoSaldo) as { amount: bigint }).amount : 0n;
 console.log(
   `saldo do roteador no TREAL: ${treal(saldoDoRoteador)}; guardado nas ${comDinheiro.length} cobranças com dinheiro dentro: ${treal(guardado)}`,
 );
-if (saldoDoRoteador !== guardado) {
+if (saldoDoRoteador < guardado) {
   problemas.push(
-    `o saldo do roteador (${treal(saldoDoRoteador)}) não é o que as cobranças com dinheiro dentro guardam (${treal(guardado)})` +
-      (fora.length > 0 ? `; ${fora.length} cobranças estão fora do livro-razão` : ""),
+    `o saldo do roteador (${treal(saldoDoRoteador)}) é menor que o que as cobranças com dinheiro dentro guardam (${treal(guardado)})`,
+  );
+} else if (saldoDoRoteador > guardado) {
+  console.log(
+    `aviso: ${treal(saldoDoRoteador - guardado)} TREAL a mais no roteador, que não são de cobrança nenhuma (transferência direta ao contrato; ficam parados, porque o roteador não tem administrador)`,
   );
 }
 
@@ -211,5 +216,5 @@ if (problemas.length > 0) {
   process.exit(1);
 }
 console.log(
-  `✓ ligações conferidas, saldo do roteador igual ao guardado, nenhuma quitada há mais de 7 dias sem liquidação e tudo o que guarda dinheiro com ${MINIMO_DIAS} dias de vida ou mais`,
+  `✓ ligações conferidas, saldo do roteador cobre o guardado, nenhuma quitada há mais de 7 dias sem liquidação e tudo o que guarda dinheiro com ${MINIMO_DIAS} dias de vida ou mais`,
 );

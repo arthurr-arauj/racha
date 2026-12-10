@@ -22,6 +22,7 @@ O Racha é um protótipo do split payment da CBS e do IBS (LC 214/2025, arts. 31
 4. **2026 sem a dispensa (art. 348).** A demonstração usa as alíquotas de 2026 como se o regime já fosse o definitivo.
 5. **A tabela é por ano (art. 349).** A CBS de 2027 é 10,4%: a referência de 10,5% que o plenário do Senado aprovou em 9/12/2026 (PRS 76/2026, que segue para promulgação) menos 0,1 ponto. As `regras` do grafo do README passaram a ela no mesmo dia, por `ctg upgrade` ([registro](evidencias/grafo/upgrade-senado.log)); antes, usavam o cálculo do TCU (11,3%, CBS de 11,2%). Uma alíquota que mudasse no meio do ano (§2º) pediria vigência por mês e um roteador novo.
 6. **Crédito a todo comprador (arts. 47 e 57).** O protótipo supõe empresas do regime regular comprando para a própria atividade, sem as vedações.
+7. **A base é o valor do item (art. 12, §2º).** O roteador confere o imposto sobre o valor de cada item e cobra o valor mais o imposto. A lei tira da base o IPI, os descontos incondicionais e, de 2026 a 2032, o ICMS, o ISS, o PIS e a Cofins: numa nota com esses tributos, o fornecedor declara como valor do item a base, e o resto do preço (o ICMS destacado, por exemplo) fica fora da cobrança, pago por outro meio. Em produção, a linha traria a base e o valor do item separados, a base conferida e o valor cobrado.
 
 ## Premissas
 
@@ -47,6 +48,7 @@ O Racha é um protótipo do split payment da CBS e do IBS (LC 214/2025, arts. 31
 | Erro de código. | 87 testes e mais 7, invariante com o livro de créditos, árvore de autorização, 111 mutações e o `cargo mutants` ([`TESTES.md`](TESTES.md)). | Auditoria externa e limites por transação. |
 | Prazo de vida das entradas na rede. | O [`renovar.sh`](../scripts/renovar.sh), toda semana, renova os contratos, o SAC, o saldo do roteador e as cobranças com dinheiro dentro ([registro](evidencias/grafo/renovacao-de-cobranca-viva.log)); o [painel](../scripts/painel.ts) acusa o que tem menos de 14 dias. A aberta sem pagamento não é renovada: se for ao arquivo, quem a tocar depois paga a restauração, e cobranças emitidas aos montes não custam aluguel ao PSP. | Job monitorado; o custo entra na tarifa do PSP. |
 | Apuração e destinos sem atualização: um defeito na apuração ou outra conta da Receita exigem contratos novos. | Aceito: o roteador fixo é uma garantia para quem paga, e ele confere o que a apuração devolve. | Atualização com governança do fisco; destinos lidos de um contrato do fisco. |
+| TREAL transferido direto ao roteador, fora de uma cobrança. | Fica parado no roteador, que não tem administrador; o [painel](../scripts/painel.ts) mostra o excedente como aviso (o saldo cobre o guardado). | Uma função do fisco para devolver o excedente à origem, ou um arranjo que recuse a transferência direta. |
 | Concorrência: o contador fica na instância e o saldo no TREAL é um só. | Medido só no volume da demonstração. | Vários roteadores e ids derivados da nota. |
 | Taxas da rede. | De R$ 0,14 a R$ 0,17 por nota na testnet ([`CUSTOS.md`](CUSTOS.md)). | O PSP patrocina as taxas (fee bump) e cobra uma tarifa. |
 
