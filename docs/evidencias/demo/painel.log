@@ -1,4 +1,4 @@
-# npx tsx scripts/painel.ts (2026-12-10T02:20Z, commit f38f841, no grafo do README, sem conta nenhuma: XDG_CONFIG_HOME vazio)
+# npx tsx scripts/painel.ts (2026-12-10T03:53Z, commit 0ac3dc7, no grafo do README, sem conta nenhuma: XDG_CONFIG_HOME vazio)
 roteador CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G: ligado às regras, à apuração e ao TREAL? true
 cobranças 1 a 15: 8 Liquidada, 6 Cancelada, 1 Parcial
 ┌─────────┬────┬─────────────┬──────┬───────────┬─────────┬────────┬───────────┬───────────┐
@@ -25,20 +25,20 @@ crédito de GC7IB3…YNAE: CBS 4.50 e IBS 0.50
 crédito de GDPFOV…MCYT: CBS 41.40 e IBS 4.60
 crédito de GAOYYX…2QMP: CBS 0.00 e IBS 0.00
 saldo do roteador no TREAL: 40.00; guardado nas 1 cobranças com dinheiro dentro: 40.00
-prazo de vida no ledger 6169115:
+prazo de vida no ledger 6170236:
 ┌─────────┬────────────────────────────┬───────────────────┬────────┐
 │ (index) │ entrada                    │ vive até o ledger │ dias   │
 ├─────────┼────────────────────────────┼───────────────────┼────────┤
 │ 0       │ 'instância de regras'      │ 7201071           │ '59.7' │
 │ 1       │ 'instância de apuracao'    │ 7201072           │ '59.7' │
-│ 2       │ 'instância de racha'       │ 7205197           │ '60.0' │
-│ 3       │ 'instância do SAC (TREAL)' │ 7205852           │ '60.0' │
-│ 4       │ 'saldo do roteador no SAC' │ 7205853           │ '60.0' │
-│ 5       │ 'cobrança 15 (Parcial)'    │ 7205855           │ '60.0' │
-│ 6       │ 'nota da cobrança 15'      │ 7205856           │ '60.0' │
-│ 7       │ 'código de regras'         │ 7205762           │ '60.0' │
+│ 2       │ 'instância de racha'       │ 7205197           │ '59.9' │
+│ 3       │ 'instância do SAC (TREAL)' │ 7205852           │ '59.9' │
+│ 4       │ 'saldo do roteador no SAC' │ 7205853           │ '59.9' │
+│ 5       │ 'cobrança 15 (Parcial)'    │ 7205855           │ '59.9' │
+│ 6       │ 'nota da cobrança 15'      │ 7205856           │ '59.9' │
+│ 7       │ 'código de regras'         │ 7205762           │ '59.9' │
 │ 8       │ 'código de apuracao'       │ 7189146           │ '59.0' │
 │ 9       │ 'código de racha'          │ 7201074           │ '59.7' │
 └─────────┴────────────────────────────┴───────────────────┴────────┘
-✓ ligações conferidas, saldo do roteador igual ao guardado, nenhuma quitada há mais de 7 dias sem liquidação e tudo o que guarda dinheiro com 14 dias de vida ou mais
+✓ ligações conferidas, saldo do roteador cobre o guardado, nenhuma quitada há mais de 7 dias sem liquidação e tudo o que guarda dinheiro com 14 dias de vida ou mais
 saida=0
