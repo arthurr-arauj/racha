@@ -1,0 +1,85 @@
+# Renovação de uma cobrança viva, com dinheiro dentro, no grafo do README (2026-12-10T02:15Z, commit f73e62e)
+# 1. A fiação emite uma cobrança de 101 TREAL para a confecção, que paga 40: a cobrança fica Parcial, com 40 TREAL no roteador.
+# 2. scripts/renovar.sh com RACHA_RENOVAR_ABAIXO_DE_DIAS=61: a cobrança nasceu com 60 dias de vida, e o limite normal (30 dias) só a alcançaria em um mês;
+#    com 61, tudo o que tem menos de 61 dias vai a 60, e a renovação da cobrança e da nota dela fica registrada hoje. As outras 14 cobranças
+#    (liquidadas e canceladas) não são renovadas.
+# 3. scripts/painel.ts: o saldo do roteador (40 TREAL) é o que a cobrança parcial guarda, e ela aparece no prazo de vida.
+# A cobrança 15 fica viva no grafo: o workflow semanal (.github/workflows/renovar.yml) a renova quando faltarem menos de 30 dias.
+
+## 1. Cobrança parcial
+$ stellar contract invoke --id CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G --source fiacao --network testnet -- emitir --fornecedor GABNBYEBOMFDWNJLKWIJUGQCSW374JJDVFOWJWUIF3P2AKJLFNFSS4WX --comprador GC7IB3SAJQ4GEWVGIJFXGTWNHUMAAJTLSQJNUUKMQDV6NYXSFS45YNAE --nfe 7c00ec68d07ed1f7e1076bcd28594c81871f24315ccced9fd9d761b6a332d476 --emissao 1796868816 --fuso 3 --vencimento 1799460876 --linhas (um item de 100 TREAL, CBS 0,90 e IBS 0,10)
+Signing transaction: 6f0296c0d1ec9000a2cf1b1007c23b428b6098bcf873c4a2a448ddbab516a1a2
+15
+
+$ stellar contract invoke --id CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G --source confeccao --network testnet -- pagar --id 15 --fornecedor GABNBYEBOMFDWNJLKWIJUGQCSW374JJDVFOWJWUIF3P2AKJLFNFSS4WX --nfe 7c00ec68d07ed1f7e1076bcd28594c81871f24315ccced9fd9d761b6a332d476 --quantia 400000000   (40 dos 101 TREAL)
+Signing transaction: 0ee4c8bfa01d5069dce2032f753fa1b41ba29b0af9db0fd963264fa2188a4b90
+
+$ stellar contract invoke --id CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G --network testnet --send=no -- cobranca --id 15
+{"estado":"Parcial","total":"1010000000","pago":"400000000"}
+
+## 2. RACHA_RENOVAR_ABAIXO_DE_DIAS=61 bash scripts/renovar.sh
+1. Contratos (função renovar)
+  racha (psp): renovar enviado: tx 454c761fe55f…, taxa 1581 stroops
+    https://stellar.expert/explorer/testnet/tx/454c761fe55ff0ca2fa7b0ffcae0d45c2e650920bd767cbf149805c99ecaaa4b
+  apuracao (fisco): renovar enviado: tx 7d03f9137050…, taxa 1553 stroops
+    https://stellar.expert/explorer/testnet/tx/7d03f9137050d6ca6ccede994cab44a36c8f185cb019ca2fe65bf5ec64fde41a
+  regras (fisco): renovar enviado: tx e0010b15ff44…, taxa 1549 stroops
+    https://stellar.expert/explorer/testnet/tx/e0010b15ff44c0b73bbf6a8ce83cfcc4b880e3427d1c77271c7da58708bec005
+2. TREAL (SAC)
+  instância do SAC (emissor): faltavam 59 dias, renovada até 60: tx ae3738e82f26…, taxa 3099 stroops
+    https://stellar.expert/explorer/testnet/tx/ae3738e82f269a099585b64185cf7784a81329dae598f394bec48da0d59320ac
+  saldo do roteador no SAC (psp): faltavam 59 dias, renovada até 60: tx 41834cb837e8…, taxa 2904 stroops
+    https://stellar.expert/explorer/testnet/tx/41834cb837e802f974b2d5c20dbff33ba1eb42b93931af5a79ec9a538da59fe6
+3. Cobranças com dinheiro dentro
+  cobrança 15 (Parcial, 40.00 TREAL dentro) (psp): faltavam 59 dias, renovada até 60: tx 9ca4e68f6a83…, taxa 2580 stroops
+    https://stellar.expert/explorer/testnet/tx/9ca4e68f6a831a4f8ddc736dbbbaa58b9d47eea97ac7d6dba7291786b83958b8
+  nota da cobrança 15 (psp): faltavam 59 dias, renovada até 60: tx f99f89d992c9…, taxa 2724 stroops
+    https://stellar.expert/explorer/testnet/tx/f99f89d992c926902529407e4064b126f68ffbe6214943fd271673c7378e9747
+  1 com dinheiro dentro entre as 15 cobranças; 15 no livro-razão, 0 delas já no arquivo
+  (as liquidadas, as canceladas e as abertas sem pagamento não são renovadas; as que não estão no livro também não)
+saida=0
+
+## 3. npx tsx scripts/painel.ts
+roteador CC7X2Z7NTDZ2BS7JUTUQPTA2Z64QUY2ALRGIFN6NEYJI5I4Y4M7PZA4G: ligado às regras, à apuração e ao TREAL? true
+cobranças 1 a 15: 8 Liquidada, 6 Cancelada, 1 Parcial
+┌─────────┬────┬─────────────┬──────┬───────────┬─────────┬────────┬───────────┬───────────┐
+│ (index) │ id │ estado      │ ano  │ valor     │ CBS     │ IBS    │ total     │ pago      │
+├─────────┼────┼─────────────┼──────┼───────────┼─────────┼────────┼───────────┼───────────┤
+│ 0       │ 1  │ 'Liquidada' │ 2026 │ '1000.00' │ '9.00'  │ '1.00' │ '1010.00' │ '1010.00' │
+│ 1       │ 2  │ 'Liquidada' │ 2026 │ '2000.00' │ '18.00' │ '2.00' │ '2020.00' │ '2020.00' │
+│ 2       │ 3  │ 'Cancelada' │ 2026 │ '300.00'  │ '2.70'  │ '0.30' │ '303.00'  │ '0.00'    │
+│ 3       │ 4  │ 'Cancelada' │ 2026 │ '500.00'  │ '4.50'  │ '0.50' │ '505.00'  │ '0.00'    │
+│ 4       │ 5  │ 'Liquidada' │ 2026 │ '500.00'  │ '4.50'  │ '0.50' │ '505.00'  │ '505.00'  │
+│ 5       │ 6  │ 'Liquidada' │ 2026 │ '300.00'  │ '2.70'  │ '0.30' │ '303.00'  │ '303.00'  │
+│ 6       │ 7  │ 'Cancelada' │ 2026 │ '1500.00' │ '9.00'  │ '1.00' │ '1510.00' │ '0.00'    │
+│ 7       │ 8  │ 'Liquidada' │ 2026 │ '1000.00' │ '9.00'  │ '1.00' │ '1010.00' │ '1010.00' │
+│ 8       │ 9  │ 'Liquidada' │ 2026 │ '2000.00' │ '18.00' │ '2.00' │ '2020.00' │ '2020.00' │
+│ 9       │ 10 │ 'Cancelada' │ 2026 │ '300.00'  │ '2.70'  │ '0.30' │ '303.00'  │ '0.00'    │
+│ 10      │ 11 │ 'Cancelada' │ 2026 │ '500.00'  │ '4.50'  │ '0.50' │ '505.00'  │ '0.00'    │
+│ 11      │ 12 │ 'Liquidada' │ 2026 │ '500.00'  │ '4.50'  │ '0.50' │ '505.00'  │ '505.00'  │
+│ 12      │ 13 │ 'Liquidada' │ 2026 │ '300.00'  │ '2.70'  │ '0.30' │ '303.00'  │ '303.00'  │
+│ 13      │ 14 │ 'Cancelada' │ 2026 │ '1500.00' │ '9.00'  │ '1.00' │ '1510.00' │ '0.00'    │
+│ 14      │ 15 │ 'Parcial'   │ 2026 │ '100.00'  │ '0.90'  │ '0.10' │ '101.00'  │ '40.00'   │
+└─────────┴────┴─────────────┴──────┴───────────┴─────────┴────────┴───────────┴───────────┘
+crédito de GABNBY…S4WX: CBS 0.00 e IBS 0.00
+crédito de GC7IB3…YNAE: CBS 4.50 e IBS 0.50
+crédito de GDPFOV…MCYT: CBS 41.40 e IBS 4.60
+crédito de GAOYYX…2QMP: CBS 0.00 e IBS 0.00
+saldo do roteador no TREAL: 40.00; guardado nas 1 cobranças com dinheiro dentro: 40.00
+prazo de vida no ledger 6169057:
+┌─────────┬────────────────────────────┬───────────────────┬────────┐
+│ (index) │ entrada                    │ vive até o ledger │ dias   │
+├─────────┼────────────────────────────┼───────────────────┼────────┤
+│ 0       │ 'instância de regras'      │ 7201071           │ '59.7' │
+│ 1       │ 'instância de apuracao'    │ 7201072           │ '59.7' │
+│ 2       │ 'instância de racha'       │ 7205197           │ '60.0' │
+│ 3       │ 'instância do SAC (TREAL)' │ 7205852           │ '60.0' │
+│ 4       │ 'saldo do roteador no SAC' │ 7205853           │ '60.0' │
+│ 5       │ 'cobrança 15 (Parcial)'    │ 7205855           │ '60.0' │
+│ 6       │ 'nota da cobrança 15'      │ 7205856           │ '60.0' │
+│ 7       │ 'código de regras'         │ 7205762           │ '60.0' │
+│ 8       │ 'código de apuracao'       │ 7189146           │ '59.0' │
+│ 9       │ 'código de racha'          │ 7201074           │ '59.7' │
+└─────────┴────────────────────────────┴───────────────────┴────────┘
+✓ ligações conferidas, saldo do roteador igual ao guardado, nenhuma quitada há mais de 7 dias sem liquidação e tudo o que guarda dinheiro com 14 dias de vida ou mais
+saida=0
